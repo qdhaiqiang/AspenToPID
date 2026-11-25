@@ -1,0 +1,904 @@
+{
+  "schema_version": "0.2.0",
+  "case_id": "T101_6920225_300Pa_CONTINUOUS",
+  "title": "连续精馏工程候选（待确认） T101_6920225_300Pa_CONTINUOUS",
+  "provenance": {
+    "origin": "aspen-export",
+    "review_status": "unreviewed",
+    "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd",
+    "notes": "典型连续精馏候选（待确认）。用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认。FEED、DIST、BOTTOM 沿用单模块数据及字段来源，不代表候选接管已确认；新增物流工况未编造。原始模块说明：仅映射历史 T101CONT RADFRAC 单块与 FEED/DIST/BOTTOM；连接依据旧项目创建脚本而非运行结果中的拓扑，需复核。此单块图不是完整工程 PFD。历史校验状态未重新运行。历史纯度目标：记录为达标。"
+  },
+  "simulation": {
+    "run_status": "converged",
+    "property_method": "NRTL"
+  },
+  "components": [
+    {
+      "id": "C2H6O2",
+      "name": "乙二醇",
+      "cas": "107-21-1",
+      "field_provenance": {
+        "name": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / requested_input/feed_composition 与 FEED 质量分数唯一匹配；身份待复核"
+        },
+        "cas": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / requested_input/feed_composition 与 FEED 质量分数唯一匹配；身份待复核"
+        }
+      }
+    },
+    {
+      "id": "C6H14O2",
+      "name": "己二醇",
+      "cas": "6920-22-5",
+      "field_provenance": {
+        "name": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / requested_input/feed_composition 与 FEED 质量分数唯一匹配；身份待复核"
+        },
+        "cas": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / requested_input/feed_composition 与 FEED 质量分数唯一匹配；身份待复核"
+        }
+      }
+    },
+    {
+      "id": "C3H8O3",
+      "name": "甘油",
+      "cas": "56-81-5",
+      "field_provenance": {
+        "name": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / requested_input/feed_composition 与 FEED 质量分数唯一匹配；身份待复核"
+        },
+        "cas": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / requested_input/feed_composition 与 FEED 质量分数唯一匹配；身份待复核"
+        }
+      }
+    }
+  ],
+  "units": [
+    {
+      "id": "CAND-FEED-TANK",
+      "name": "配液罐（候选）",
+      "type": "vessel",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        }
+      ],
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "type": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-FEED-PUMP",
+      "name": "进料泵（候选）",
+      "type": "pump",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        }
+      ],
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "type": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "T101CONT",
+      "name": "连续精馏塔（候选）",
+      "type": "distillation-column",
+      "ports": [
+        {
+          "id": "feed",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.54,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "reflux",
+          "direction": "in",
+          "side": "right",
+          "offset": 0.25,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "boilup",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.82,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "top",
+          "direction": "out",
+          "side": "top",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "bottom",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        }
+      ],
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
+          "original_json": "\"Aspen RADFRAC 单块（工程设备映射待定）\"",
+          "original_origin": "assumption",
+          "original_source_reference": "导入器描述性名称；工程设备映射待核对"
+        },
+        "type": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-CONDENSER",
+      "name": "塔顶冷凝器（候选）",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "bottom",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        }
+      ],
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "type": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-REFLUX-DRUM",
+      "name": "回流罐（候选）",
+      "type": "vessel",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "product",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "reflux",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        }
+      ],
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "type": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-REFLUX-PUMP",
+      "name": "回流泵（候选）",
+      "type": "pump",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "top",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "left",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        }
+      ],
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "type": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-REBOILER",
+      "name": "再沸器（候选）",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "right",
+          "offset": 0.75,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "boilup",
+          "direction": "out",
+          "side": "top",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        },
+        {
+          "id": "bottoms",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            }
+          }
+        }
+      ],
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "type": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    }
+  ],
+  "streams": [
+    {
+      "id": "CAND-RAW",
+      "name": "原料至配液罐（候选）",
+      "from": null,
+      "to": {
+        "unit_id": "CAND-FEED-TANK",
+        "port_id": "in"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": null,
+      "mass_fractions": null,
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-FEED-SUCTION",
+      "name": "配液罐至进料泵（候选）",
+      "from": {
+        "unit_id": "CAND-FEED-TANK",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "CAND-FEED-PUMP",
+        "port_id": "in"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": null,
+      "mass_fractions": null,
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "FEED",
+      "name": "FEED",
+      "from": {
+        "unit_id": "CAND-FEED-PUMP",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "T101CONT",
+        "port_id": "feed"
+      },
+      "temperature_k": 298.15,
+      "pressure_pa_abs": 500,
+      "mass_flow_kg_h": 610,
+      "mass_fractions": {
+        "C2H6O2": 0.01,
+        "C6H14O2": 0.95,
+        "C3H8O3": 0.04
+      },
+      "field_provenance": {
+        "name": {
+          "origin": "imported",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
+          "original_json": "null",
+          "original_origin": "assumption",
+          "original_source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
+          "original_json": "{\"unit_id\":\"T101CONT\",\"port_id\":\"F-IN\"}",
+          "original_origin": "assumption",
+          "original_source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED/temperature_c + 273.15"
+        },
+        "pressure_pa_abs": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED/pressure_pa"
+        },
+        "mass_flow_kg_h": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED/mass_flow_kg_h"
+        },
+        "mass_fractions": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED/components/*/mass_fraction"
+        }
+      }
+    },
+    {
+      "id": "CAND-OVERHEAD",
+      "name": "塔顶气相（候选）",
+      "from": {
+        "unit_id": "T101CONT",
+        "port_id": "top"
+      },
+      "to": {
+        "unit_id": "CAND-CONDENSER",
+        "port_id": "in"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": null,
+      "mass_fractions": null,
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-CONDENSATE",
+      "name": "冷凝液（候选）",
+      "from": {
+        "unit_id": "CAND-CONDENSER",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "CAND-REFLUX-DRUM",
+        "port_id": "in"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": null,
+      "mass_fractions": null,
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "DIST",
+      "name": "DIST",
+      "from": {
+        "unit_id": "CAND-REFLUX-DRUM",
+        "port_id": "product"
+      },
+      "to": null,
+      "temperature_k": 361.8833839,
+      "pressure_pa_abs": 300,
+      "mass_flow_kg_h": 549,
+      "mass_fractions": {
+        "C2H6O2": 0.0111111108,
+        "C6H14O2": 0.988888889,
+        "C3H8O3": 1.36303263e-12
+      },
+      "field_provenance": {
+        "name": {
+          "origin": "imported",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
+          "original_json": "{\"unit_id\":\"T101CONT\",\"port_id\":\"LD-OUT\"}",
+          "original_origin": "assumption",
+          "original_source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
+          "original_json": "null",
+          "original_origin": "assumption",
+          "original_source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST/temperature_c + 273.15"
+        },
+        "pressure_pa_abs": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST/pressure_pa"
+        },
+        "mass_flow_kg_h": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST/mass_flow_kg_h"
+        },
+        "mass_fractions": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST/components/*/mass_fraction"
+        }
+      }
+    },
+    {
+      "id": "CAND-REFLUX-SUCTION",
+      "name": "回流泵入口（候选）",
+      "from": {
+        "unit_id": "CAND-REFLUX-DRUM",
+        "port_id": "reflux"
+      },
+      "to": {
+        "unit_id": "CAND-REFLUX-PUMP",
+        "port_id": "in"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": null,
+      "mass_fractions": null,
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-REFLUX",
+      "name": "回流（候选）",
+      "from": {
+        "unit_id": "CAND-REFLUX-PUMP",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "T101CONT",
+        "port_id": "reflux"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": null,
+      "mass_fractions": null,
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-BOTTOM-DRAW",
+      "name": "塔底至再沸器（候选）",
+      "from": {
+        "unit_id": "T101CONT",
+        "port_id": "bottom"
+      },
+      "to": {
+        "unit_id": "CAND-REBOILER",
+        "port_id": "in"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": null,
+      "mass_fractions": null,
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "CAND-BOILUP",
+      "name": "再沸汽化返回（候选）",
+      "from": {
+        "unit_id": "CAND-REBOILER",
+        "port_id": "boilup"
+      },
+      "to": {
+        "unit_id": "T101CONT",
+        "port_id": "boilup"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": null,
+      "mass_fractions": null,
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        }
+      }
+    },
+    {
+      "id": "BOTTOM",
+      "name": "BOTTOM",
+      "from": {
+        "unit_id": "CAND-REBOILER",
+        "port_id": "bottoms"
+      },
+      "to": null,
+      "temperature_k": 380.517503,
+      "pressure_pa_abs": 500,
+      "mass_flow_kg_h": 61.0000003,
+      "mass_fractions": {
+        "C2H6O2": 3.20820248e-9,
+        "C6H14O2": 0.600000014,
+        "C3H8O3": 0.399999983
+      },
+      "field_provenance": {
+        "name": {
+          "origin": "imported",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
+          "original_json": "{\"unit_id\":\"T101CONT\",\"port_id\":\"B-OUT\"}",
+          "original_origin": "assumption",
+          "original_source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
+          "original_json": "null",
+          "original_origin": "assumption",
+          "original_source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM/temperature_c + 273.15"
+        },
+        "pressure_pa_abs": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM/pressure_pa"
+        },
+        "mass_flow_kg_h": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM/mass_flow_kg_h"
+        },
+        "mass_fractions": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM/components/*/mass_fraction"
+        }
+      }
+    }
+  ],
+  "field_provenance": {
+    "title": {
+      "origin": "assumption",
+      "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
+      "original_json": "\"历史 Aspen 单块模型 T101_6920225_300Pa_CONTINUOUS\"",
+      "original_origin": "unknown"
+    }
+  },
+  "engineering_basis": {
+    "controls": "进料、回流、液位及压力对象与物流绑定；进料与回流的控制关系为待审核候选，实际类型、测点、阀型、执行器及接点待确认。阀门轮廓采用内置客户图例（一）的截止阀图形。",
+    "unresolved": "Aspen RADFRAC 模块冷凝负荷 -187.870508 kW，再沸负荷 216.842592 kW；理论级 20，输入填料段 2–6级、7–7级。这些是模块数据，不证明候选设备选型或接管。 位号、设备规格、端口、阀门、仪表、公用工程、控制逻辑均待确认；原料/产品的候选连接与 Aspen 单模块边界并非已核实的工程接管。",
+    "layout_constraints": "阀门和仪表按候选物流绑定，图面位置随管线变化；实际安装位置及控制关系须工程确认。"
+  }
+}

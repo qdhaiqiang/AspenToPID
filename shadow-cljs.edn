@@ -1,0 +1,8 @@
+{:deps {:aliases [:cljs]}
+ :builds {:guard-check {:target :node-script
+                        :output-to "target/legacy-guard-test.js"
+                        :main aspen-to-pid.frontend.legacy-guard-event-test/main}
+          :app {:target :browser
+                :output-dir "resources/public/js"
+                :asset-path "/js"
+                :modules {:main {:init-fn aspen-to-pid.frontend.app/init}}}}}

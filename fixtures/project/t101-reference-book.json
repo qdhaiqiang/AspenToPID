@@ -1,0 +1,2829 @@
+{
+  "format": "aspen-drawing-book/v1",
+  "book": {
+    "schema_version": "1.0.0",
+    "active_id": "sheet-1",
+    "project": {
+      "company": "",
+      "project_name": "",
+      "project_number": "",
+      "client": "",
+      "discipline": ""
+    },
+    "sheets": [
+      {
+        "checked_by": "",
+        "drawn_by": "",
+        "scale": "",
+        "drawing_number": "",
+        "id": "sheet-1",
+        "snapshot": {
+          "input_source": {
+            "sha256": "a3cce4e45c62645aa017387f7a735c780d4b5e9eb58bd9eae035941fcea83163",
+            "format": "contract-json",
+            "size_bytes": 66335
+          },
+          "equipment_types": [],
+          "label_offsets": {
+            "stream:S-104": {
+              "distance": 0.3,
+              "offset": -55
+            },
+            "stream:S-127": {
+              "distance": 0.5,
+              "offset": 130
+            }
+          },
+          "pid": null,
+          "symbols": [
+            {
+              "id": "pfd-tower-profile",
+              "kind": "distillation-column",
+              "name": "客户间歇参考塔（图形待核对）",
+              "shape": "pfd-column-profile",
+              "color": "#ffffff",
+              "source": "客户 T-101 间歇参考图转换副本 PID_COLUMN_T101_REVG；图形与端口待核对",
+              "catalog": {
+                "asset_version": "t101-reference-tower-v1",
+                "drawing_scope": "仅客户间歇参考图",
+                "license": "客户提供；项目使用及分发范围待核对",
+                "cad_block": "PID_COLUMN_T101_REVG；DWG 转换副本",
+                "ports": "图面引线由当前程序绘制，实际接管待核对",
+                "review_status": "unreviewed"
+              },
+              "geometry_snapshot": {
+                "schema_version": "pfd-symbol-v1",
+                "shape": "pfd-column-profile",
+                "definition": {
+                  "label": "客户间歇参考塔（待核对）",
+                  "height": 470,
+                  "left": 52.86,
+                  "right": 91.14,
+                  "portMinY": 35,
+                  "portMaxY": 405,
+                  "paths": [
+                    [
+                      [
+                        52.86,
+                        35.0
+                      ],
+                      [
+                        91.14,
+                        35.0
+                      ],
+                      [
+                        91.14,
+                        313.4
+                      ],
+                      [
+                        123.04,
+                        336.6
+                      ],
+                      [
+                        123.04,
+                        384.16
+                      ],
+                      [
+                        121.301,
+                        397.37
+                      ],
+                      [
+                        116.202,
+                        409.68
+                      ],
+                      [
+                        108.091,
+                        420.251
+                      ],
+                      [
+                        97.52,
+                        428.362
+                      ],
+                      [
+                        85.21,
+                        433.461
+                      ],
+                      [
+                        72.0,
+                        435.2
+                      ],
+                      [
+                        58.79,
+                        433.461
+                      ],
+                      [
+                        46.48,
+                        428.362
+                      ],
+                      [
+                        35.909,
+                        420.251
+                      ],
+                      [
+                        27.798,
+                        409.68
+                      ],
+                      [
+                        22.699,
+                        397.37
+                      ],
+                      [
+                        20.96,
+                        384.16
+                      ],
+                      [
+                        20.96,
+                        336.6
+                      ],
+                      [
+                        52.86,
+                        313.4
+                      ],
+                      [
+                        52.86,
+                        35.0
+                      ]
+                    ],
+                    [
+                      [
+                        51.7,
+                        313.4
+                      ],
+                      [
+                        92.3,
+                        313.4
+                      ]
+                    ],
+                    [
+                      [
+                        51.7,
+                        243.8
+                      ],
+                      [
+                        92.3,
+                        243.8
+                      ]
+                    ],
+                    [
+                      [
+                        54.02,
+                        312.24
+                      ],
+                      [
+                        89.98,
+                        244.96
+                      ]
+                    ],
+                    [
+                      [
+                        54.02,
+                        244.96
+                      ],
+                      [
+                        89.98,
+                        312.24
+                      ]
+                    ],
+                    [
+                      [
+                        51.7,
+                        220.6
+                      ],
+                      [
+                        92.3,
+                        220.6
+                      ]
+                    ],
+                    [
+                      [
+                        51.7,
+                        151.0
+                      ],
+                      [
+                        92.3,
+                        151.0
+                      ]
+                    ],
+                    [
+                      [
+                        54.02,
+                        219.44
+                      ],
+                      [
+                        89.98,
+                        152.16
+                      ]
+                    ],
+                    [
+                      [
+                        54.02,
+                        152.16
+                      ],
+                      [
+                        89.98,
+                        219.44
+                      ]
+                    ],
+                    [
+                      [
+                        51.7,
+                        127.8
+                      ],
+                      [
+                        92.3,
+                        127.8
+                      ]
+                    ],
+                    [
+                      [
+                        51.7,
+                        58.2
+                      ],
+                      [
+                        92.3,
+                        58.2
+                      ]
+                    ],
+                    [
+                      [
+                        54.02,
+                        126.64
+                      ],
+                      [
+                        89.98,
+                        59.36
+                      ]
+                    ],
+                    [
+                      [
+                        54.02,
+                        59.36
+                      ],
+                      [
+                        89.98,
+                        126.64
+                      ]
+                    ],
+                    [
+                      [
+                        55.18,
+                        241.48
+                      ],
+                      [
+                        88.82,
+                        241.48
+                      ]
+                    ],
+                    [
+                      [
+                        55.18,
+                        238.0
+                      ],
+                      [
+                        88.82,
+                        238.0
+                      ]
+                    ],
+                    [
+                      [
+                        55.18,
+                        234.52
+                      ],
+                      [
+                        88.82,
+                        234.52
+                      ]
+                    ],
+                    [
+                      [
+                        57.5,
+                        232.2
+                      ],
+                      [
+                        86.5,
+                        232.2
+                      ],
+                      [
+                        86.5,
+                        225.24
+                      ],
+                      [
+                        57.5,
+                        225.24
+                      ],
+                      [
+                        57.5,
+                        232.2
+                      ]
+                    ],
+                    [
+                      [
+                        59.82,
+                        225.24
+                      ],
+                      [
+                        59.82,
+                        222.92
+                      ]
+                    ],
+                    [
+                      [
+                        64.46,
+                        225.24
+                      ],
+                      [
+                        64.46,
+                        222.92
+                      ]
+                    ],
+                    [
+                      [
+                        79.54,
+                        225.24
+                      ],
+                      [
+                        79.54,
+                        222.92
+                      ]
+                    ],
+                    [
+                      [
+                        84.18,
+                        225.24
+                      ],
+                      [
+                        84.18,
+                        222.92
+                      ]
+                    ],
+                    [
+                      [
+                        52.86,
+                        222.92
+                      ],
+                      [
+                        91.14,
+                        222.92
+                      ]
+                    ],
+                    [
+                      [
+                        55.18,
+                        148.68
+                      ],
+                      [
+                        88.82,
+                        148.68
+                      ]
+                    ],
+                    [
+                      [
+                        55.18,
+                        145.2
+                      ],
+                      [
+                        88.82,
+                        145.2
+                      ]
+                    ],
+                    [
+                      [
+                        55.18,
+                        141.72
+                      ],
+                      [
+                        88.82,
+                        141.72
+                      ]
+                    ],
+                    [
+                      [
+                        57.5,
+                        139.4
+                      ],
+                      [
+                        86.5,
+                        139.4
+                      ],
+                      [
+                        86.5,
+                        132.44
+                      ],
+                      [
+                        57.5,
+                        132.44
+                      ],
+                      [
+                        57.5,
+                        139.4
+                      ]
+                    ],
+                    [
+                      [
+                        59.82,
+                        132.44
+                      ],
+                      [
+                        59.82,
+                        130.12
+                      ]
+                    ],
+                    [
+                      [
+                        64.46,
+                        132.44
+                      ],
+                      [
+                        64.46,
+                        130.12
+                      ]
+                    ],
+                    [
+                      [
+                        79.54,
+                        132.44
+                      ],
+                      [
+                        79.54,
+                        130.12
+                      ]
+                    ],
+                    [
+                      [
+                        84.18,
+                        132.44
+                      ],
+                      [
+                        84.18,
+                        130.12
+                      ]
+                    ],
+                    [
+                      [
+                        52.86,
+                        130.12
+                      ],
+                      [
+                        91.14,
+                        130.12
+                      ]
+                    ],
+                    [
+                      [
+                        57.5,
+                        46.6
+                      ],
+                      [
+                        86.5,
+                        46.6
+                      ],
+                      [
+                        86.5,
+                        39.64
+                      ],
+                      [
+                        57.5,
+                        39.64
+                      ],
+                      [
+                        57.5,
+                        46.6
+                      ]
+                    ],
+                    [
+                      [
+                        59.82,
+                        53.56
+                      ],
+                      [
+                        59.82,
+                        46.6
+                      ]
+                    ],
+                    [
+                      [
+                        64.46,
+                        53.56
+                      ],
+                      [
+                        64.46,
+                        46.6
+                      ]
+                    ],
+                    [
+                      [
+                        79.54,
+                        53.56
+                      ],
+                      [
+                        79.54,
+                        46.6
+                      ]
+                    ],
+                    [
+                      [
+                        84.18,
+                        53.56
+                      ],
+                      [
+                        84.18,
+                        46.6
+                      ]
+                    ],
+                    [
+                      [
+                        55.18,
+                        53.56
+                      ],
+                      [
+                        88.82,
+                        53.56
+                      ]
+                    ],
+                    [
+                      [
+                        12.84,
+                        376.04
+                      ],
+                      [
+                        12.84,
+                        338.92
+                      ]
+                    ],
+                    [
+                      [
+                        20.96,
+                        342.4
+                      ],
+                      [
+                        12.84,
+                        342.4
+                      ]
+                    ],
+                    [
+                      [
+                        20.96,
+                        357.48
+                      ],
+                      [
+                        12.84,
+                        357.48
+                      ]
+                    ],
+                    [
+                      [
+                        20.96,
+                        372.56
+                      ],
+                      [
+                        12.84,
+                        372.56
+                      ]
+                    ],
+                    [
+                      [
+                        72.0,
+                        394.6
+                      ],
+                      [
+                        72.0,
+                        407.36
+                      ]
+                    ],
+                    [
+                      [
+                        67.36,
+                        407.36
+                      ],
+                      [
+                        76.64,
+                        407.36
+                      ]
+                    ],
+                    [
+                      [
+                        72.0,
+                        407.36
+                      ],
+                      [
+                        72.0,
+                        412.0
+                      ]
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "id": "pfd-hx-vertical",
+              "kind": "heat-exchanger",
+              "name": "立式换热设备（内件待定）",
+              "shape": "pfd-exchanger-vertical",
+              "color": "#ffffff",
+              "source": "参考 T-101 样图设备外形自绘，内件与尺寸待定"
+            },
+            {
+              "id": "pfd-vessel-horizontal",
+              "kind": "vessel",
+              "name": "卧式容器（内件待定）",
+              "shape": "pfd-vessel-horizontal",
+              "color": "#ffffff",
+              "source": "参考 T-101 样图设备外形自绘，内件与尺寸待定"
+            },
+            {
+              "id": "pfd-pump-generic",
+              "kind": "pump",
+              "name": "泵（型式待定）",
+              "shape": "pfd-pump-generic",
+              "color": "#ffffff",
+              "source": "参考 T-101 样图泵外形自绘，型式待定"
+            },
+            {
+              "id": "pfd-tower-tall",
+              "kind": "distillation-column",
+              "name": "高细精馏塔（内件待定）",
+              "shape": "pfd-column-tall",
+              "color": "#ffffff",
+              "source": "参照 T-101 塔体轮廓自绘，内件与尺寸待定"
+            },
+            {
+              "id": "pfd-heat",
+              "kind": "heat-exchanger",
+              "name": "卧式换热器",
+              "shape": "pfd-exchanger",
+              "color": "#ffffff",
+              "source": "参照 T-101 样图自绘，待工程审核"
+            },
+            {
+              "id": "pfd-pump",
+              "kind": "pump",
+              "name": "离心泵",
+              "shape": "pfd-pump",
+              "color": "#ffffff",
+              "source": "参照 T-101 样图自绘，待工程审核"
+            },
+            {
+              "id": "pfd-vessel",
+              "kind": "vessel",
+              "name": "立式容器",
+              "shape": "pfd-vessel",
+              "color": "#ffffff",
+              "source": "参照 T-101 样图自绘，待工程审核"
+            },
+            {
+              "id": "other",
+              "kind": "other",
+              "name": "其他单元示意",
+              "shape": "rect",
+              "color": "#f2f4f6",
+              "source": "P0 自绘示意，未经规范审核"
+            }
+          ],
+          "positions": {
+            "unit:V-101": {
+              "x": 278,
+              "y": 860
+            },
+            "unit:P-101": {
+              "x": 518,
+              "y": 860
+            },
+            "unit:T-101": {
+              "x": 918,
+              "y": 629.99999999902
+            },
+            "unit:E-101": {
+              "x": 618,
+              "y": 1150
+            },
+            "unit:E-102": {
+              "x": 918,
+              "y": 369.99999999902
+            },
+            "unit:V-102": {
+              "x": 1548,
+              "y": 610
+            },
+            "unit:V-103": {
+              "x": 1588,
+              "y": 1030
+            },
+            "unit:C-101": {
+              "x": 1668,
+              "y": 320
+            },
+            "unit:PRODUCT-MANIFOLD": {
+              "x": 1948,
+              "y": 1093
+            },
+            "boundary:in:S-101": {
+              "x": 50,
+              "y": 921
+            },
+            "boundary:out:S-111": {
+              "x": 210,
+              "y": 1343
+            },
+            "boundary:out:S-113": {
+              "x": 2050,
+              "y": 348
+            },
+            "boundary:in:S-H-101": {
+              "x": 50,
+              "y": 1177
+            },
+            "boundary:out:S-H-102": {
+              "x": 210,
+              "y": 1245
+            },
+            "boundary:in:S-CW-101": {
+              "x": 50,
+              "y": 437.5189978293821
+            },
+            "boundary:out:S-CW-102": {
+              "x": 1150,
+              "y": 494
+            },
+            "boundary:in:S-114": {
+              "x": 50,
+              "y": 661
+            },
+            "boundary:out:S-115": {
+              "x": 210,
+              "y": 591
+            },
+            "boundary:out:S-116": {
+              "x": 50,
+              "y": 1050
+            },
+            "boundary:out:S-117": {
+              "x": 2360,
+              "y": 121
+            },
+            "boundary:out:S-118": {
+              "x": 2360,
+              "y": 219
+            },
+            "boundary:out:S-119": {
+              "x": 2360,
+              "y": 751
+            },
+            "boundary:in:S-120": {
+              "x": 2200,
+              "y": 841
+            },
+            "boundary:out:S-121": {
+              "x": 1800,
+              "y": 950
+            },
+            "boundary:out:S-122": {
+              "x": 2360,
+              "y": 1305
+            },
+            "boundary:out:S-123": {
+              "x": 2360,
+              "y": 1011
+            },
+            "boundary:out:S-124": {
+              "x": 2360,
+              "y": 1109
+            },
+            "boundary:out:S-125": {
+              "x": 2360,
+              "y": 1207
+            },
+            "boundary:in:S-127": {
+              "x": 1850,
+              "y": 281
+            },
+            "boundary:out:S-128": {
+              "x": 2050,
+              "y": 550
+            }
+          },
+          "case": {
+            "engineering_basis": {
+              "controls": "FIC-101：塔进料流量控制；最终元件 FV-101；关联 P-101 / 103\nTIC-101：塔釜温度—再沸器热负荷控制；最终元件 TV-101；关联 T-101 / E-101 / H-101\nPIC-101：塔顶真空压力控制；最终元件 PV-101；关联 T-101 / V-102 / C-101 / 112\nFIC-102：回流流量控制；最终元件 FV-102；关联 V-102 / T-101 / 108\nLIC-102：回流罐液位—产品采出控制；最终元件 LV-102；关联 V-102 / 109\nHS-103：三产品批次选择；最终元件 XV-103A/B/C；关联 PRODUCT-MANIFOLD / 123 / 124 / 125",
+              "layout_constraints": "L-001：所有图外连接符必须显示物料名称、去向/来源和 ISBL/OSBL；物料名称位于符号上方，去向/来源与 ISBL/OSBL 必须写在符号内部并分居中心线上下。\nL-002：每个物流号方框以短引线连接其所属管线。\nL-003：所有工艺连线为连续多段线并落到已声明设备端口。\nL-004：每台图示设备就近显示设备位号和中文名称，并以短引线明确归属。\nL-005：V-101、V-102、V-103 使用 PFD.dwg 实际提取的无支架椭圆封头容器块，不绘制脚架、底座或地坪线。\nL-006：E-102 立式布置于 T-101 正上方并与塔中心线重合；E-102 底部进口与塔顶短接管之间仅保留目标 8、最大 12 个图面单位的竖向净空，且不得超过窄塔身宽度的 3.2%；壳体示意宽度为窄塔身的 0.60–0.70。\nL-007：任何文字实际外接框（含净空）不得与管线、连接符中心线/轮廓、箭头、设备轮廓或其他文字相交。\nL-008：流向箭头全部图元必须落在所属物流的一段直线上，包络不得越过弯头、接口或连接符端口。\nL-009：物流端点必须与设备端口或图外连接符实际端口坐标重合；停在轮廓附近不算闭合。\nL-010：专用设备图例缺失时使用用户批准的 PID_GENERIC_VERTICAL_VESSEL_X；必须保留真实设备位号和名称，内部 X 不代表实际机械结构。\nL-011：两条不相连管线几何交叉时严格复用模板/PFD.dwg的断线让行表达：一条管线连续，另一条在交叉点前后实际截断形成短空隙；不得使用WIPEOUT、固定背景色方框或连接圆点。\nL-012：图纸上、下设备索引轨必须同时显示设备位号和可读中文设备名称；文字统一使用PFD_GB样式（gbenor.shx + gbcbig.shx）。",
+              "unresolved": "OI-001：DN1200* 塔顶蒸气线须以 100 Pa(a) 真空体积流量、允许流速和压降复核。",
+              "utilities": "H-101：加热介质供\nH-102：加热介质回\nCW-101：冷却水供\nCW-102：冷却水回"
+            },
+            "units": [
+              {
+                "id": "V-101",
+                "tag": "V-101",
+                "name": "粗二醇批次进料缓冲罐",
+                "type": "vessel",
+                "ports": [
+                  {
+                    "id": "processIn",
+                    "direction": "in",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/0/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "nitrogenIn",
+                    "direction": "in",
+                    "side": "top",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/17/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "ventOut",
+                    "direction": "out",
+                    "side": "top",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/18/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "processOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/1/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "drainOut",
+                    "direction": "out",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/19/points"
+                      }
+                    }
+                  }
+                ],
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/0/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/0/tag"
+                  },
+                  "type": {
+                    "origin": "assumption",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/0/type StorageTank → vessel；图例须复核"
+                  }
+                }
+              },
+              {
+                "id": "P-101",
+                "tag": "P-101",
+                "name": "进料泵",
+                "type": "pump",
+                "ports": [
+                  {
+                    "id": "suction",
+                    "direction": "in",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/1/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "discharge",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/2/points"
+                      }
+                    }
+                  }
+                ],
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/1/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/1/tag"
+                  },
+                  "type": {
+                    "origin": "assumption",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/1/type Pump → pump；图例须复核"
+                  }
+                }
+              },
+              {
+                "id": "T-101",
+                "tag": "T-101",
+                "name": "真空间歇填料精馏塔",
+                "type": "distillation-column",
+                "ports": [
+                  {
+                    "id": "feed",
+                    "direction": "in",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/2/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "topVapor",
+                    "direction": "out",
+                    "side": "top",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/5/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "reflux",
+                    "direction": "in",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/7/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "bottomLiquid",
+                    "direction": "out",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/3/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "bottomsProduct",
+                    "direction": "out",
+                    "side": "bottom",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/10/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "reboilerVaporReturn",
+                    "direction": "in",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/4/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "reliefOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/20/points"
+                      }
+                    }
+                  }
+                ],
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/2/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/2/tag"
+                  },
+                  "type": {
+                    "origin": "assumption",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/2/type DistillationColumn → distillation-column；图例须复核"
+                  }
+                }
+              },
+              {
+                "id": "E-101",
+                "tag": "E-101",
+                "name": "降膜再沸器",
+                "type": "heat-exchanger",
+                "ports": [
+                  {
+                    "id": "liquidIn",
+                    "direction": "in",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/3/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "vaporOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/4/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "utilityIn",
+                    "direction": "in",
+                    "side": "top",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/13/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "utilityOut",
+                    "direction": "out",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/14/points"
+                      }
+                    }
+                  }
+                ],
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/3/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/3/tag"
+                  },
+                  "type": {
+                    "origin": "assumption",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/3/type Reboiler → heat-exchanger；图例须复核"
+                  }
+                }
+              },
+              {
+                "id": "E-102",
+                "tag": "E-102",
+                "name": "紧凑立式塔顶直连冷凝器",
+                "type": "heat-exchanger",
+                "ports": [
+                  {
+                    "id": "processIn",
+                    "direction": "in",
+                    "side": "bottom",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/5/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "processOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/6/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "utilityIn",
+                    "direction": "in",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/15/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "utilityOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/16/points"
+                      }
+                    }
+                  }
+                ],
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/4/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/4/tag"
+                  },
+                  "type": {
+                    "origin": "assumption",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/4/type Condenser → heat-exchanger；图例须复核"
+                  }
+                }
+              },
+              {
+                "id": "V-102",
+                "tag": "V-102",
+                "name": "塔顶回流/真空气液分离罐",
+                "type": "vessel",
+                "ports": [
+                  {
+                    "id": "condensateIn",
+                    "direction": "in",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/6/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "refluxOut",
+                    "direction": "out",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/7/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "productOut",
+                    "direction": "out",
+                    "side": "bottom",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/8/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "vacuumOut",
+                    "direction": "out",
+                    "side": "top",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/11/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "reliefOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/21/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "drainOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/22/points"
+                      }
+                    }
+                  }
+                ],
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/5/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/5/tag"
+                  },
+                  "type": {
+                    "origin": "assumption",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/5/type RefluxDrum → vessel；图例须复核"
+                  }
+                }
+              },
+              {
+                "id": "V-103",
+                "tag": "V-103",
+                "name": "三产品共用接收罐（批次切换）",
+                "type": "vessel",
+                "ports": [
+                  {
+                    "id": "processIn",
+                    "direction": "in",
+                    "side": "top",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/8/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "nitrogenIn",
+                    "direction": "in",
+                    "side": "top",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/23/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "ventOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/24/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "processOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/9/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "drainOut",
+                    "direction": "out",
+                    "side": "bottom",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/25/points"
+                      }
+                    }
+                  }
+                ],
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/6/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/6/tag"
+                  },
+                  "type": {
+                    "origin": "assumption",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/6/type StorageTank → vessel；图例须复核"
+                  }
+                }
+              },
+              {
+                "id": "C-101",
+                "tag": "C-101",
+                "name": "液环真空泵",
+                "type": "pump",
+                "ports": [
+                  {
+                    "id": "suction",
+                    "direction": "in",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/11/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "discharge",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/12/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "sealWaterIn",
+                    "direction": "in",
+                    "side": "top",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/29/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "wasteWaterOut",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/30/points"
+                      }
+                    }
+                  }
+                ],
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/7/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/7/tag"
+                  },
+                  "type": {
+                    "origin": "assumption",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/7/type LiquidRingVacuumPump → pump；图例须复核"
+                  }
+                }
+              },
+              {
+                "id": "PRODUCT-MANIFOLD",
+                "tag": "PRODUCT-MANIFOLD",
+                "name": "三产品批次切换歧管",
+                "type": "other",
+                "ports": [
+                  {
+                    "id": "inlet",
+                    "direction": "in",
+                    "side": "left",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/9/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "outletA",
+                    "direction": "out",
+                    "side": "top",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/26/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "outletB",
+                    "direction": "out",
+                    "side": "right",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/27/points"
+                      }
+                    }
+                  },
+                  {
+                    "id": "outletC",
+                    "direction": "out",
+                    "side": "bottom",
+                    "field_provenance": {
+                      "side": {
+                        "origin": "imported",
+                        "source_reference": "sha256:4ec8613be1fc60ef869b5ac6439c5f37b6be96d93ceb36931bc0568670f9f4c1 /streams/28/points"
+                      }
+                    }
+                  }
+                ],
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/8/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/8/tag"
+                  },
+                  "type": {
+                    "origin": "assumption",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /equipment/8/type Splitter → other；图例须复核"
+                  }
+                }
+              }
+            ],
+            "case_id": "BATCH-PFD-REFERENCE-70e660a6398b56d5",
+            "schema_version": "0.2.0",
+            "title": "参考流程（非连续模拟）T-101 三产品共线真空间歇精馏 PFD 语义模型",
+            "provenance": {
+              "origin": "manual",
+              "review_status": "unreviewed",
+              "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484",
+              "notes": "来源为用户提供的参考 PFD 结构化 IR。此图是间歇精馏流程，不能冒充连续 Aspen 模拟流程；设备图例为工作台示意，控制意图与布局要求仅保留为参考文字，不表示已接管；绘图元数据仅用于端口方位；原始位置和线路尚未复刻，工况保持待定。"
+            },
+            "components": [],
+            "simulation": {
+              "run_status": "unknown",
+              "property_method": null
+            },
+            "streams": [
+              {
+                "mass_fractions": null,
+                "id": "S-101",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/0/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/0/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/0/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/0/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/0/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "混合二醇粗料",
+                "tag": "101",
+                "boundary": {
+                  "side": "from",
+                  "material": "混合二醇粗料",
+                  "location": "上游配料工序",
+                  "area": "ISBL"
+                },
+                "from": null,
+                "to": {
+                  "unit_id": "V-101",
+                  "port_id": "processIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-102",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/1/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/1/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/1/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/1/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "进料泵吸入",
+                "tag": "102",
+                "from": {
+                  "unit_id": "V-101",
+                  "port_id": "processOut"
+                },
+                "to": {
+                  "unit_id": "P-101",
+                  "port_id": "suction"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-103",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/2/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/2/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/2/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/2/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "塔进料",
+                "tag": "103",
+                "from": {
+                  "unit_id": "P-101",
+                  "port_id": "discharge"
+                },
+                "to": {
+                  "unit_id": "T-101",
+                  "port_id": "feed"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-104",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/3/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/3/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/3/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/3/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "再沸器液相循环",
+                "tag": "104",
+                "from": {
+                  "unit_id": "T-101",
+                  "port_id": "bottomLiquid"
+                },
+                "to": {
+                  "unit_id": "E-101",
+                  "port_id": "liquidIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-105",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/4/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/4/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/4/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/4/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "再沸器汽液返回",
+                "tag": "105",
+                "from": {
+                  "unit_id": "E-101",
+                  "port_id": "vaporOut"
+                },
+                "to": {
+                  "unit_id": "T-101",
+                  "port_id": "reboilerVaporReturn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-106",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/5/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/5/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/5/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/5/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "塔顶蒸气",
+                "tag": "106",
+                "from": {
+                  "unit_id": "T-101",
+                  "port_id": "topVapor"
+                },
+                "to": {
+                  "unit_id": "E-102",
+                  "port_id": "processIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-107",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/6/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/6/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/6/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/6/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "冷凝液",
+                "tag": "107",
+                "from": {
+                  "unit_id": "E-102",
+                  "port_id": "processOut"
+                },
+                "to": {
+                  "unit_id": "V-102",
+                  "port_id": "condensateIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-108",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/7/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/7/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/7/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/7/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "回流",
+                "tag": "108",
+                "from": {
+                  "unit_id": "V-102",
+                  "port_id": "refluxOut"
+                },
+                "to": {
+                  "unit_id": "T-101",
+                  "port_id": "reflux"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-109",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/8/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/8/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/8/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/8/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "馏出产品",
+                "tag": "109",
+                "from": {
+                  "unit_id": "V-102",
+                  "port_id": "productOut"
+                },
+                "to": {
+                  "unit_id": "V-103",
+                  "port_id": "processIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-110",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/9/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/9/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/9/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/9/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "三产品切换总管",
+                "tag": "110",
+                "from": {
+                  "unit_id": "V-103",
+                  "port_id": "processOut"
+                },
+                "to": {
+                  "unit_id": "PRODUCT-MANIFOLD",
+                  "port_id": "inlet"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-111",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/10/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/10/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/10/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/10/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/10/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "间歇釜残液",
+                "tag": "111",
+                "boundary": {
+                  "side": "to",
+                  "material": "间歇釜残液",
+                  "location": "残液处理系统",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "T-101",
+                  "port_id": "bottomsProduct"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-112",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/11/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/11/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/11/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/11/destination"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "不凝气/真空",
+                "tag": "112",
+                "from": {
+                  "unit_id": "V-102",
+                  "port_id": "vacuumOut"
+                },
+                "to": {
+                  "unit_id": "C-101",
+                  "port_id": "suction"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-113",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/12/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/12/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/12/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/12/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/12/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "真空泵排气",
+                "tag": "113",
+                "boundary": {
+                  "side": "to",
+                  "material": "真空泵排气",
+                  "location": "尾气处理系统",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "C-101",
+                  "port_id": "discharge"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-H-101",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/13/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/13/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/13/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/13/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/13/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "加热介质供",
+                "tag": "H-101",
+                "boundary": {
+                  "side": "from",
+                  "material": "加热介质供",
+                  "location": "公用工程站",
+                  "area": "OSBL"
+                },
+                "from": null,
+                "to": {
+                  "unit_id": "E-101",
+                  "port_id": "utilityIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-H-102",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/14/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/14/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/14/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/14/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/14/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "加热介质回",
+                "tag": "H-102",
+                "boundary": {
+                  "side": "to",
+                  "material": "加热介质回",
+                  "location": "公用工程站",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "E-101",
+                  "port_id": "utilityOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-CW-101",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/15/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/15/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/15/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/15/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/15/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "冷却水供",
+                "tag": "CW-101",
+                "boundary": {
+                  "side": "from",
+                  "material": "冷却水供",
+                  "location": "循环水站",
+                  "area": "OSBL"
+                },
+                "from": null,
+                "to": {
+                  "unit_id": "E-102",
+                  "port_id": "utilityIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-CW-102",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/16/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/16/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/16/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/16/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/16/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "冷却水回",
+                "tag": "CW-102",
+                "boundary": {
+                  "side": "to",
+                  "material": "冷却水回",
+                  "location": "循环水站",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "E-102",
+                  "port_id": "utilityOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-114",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/17/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/17/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/17/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/17/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/17/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "进料罐氮封",
+                "tag": "114",
+                "boundary": {
+                  "side": "from",
+                  "material": "氮气供",
+                  "location": "氮气总管",
+                  "area": "OSBL"
+                },
+                "from": null,
+                "to": {
+                  "unit_id": "V-101",
+                  "port_id": "nitrogenIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-115",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/18/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/18/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/18/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/18/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/18/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "进料罐放空/泄压",
+                "tag": "115",
+                "boundary": {
+                  "side": "to",
+                  "material": "进料罐放空/泄压",
+                  "location": "放空总管",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "V-101",
+                  "port_id": "ventOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-116",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/19/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/19/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/19/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/19/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/19/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "进料罐排净",
+                "tag": "116",
+                "boundary": {
+                  "side": "to",
+                  "material": "进料罐排净",
+                  "location": "废液总管",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "V-101",
+                  "port_id": "drainOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-117",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/20/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/20/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/20/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/20/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/20/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "塔顶超压保护",
+                "tag": "117",
+                "boundary": {
+                  "side": "to",
+                  "material": "塔顶超压保护",
+                  "location": "放空/泄压总管",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "T-101",
+                  "port_id": "reliefOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-118",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/21/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/21/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/21/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/21/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/21/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "回流罐放空/泄压",
+                "tag": "118",
+                "boundary": {
+                  "side": "to",
+                  "material": "回流罐放空/泄压",
+                  "location": "放空/泄压总管",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "V-102",
+                  "port_id": "reliefOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-119",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/22/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/22/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/22/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/22/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/22/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "回流罐排净",
+                "tag": "119",
+                "boundary": {
+                  "side": "to",
+                  "material": "回流罐排净",
+                  "location": "废液总管",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "V-102",
+                  "port_id": "drainOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-120",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/23/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/23/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/23/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/23/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/23/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "产品罐氮封",
+                "tag": "120",
+                "boundary": {
+                  "side": "from",
+                  "material": "氮气供",
+                  "location": "氮气总管",
+                  "area": "OSBL"
+                },
+                "from": null,
+                "to": {
+                  "unit_id": "V-103",
+                  "port_id": "nitrogenIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-121",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/24/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/24/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/24/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/24/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/24/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "产品罐放空",
+                "tag": "121",
+                "boundary": {
+                  "side": "to",
+                  "material": "产品罐放空",
+                  "location": "放空总管",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "V-103",
+                  "port_id": "ventOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-122",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/25/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/25/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/25/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/25/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/25/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "产品罐排净",
+                "tag": "122",
+                "boundary": {
+                  "side": "to",
+                  "material": "产品罐排净",
+                  "location": "废液总管",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "V-103",
+                  "port_id": "drainOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-123",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/26/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/26/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/26/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/26/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/26/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "己二醇成品",
+                "tag": "123",
+                "boundary": {
+                  "side": "to",
+                  "material": "己二醇成品",
+                  "location": "成品包装/储存",
+                  "area": "ISBL"
+                },
+                "from": {
+                  "unit_id": "PRODUCT-MANIFOLD",
+                  "port_id": "outletA"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-124",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/27/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/27/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/27/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/27/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/27/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "戊二醇成品",
+                "tag": "124",
+                "boundary": {
+                  "side": "to",
+                  "material": "戊二醇成品",
+                  "location": "成品包装/储存",
+                  "area": "ISBL"
+                },
+                "from": {
+                  "unit_id": "PRODUCT-MANIFOLD",
+                  "port_id": "outletB"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-125",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/28/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/28/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/28/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/28/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/28/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "辛二醇成品",
+                "tag": "125",
+                "boundary": {
+                  "side": "to",
+                  "material": "辛二醇成品",
+                  "location": "成品包装/储存",
+                  "area": "ISBL"
+                },
+                "from": {
+                  "unit_id": "PRODUCT-MANIFOLD",
+                  "port_id": "outletC"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-127",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/29/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/29/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/29/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/29/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/29/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "液环泵工作液供水",
+                "tag": "127",
+                "boundary": {
+                  "side": "from",
+                  "material": "液环泵工作液供水",
+                  "location": "工艺水总管",
+                  "area": "OSBL"
+                },
+                "from": null,
+                "to": {
+                  "unit_id": "C-101",
+                  "port_id": "sealWaterIn"
+                },
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              },
+              {
+                "mass_fractions": null,
+                "id": "S-128",
+                "field_provenance": {
+                  "name": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/30/name"
+                  },
+                  "tag": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/30/number"
+                  },
+                  "from": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/30/source"
+                  },
+                  "to": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/30/destination"
+                  },
+                  "boundary": {
+                    "origin": "imported",
+                    "source_reference": "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484 /streams/30/boundaryLabel"
+                  }
+                },
+                "pressure_pa_abs": null,
+                "name": "液环泵工作液排水",
+                "tag": "128",
+                "boundary": {
+                  "side": "to",
+                  "material": "液环泵工作液排水",
+                  "location": "废水总管",
+                  "area": "OSBL"
+                },
+                "from": {
+                  "unit_id": "C-101",
+                  "port_id": "wasteWaterOut"
+                },
+                "to": null,
+                "temperature_k": null,
+                "mass_flow_kg_h": null
+              }
+            ]
+          },
+          "edit_journal": [],
+          "annotations": [
+            {
+              "id": "run-overlay-note-1",
+              "kind": "text",
+              "position": {
+                "x": 500,
+                "y": 55
+              },
+              "text": "连续稳态模拟映射参考 · 待工程审核"
+            },
+            {
+              "id": "run-overlay-note-2",
+              "kind": "text",
+              "position": {
+                "x": 500,
+                "y": 90
+              },
+              "text": "103 / FEED：610 kg/h · 25 °C · 500 Pa(a)"
+            },
+            {
+              "id": "run-overlay-note-3",
+              "kind": "text",
+              "position": {
+                "x": 500,
+                "y": 125
+              },
+              "text": "109 / DIST：549 kg/h · 88.7333839 °C · 300 Pa(a)"
+            },
+            {
+              "id": "run-overlay-note-4",
+              "kind": "text",
+              "position": {
+                "x": 500,
+                "y": 160
+              },
+              "text": "111 / BOTTOM：61.0000003 kg/h · 107.367503 °C · 500 Pa(a)"
+            },
+            {
+              "id": "run-overlay-note-5",
+              "kind": "text",
+              "position": {
+                "x": 500,
+                "y": 195
+              },
+              "text": "非间歇实测；静态快照，不随模型自动更新"
+            },
+            {
+              "id": "run-overlay-equipment-1",
+              "kind": "text",
+              "position": {
+                "x": 500,
+                "y": 230
+              },
+              "text": "T-101：塔顶 88.7333839 °C · 300 Pa(a)"
+            },
+            {
+              "id": "run-overlay-equipment-2",
+              "kind": "text",
+              "position": {
+                "x": 500,
+                "y": 265
+              },
+              "text": "E-102：冷凝负荷绝对值 187.870508 kW"
+            },
+            {
+              "id": "run-overlay-equipment-3",
+              "kind": "text",
+              "position": {
+                "x": 500,
+                "y": 300
+              },
+              "text": "E-101：再沸负荷绝对值 216.842592 kW"
+            }
+          ],
+          "mapping": {
+            "distillation-column": "pfd-tower-profile",
+            "heat-exchanger": "pfd-hx-vertical",
+            "pump": "pfd-pump-generic",
+            "vessel": "pfd-vessel-horizontal",
+            "other": "other"
+          },
+          "routes": {
+            "stream:S-117": [
+              {
+                "x": 1450,
+                "y": 943
+              },
+              {
+                "x": 1450,
+                "y": 250
+              },
+              {
+                "x": 2120,
+                "y": 250
+              }
+            ],
+            "stream:S-103": [
+              {
+                "x": 700,
+                "y": 960
+              },
+              {
+                "x": 700,
+                "y": 747
+              }
+            ]
+          }
+        },
+        "revision": "",
+        "approved_by": "",
+        "kind": "pfd",
+        "title": "T-101 间歇横向参考 PFD（模拟映射对照未审草稿）",
+        "date": "",
+        "description": "参考拓扑来自 RevM 间歇流程，图中文字仅为用户提供的连续稳态模拟映射快照；非间歇实测，不随模型更新，不改写正式 CAD。图例、连接与适用性须工程审核。原始运行 SHA-256 d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd；映射 SHA-256 0f8321993c4c74f8c6290c8b228d63a1fe92519c2d427fefb78240044f4652af。 V2 仅上移 E-102 以改善间距；连续稳态模拟数据仍是静态对照，非间歇实测，适用性待审核。 塔参考图形取自 T-101 图块转换副本，省略中心线，图形及接管待核对；S-127 名称位置单独固定。"
+      }
+    ]
+  }
+}

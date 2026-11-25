@@ -1,0 +1,1744 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aspen-to-pid.local/schema/aspen-branch-preview/0.3.0",
+  "title": "Explicit branch candidate schema (preview only)",
+  "description": "仅描述临时支路候选的字段结构；不能作为正式导入、保存、工艺平衡或工程审核的依据。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "title",
+    "provenance",
+    "simulation",
+    "components",
+    "units",
+    "streams",
+    "junctions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.3.0"
+    },
+    "case_id": {
+      "$ref": "#/$defs/id"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "review_status"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "synthetic",
+            "aspen-export",
+            "manual"
+          ]
+        },
+        "review_status": {
+          "enum": [
+            "unreviewed",
+            "reviewed"
+          ]
+        },
+        "source_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "simulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_status",
+        "property_method"
+      ],
+      "properties": {
+        "run_status": {
+          "enum": [
+            "synthetic",
+            "converged",
+            "warning",
+            "not-converged",
+            "unknown"
+          ]
+        },
+        "property_method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aspen_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "field_provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run_status": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "property_method": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "aspen_version": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/component"
+      }
+    },
+    "units": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/unit"
+      }
+    },
+    "streams": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 300,
+      "items": {
+        "$ref": "#/$defs/stream"
+      }
+    },
+    "engineering_basis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "utilities": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "controls": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "layout_constraints": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "unresolved": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "field_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin"
+          ],
+          "properties": {
+            "origin": {
+              "enum": [
+                "aspen-export",
+                "manual",
+                "calculation",
+                "imported",
+                "assumption",
+                "synthetic",
+                "unknown"
+              ]
+            },
+            "source_reference": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "original_value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -1000000000000000,
+              "maximum": 1000000000000000
+            },
+            "original_origin": {
+              "enum": [
+                "aspen-export",
+                "manual",
+                "calculation",
+                "imported",
+                "assumption",
+                "synthetic",
+                "unknown"
+              ]
+            },
+            "original_source_reference": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "original_json": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        }
+      }
+    },
+    "drawing_rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require_equipment_tags": {
+          "type": "boolean"
+        },
+        "require_stream_tags": {
+          "type": "boolean"
+        },
+        "require_port_sides": {
+          "type": "boolean"
+        },
+        "require_connected_ports": {
+          "type": "boolean"
+        },
+        "require_stream_conditions": {
+          "type": "boolean"
+        },
+        "require_verified_balance": {
+          "type": "boolean"
+        },
+        "basis": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "junctions": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/junction"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "maxLength": 80
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "cas"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "cas": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "field_provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "cas": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "direction"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "direction": {
+          "enum": [
+            "in",
+            "out"
+          ]
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ]
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.95
+        },
+        "symbol_binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "symbol_id",
+            "port_id"
+          ],
+          "properties": {
+            "symbol_id": {
+              "$ref": "#/$defs/id"
+            },
+            "port_id": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        "field_provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "side": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "offset": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "symbol_binding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "type",
+        "ports"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "type": {
+          "$ref": "#/$defs/id"
+        },
+        "ports": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "$ref": "#/$defs/port"
+          }
+        },
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "field_provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "tag": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "type": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        },
+        "design_conditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "temperature_k": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "source_reference"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "maximum": 1000000000000,
+                  "minimum": 0.000001
+                },
+                "source_reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "pattern": "\\S"
+                }
+              }
+            },
+            "pressure_pa_abs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "source_reference"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "maximum": 1000000000000000,
+                  "minimum": 0.000001
+                },
+                "source_reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "endpoint": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/unit-endpoint"
+        },
+        {
+          "$ref": "#/$defs/junction-endpoint"
+        }
+      ]
+    },
+    "stream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "from",
+        "to",
+        "temperature_k",
+        "pressure_pa_abs",
+        "mass_flow_kg_h",
+        "mass_fractions"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/endpoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/endpoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "temperature_k": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.000001,
+          "maximum": 1000000000000
+        },
+        "pressure_pa_abs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.000001,
+          "maximum": 1000000000000000
+        },
+        "mass_flow_kg_h": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000000000000
+        },
+        "mass_fractions": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "field_provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "temperature_k": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "pressure_pa_abs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "mass_flow_kg_h": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "name": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "tag": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "from": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "to": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "mass_fractions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 32767
+                }
+              }
+            },
+            "boundary": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": -1000000000000000,
+                  "maximum": 1000000000000000
+                },
+                "original_origin": {
+                  "enum": [
+                    "aspen-export",
+                    "manual",
+                    "calculation",
+                    "imported",
+                    "assumption",
+                    "synthetic",
+                    "unknown"
+                  ]
+                },
+                "original_source_reference": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "original_json": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        },
+        "boundary": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 2,
+          "properties": {
+            "material": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "\\S"
+            },
+            "location": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "\\S"
+            },
+            "area": {
+              "enum": [
+                "ISBL",
+                "OSBL"
+              ]
+            },
+            "side": {
+              "enum": [
+                "from",
+                "to"
+              ]
+            }
+          },
+          "required": [
+            "side"
+          ]
+        }
+      },
+      "not": {
+        "properties": {
+          "from": {
+            "type": "null"
+          },
+          "to": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    },
+    "unit-endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit_id",
+        "port_id"
+      ],
+      "properties": {
+        "unit_id": {
+          "$ref": "#/$defs/id"
+        },
+        "port_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "junction-endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "junction_id",
+        "port_id"
+      ],
+      "properties": {
+        "junction_id": {
+          "$ref": "#/$defs/id"
+        },
+        "port_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "junction-port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "direction"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "direction": {
+          "enum": [
+            "in",
+            "out"
+          ]
+        }
+      }
+    },
+    "junction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "ports",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "ports": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "$ref": "#/$defs/junction-port"
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin",
+            "source_reference"
+          ],
+          "properties": {
+            "origin": {
+              "enum": [
+                "aspen-export",
+                "manual",
+                "imported",
+                "synthetic",
+                "unknown"
+              ]
+            },
+            "source_reference": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "pattern": "\\S"
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "origin": {
+                    "not": {
+                      "const": "unknown"
+                    }
+                  }
+                },
+                "required": [
+                  "origin"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "source_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "\\S"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "format": "aspen-flowsheet-export/v1",
+  "origin": "synthetic",
+  "case_id": "synthetic-multiblock",
+  "title": "多设备结构化导入测试（合成数据）",
+  "simulation": {
+    "run_status": "synthetic",
+    "property_method": null
+  },
+  "components": [
+    {
+      "id": "methanol",
+      "name": "甲醇",
+      "cas": "67-56-1"
+    },
+    {
+      "id": "water",
+      "name": "水",
+      "cas": "7732-18-5"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "column-01",
+      "name": "精馏塔",
+      "model_class": "SYNTHETIC",
+      "pfd_type": "distillation-column",
+      "ports": [
+        {
+          "id": "feed",
+          "direction": "in"
+        },
+        {
+          "id": "top",
+          "direction": "out"
+        },
+        {
+          "id": "bottom",
+          "direction": "out"
+        }
+      ]
+    },
+    {
+      "id": "exchanger-01",
+      "name": "换热器（示意）",
+      "model_class": "SYNTHETIC",
+      "pfd_type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in"
+        },
+        {
+          "id": "out",
+          "direction": "out"
+        }
+      ]
+    },
+    {
+      "id": "pump-01",
+      "name": "泵（示意）",
+      "model_class": "SYNTHETIC",
+      "pfd_type": "pump",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in"
+        },
+        {
+          "id": "out",
+          "direction": "out"
+        }
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "id": "feed",
+      "name": "进料",
+      "from": {
+        "kind": "boundary"
+      },
+      "to": {
+        "kind": "port",
+        "unit_id": "column-01",
+        "port_id": "feed"
+      },
+      "temperature": null,
+      "pressure": null,
+      "mass_flow": {
+        "value": 100,
+        "unit": "kg/h"
+      },
+      "mass_fractions": {
+        "methanol": 0.5,
+        "water": 0.5
+      }
+    },
+    {
+      "id": "distillate",
+      "name": "塔顶物流",
+      "from": {
+        "kind": "port",
+        "unit_id": "column-01",
+        "port_id": "top"
+      },
+      "to": {
+        "kind": "port",
+        "unit_id": "exchanger-01",
+        "port_id": "in"
+      },
+      "temperature": null,
+      "pressure": null,
+      "mass_flow": {
+        "value": 50,
+        "unit": "kg/h"
+      },
+      "mass_fractions": {
+        "methanol": 0.9,
+        "water": 0.09999999999999998
+      }
+    },
+    {
+      "id": "bottoms",
+      "name": "塔底产品",
+      "from": {
+        "kind": "port",
+        "unit_id": "column-01",
+        "port_id": "bottom"
+      },
+      "to": {
+        "kind": "boundary"
+      },
+      "temperature": null,
+      "pressure": null,
+      "mass_flow": {
+        "value": 50,
+        "unit": "kg/h"
+      },
+      "mass_fractions": {
+        "methanol": 0.1,
+        "water": 0.9
+      }
+    },
+    {
+      "id": "cooled",
+      "name": "换热后物流",
+      "from": {
+        "kind": "port",
+        "unit_id": "exchanger-01",
+        "port_id": "out"
+      },
+      "to": {
+        "kind": "port",
+        "unit_id": "pump-01",
+        "port_id": "in"
+      },
+      "temperature": null,
+      "pressure": null,
+      "mass_flow": {
+        "value": 50,
+        "unit": "kg/h"
+      },
+      "mass_fractions": {
+        "methanol": 0.9,
+        "water": 0.09999999999999998
+      }
+    },
+    {
+      "id": "product",
+      "name": "产品",
+      "from": {
+        "kind": "port",
+        "unit_id": "pump-01",
+        "port_id": "out"
+      },
+      "to": {
+        "kind": "boundary"
+      },
+      "temperature": null,
+      "pressure": null,
+      "mass_flow": {
+        "value": 50,
+        "unit": "kg/h"
+      },
+      "mass_fractions": {
+        "methanol": 0.9,
+        "water": 0.09999999999999998
+      }
+    }
+  ]
+}

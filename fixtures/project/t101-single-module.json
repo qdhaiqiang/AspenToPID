@@ -1,0 +1,190 @@
+{
+  "schema_version": "0.2.0",
+  "case_id": "T101_6920225_300Pa_CONTINUOUS",
+  "title": "历史 Aspen 单块模型 T101_6920225_300Pa_CONTINUOUS",
+  "provenance": {
+    "origin": "aspen-export",
+    "review_status": "unreviewed",
+    "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd",
+    "notes": "仅映射历史 T101CONT RADFRAC 单块与 FEED/DIST/BOTTOM；连接依据旧项目创建脚本而非运行结果中的拓扑，需复核。此单块图不是完整工程 PFD。历史校验状态未重新运行。历史纯度目标：记录为达标。"
+  },
+  "simulation": {
+    "run_status": "converged",
+    "property_method": "NRTL"
+  },
+  "components": [
+    {
+      "id": "C2H6O2",
+      "name": "C2H6O2",
+      "cas": null
+    },
+    {
+      "id": "C6H14O2",
+      "name": "C6H14O2",
+      "cas": null
+    },
+    {
+      "id": "C3H8O3",
+      "name": "C3H8O3",
+      "cas": null
+    }
+  ],
+  "units": [
+    {
+      "id": "T101CONT",
+      "name": "Aspen RADFRAC 单块（工程设备映射待定）",
+      "type": "distillation-column",
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "导入器描述性名称；工程设备映射待核对"
+        }
+      },
+      "ports": [
+        {
+          "id": "F-IN",
+          "direction": "in"
+        },
+        {
+          "id": "LD-OUT",
+          "direction": "out"
+        },
+        {
+          "id": "B-OUT",
+          "direction": "out"
+        }
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "id": "FEED",
+      "name": "FEED",
+      "from": null,
+      "to": {
+        "unit_id": "T101CONT",
+        "port_id": "F-IN"
+      },
+      "temperature_k": 298.15,
+      "pressure_pa_abs": 500,
+      "mass_flow_kg_h": 610,
+      "mass_fractions": {
+        "C2H6O2": 0.01,
+        "C6H14O2": 0.95,
+        "C3H8O3": 0.04
+      },
+      "field_provenance": {
+        "name": {
+          "origin": "imported",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED/temperature_c + 273.15"
+        },
+        "pressure_pa_abs": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED/pressure_pa"
+        },
+        "mass_flow_kg_h": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED/mass_flow_kg_h"
+        }
+      }
+    },
+    {
+      "id": "DIST",
+      "name": "DIST",
+      "from": {
+        "unit_id": "T101CONT",
+        "port_id": "LD-OUT"
+      },
+      "to": null,
+      "temperature_k": 361.8833839,
+      "pressure_pa_abs": 300,
+      "mass_flow_kg_h": 549,
+      "mass_fractions": {
+        "C2H6O2": 0.0111111108,
+        "C6H14O2": 0.988888889,
+        "C3H8O3": 1.36303263e-12
+      },
+      "field_provenance": {
+        "name": {
+          "origin": "imported",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST/temperature_c + 273.15"
+        },
+        "pressure_pa_abs": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST/pressure_pa"
+        },
+        "mass_flow_kg_h": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST/mass_flow_kg_h"
+        }
+      }
+    },
+    {
+      "id": "BOTTOM",
+      "name": "BOTTOM",
+      "from": {
+        "unit_id": "T101CONT",
+        "port_id": "B-OUT"
+      },
+      "to": null,
+      "temperature_k": 380.517503,
+      "pressure_pa_abs": 500,
+      "mass_flow_kg_h": 61.0000003,
+      "mass_fractions": {
+        "C2H6O2": 3.20820248e-9,
+        "C6H14O2": 0.600000014,
+        "C3H8O3": 0.399999983
+      },
+      "field_provenance": {
+        "name": {
+          "origin": "imported",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM"
+        },
+        "from": {
+          "origin": "assumption",
+          "source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "旧项目 T101CONT 建模脚本固定映射，须核对原始模型"
+        },
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM/temperature_c + 273.15"
+        },
+        "pressure_pa_abs": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM/pressure_pa"
+        },
+        "mass_flow_kg_h": {
+          "origin": "aspen-export",
+          "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM/mass_flow_kg_h"
+        }
+      }
+    }
+  ]
+}

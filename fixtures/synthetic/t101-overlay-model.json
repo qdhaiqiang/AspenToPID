@@ -1,0 +1,93 @@
+{
+  "schema_version": "0.2.0",
+  "case_id": "synthetic-t101-overlay",
+  "title": "合成 T101 映射测试",
+  "provenance": {
+    "origin": "synthetic",
+    "review_status": "unreviewed",
+    "source_reference": null,
+    "notes": "仅供软件测试"
+  },
+  "simulation": {
+    "run_status": "synthetic",
+    "property_method": null
+  },
+  "components": [
+    {
+      "id": "TEST",
+      "name": "测试组分",
+      "cas": null
+    }
+  ],
+  "units": [
+    {
+      "id": "T101CONT",
+      "name": "合成塔",
+      "type": "distillation-column",
+      "ports": [
+        {
+          "id": "F-IN",
+          "direction": "in"
+        },
+        {
+          "id": "LD-OUT",
+          "direction": "out"
+        },
+        {
+          "id": "B-OUT",
+          "direction": "out"
+        }
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "id": "FEED",
+      "name": "FEED",
+      "tag": "103",
+      "from": null,
+      "to": {
+        "unit_id": "T101CONT",
+        "port_id": "F-IN"
+      },
+      "temperature_k": 300.0,
+      "pressure_pa_abs": 100000.0,
+      "mass_flow_kg_h": 100,
+      "mass_fractions": {
+        "TEST": 1.0
+      }
+    },
+    {
+      "id": "DIST",
+      "name": "DIST",
+      "tag": "109",
+      "from": {
+        "unit_id": "T101CONT",
+        "port_id": "LD-OUT"
+      },
+      "to": null,
+      "temperature_k": 300.0,
+      "pressure_pa_abs": 100000.0,
+      "mass_flow_kg_h": 60,
+      "mass_fractions": {
+        "TEST": 1.0
+      }
+    },
+    {
+      "id": "BOTTOM",
+      "name": "BOTTOM",
+      "tag": "111",
+      "from": {
+        "unit_id": "T101CONT",
+        "port_id": "B-OUT"
+      },
+      "to": null,
+      "temperature_k": 300.0,
+      "pressure_pa_abs": 100000.0,
+      "mass_flow_kg_h": 40,
+      "mass_fractions": {
+        "TEST": 1.0
+      }
+    }
+  ]
+}

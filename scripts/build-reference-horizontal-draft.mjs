@@ -1,0 +1,23 @@
+// A separate, explicitly unreviewed visual candidate; never changes process topology.
+import {createHash} from 'node:crypto';
+import {readFile,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const [input,output]=process.argv.slice(2);
+if (!input || !output || input===output) throw Error('用法：node scripts/build-reference-horizontal-draft.mjs 源图册 输出图册');
+const bytes=await readFile(input);
+assert.equal(createHash('sha256').update(bytes).digest('hex'),'17518f4086bf21104c3f203b984ad784f7ce2f9f23b81c98d121c86b8463bd10','参考布局来源已改变，必须重新核对');
+const original=JSON.parse(bytes), result=structuredClone(original);
+const sheet=result.book?.sheets?.[0], snapshot=sheet?.snapshot;
+assert.equal(result.format,'aspen-drawing-book/v1');assert.equal(result.book.sheets.length,1);
+assert.equal(snapshot.case.units.length,9);assert.equal(snapshot.case.streams.length,31);
+assert.deepEqual(snapshot.routes,{});assert.deepEqual(snapshot.label_offsets,{});
+Object.assign(snapshot.positions['boundary:out:S-113'],{x:1990,y:348});
+snapshot.positions['boundary:out:S-128'].y=550;
+snapshot.positions['boundary:out:S-121'].y=650;
+snapshot.routes['stream:S-117']=[{x:1450,y:943},{x:1450,y:250},{x:2120,y:250}];
+snapshot.routes['stream:S-128']=[{x:2050,y:500},{x:2270,y:500},{x:2270,y:589}];
+sheet.title='T-101 间歇参考 PFD（横向布局未审草稿）';
+sheet.description='依据用户提供的 RevM 间歇参考图制作的横向可编辑草稿；并非连续 Aspen 模拟流程。图例、端口、物流连接和文字须工程审核；存在交叉、字号和走线可读性问题。';
+assert.deepEqual(snapshot.case,original.book.sheets[0].snapshot.case,'工艺模型不能改变');
+await writeFile(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({output,status:'UNREVIEWED_DRAFT',units:9,streams:31,modifiedTopology:false}));

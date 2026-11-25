@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+const require = createRequire(import.meta.url);
+const { layoutPid, pidToPfdX } = require('../src/cljs/aspen_to_pid/frontend/pid_diagram.js');
+const data = JSON.parse(await readFile(new URL('../fixtures/synthetic/fine-methanol-water.json', import.meta.url)));
+const kinds = ['distillation-column', 'heat-exchanger', 'pump', 'vessel', 'other'];
+const symbols = kinds.map(k => ({ id: k, kind: k, shape: 'rect', color: '#ffffff' }));
+const mapping = Object.fromEntries(kinds.map(k => [k, k]));
+
+test('P&ID 候选可移动并与物流关联，拒绝候选不再显示', async () => {
+  const items = [
+    { id: 'v-feed', kind: 'valve', stream_id: 'feed', status: 'proposed', tag: null, position: {x: 123, y: 88} },
+    { id: 'i-feed', kind: 'instrument', stream_id: 'feed', status: 'confirmed', tag: 'PI-101', position: null },
+    { id: 'v-reject', kind: 'valve', stream_id: 'feed', status: 'rejected', tag: null, position: null },
+  ];
+  const graph = await layoutPid(data, symbols, mapping, {}, {}, {items});
+  const valve = graph.nodes.find(n => n.id === 'pid:v-feed');
+  const instrument = graph.nodes.find(n => n.id === 'pid:i-feed');
+  assert.deepEqual([valve.x, valve.y], [123, 88]);
+  assert.ok(instrument.attrs.label.text.includes('PI-101'));
+  assert.ok(!graph.nodes.some(n => n.id === 'pid:v-reject'));
+  assert.equal(graph.edges.filter(e => e.data.entityKind === 'stream' && e.data.entityId === 'feed').length, 1);
+  assert.ok(!graph.edges.some(e => e.source?.cell?.startsWith('pid:') || e.target?.cell?.startsWith('pid:')));
+  assert.ok(valve.attrs.label.text.includes('关联物流 feed'));
+  assert.ok(instrument.attrs.label.text.includes('关联物流 feed'));
+});
+
+test('P&ID 设备显示间距可逆，坐标可同步回 PFD', async () => {
+  const graph = await layoutPid(data, symbols, mapping, {'unit:column-01': {x: 100, y: 55}}, {}, {items: []});
+  const node = graph.nodes.find(n => n.id === 'unit:column-01');
+  assert.equal(node.x, 170);
+  assert.equal(pidToPfdX(node.x), 100);
+  assert.equal(node.y, 55);
+});
+
+test('P&ID 显示保留已保存的物流标注位置',async()=>{
+  const manual={'stream:feed':{distance:0.3,offset:45}};
+  const graph=await layoutPid(data,symbols,mapping,{}, {},{items:[]},null,{labelOffsets:manual});
+  assert.deepEqual(graph.edges.find(e=>e.id==='stream:feed').labels[0].position,manual['stream:feed']);
+});
+
+test('只绘制用户明确填写的信号关系；撤回关系不绘制',async()=>{
+ const items=[{id:'i-feed',kind:'instrument',stream_id:'feed',status:'proposed'},
+              {id:'v-feed',kind:'valve',stream_id:'feed',status:'proposed'}];
+ const signal={id:'s1',source_id:'i-feed',target_id:'v-feed',basis:'合成依据',state:'draft',withdrawal_basis:null};
+ const model={items,signals:[signal]},before=structuredClone(model);
+ const graph=await layoutPid(data,symbols,mapping,{}, {},model);
+ assert.deepEqual(model,before);
+ const edge=graph.edges.find(e=>e.id==='signal:s1');
+ assert.deepEqual(edge.source,{cell:'pid:i-feed'});assert.deepEqual(edge.target,{cell:'pid:v-feed'});
+ assert.equal(edge.data.entityKind,'pid-signal');assert.ok(edge.labels[0].attrs.label.text.includes('接点待定'));
+ for (const [details, expected] of [
+  [{signal_type:'4-20 mA',source_terminal:null,target_terminal:null,basis:'依据'},'接点待定'],
+  [{signal_type:null,source_terminal:'AI-1',target_terminal:null,basis:'依据'},'接点未填全'],
+  [{signal_type:null,source_terminal:null,target_terminal:'DO-1',basis:'依据'},'接点未填全'],
+  [{signal_type:'4-20 mA',source_terminal:'AI-1',target_terminal:'DO-1',basis:'依据'},'接点待核对']]) {
+  const draft={...signal,details}, original=structuredClone(draft);
+  const rendered=await layoutPid(data,symbols,mapping,{}, {},{items,signals:[draft]});
+  assert.equal(rendered.edges.find(e=>e.id==='signal:s1').labels[0].attrs.label.text,`信号草稿 · ${expected}`);
+  assert.deepEqual(draft,original);
+ }
+ const withdrawn=await layoutPid(data,symbols,mapping,{}, {},{items,signals:[{...signal,state:'withdrawn',withdrawal_basis:'撤回'}]});
+ assert.ok(!withdrawn.edges.some(e=>e.id==='signal:s1'));
+ await assert.rejects(layoutPid(data,symbols,mapping,{}, {},{items,signals:[{...signal,target_id:'missing'}]}),/端点不存在/);
+});
+
+
+test('P&ID 横向展开时同步变换手工折点，且不修改输入或原图',async()=>{
+  const routes={'stream:feed':[{x:100,y:20},{x:200,y:40}]}, before=structuredClone(routes);
+  const graph=await layoutPid(data,symbols,mapping,{},routes,{items:[]});
+  assert.deepEqual(graph.edges.find(e=>e.id==='stream:feed').vertices,[{x:170,y:20},{x:340,y:40}]);
+  assert.deepEqual(routes,before);
+  const override={nodes:[{id:'a',x:10,y:20,width:10,height:10},{id:'b',x:100,y:20,width:10,height:10}],
+    edges:[{id:'stream:x',source:{cell:'a'},target:{cell:'b'},vertices:[{x:50,y:15}],data:{entityId:'x'}}]};
+  const original=structuredClone(override),branch=await layoutPid(data,symbols,mapping,{}, {},{items:[]},override);
+  assert.deepEqual(branch.edges[0].vertices,[{x:85,y:15}]);assert.deepEqual(override,original);
+});

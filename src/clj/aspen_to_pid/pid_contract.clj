@@ -1,0 +1,221 @@
+(ns aspen-to-pid.pid-contract
+  "校验 P0 P&ID 候选及其版本间的审核状态。"
+  (:require [clojure.set :as set] [clojure.string :as str]))
+
+(defn- text-within?
+  "校验非空长度受限文本。"
+  [v limit]
+  (and (string? v) (not (str/blank? v)) (<= (count v) limit)))
+
+(defn- point?
+  "校验 P&ID 符号的可选位置。"
+  [p]
+  (or (nil? p)
+      (and (map? p) (= #{"x" "y"} (set (keys p)))
+           (every? #(and (number? %) (Double/isFinite (double %)) (<= -1000000 % 1000000))
+                   [(get p "x") (get p "y")]))))
+
+(defn- pfd-anchor?
+  "校验对象在线路上的比例及法向偏移；阀门必须位于管线中心。"
+  [kind anchor]
+  (or (nil? anchor)
+      (and (map? anchor) (= #{"distance" "offset"} (set (keys anchor)))
+           (let [distance (get anchor "distance") offset (get anchor "offset")]
+             (and (number? distance) (Double/isFinite (double distance)) (<= 0 distance 1)
+                  (number? offset) (Double/isFinite (double offset)) (<= -1000 offset 1000)
+                  (or (not= kind "valve") (zero? offset)))))))
+
+(defn- item?
+  "校验候选对象、来源物流和审核字段。"
+  [stream-ids item]
+  (let [status (get item "status") tag (get item "tag") reviewer (get item "reviewer")]
+    (and (map? item)
+         (set/subset? #{"id" "kind" "stream_id" "function" "tag" "status" "reviewer" "note" "position"} (set (keys item)))
+         (set/subset? (set (keys item)) #{"id" "kind" "stream_id" "function" "tag" "status" "reviewer" "note" "position" "specification" "specification_basis" "pfd_anchor" "symbol_code"})
+         (let [specification (get item "specification") basis (get item "specification_basis")]
+           (or (and (nil? specification) (nil? basis))
+               (and (text-within? specification 500) (text-within? basis 500))))
+         (string? (get item "id")) (boolean (re-matches #"[A-Za-z0-9][A-Za-z0-9._-]{0,99}" (get item "id")))
+         (contains? #{"valve" "instrument"} (get item "kind"))
+         (pfd-anchor? (get item "kind") (get item "pfd_anchor"))
+         (let [code (get item "symbol_code")]
+           (or (nil? code) (and (= "instrument" (get item "kind")) (string? code)
+                                (boolean (re-matches #"[A-Za-z0-9-]{1,12}" code)))))
+         (contains? stream-ids (get item "stream_id"))
+         (text-within? (get item "function") 100)
+         (or (nil? tag) (text-within? tag 80))
+         (contains? #{"proposed" "confirmed" "rejected" "needs-review"} status)
+         (if (contains? #{"confirmed" "rejected"} status) (text-within? reviewer 100) (nil? reviewer))
+         (string? (get item "note")) (<= (count (get item "note")) 500)
+         (point? (get item "position")))))
+
+(defn- fold-id [id]
+  (when (string? id) (.toLowerCase ^String id java.util.Locale/ROOT)))
+
+(defn- signal-details? [details]
+  (let [fields ["signal_type" "source_terminal" "target_terminal"]]
+    (and (map? details) (= #{"signal_type" "source_terminal" "target_terminal" "basis"} (set (keys details)))
+         (every? #(or (nil? (get details %)) (text-within? (get details %) 100)) fields)
+         (some #(some? (get details %)) fields)
+         (text-within? (get details "basis") 500))))
+
+(defn- valid-signals? [items signals]
+  (let [signals (if (vector? signals) signals ::invalid)
+        candidates (into {} (map (juxt #(get % "id") identity) items))
+        ids (when (vector? signals) (map #(fold-id (get % "id")) signals))
+        active-pairs (for [signal (if (vector? signals) signals []) :when (= "draft" (get signal "state"))]
+                       [(fold-id (get signal "source_id")) (fold-id (get signal "target_id"))])]
+    (and (vector? signals) (<= (count signals) 600)
+         (or (empty? signals) (= (count items) (count (set (map #(fold-id (get % "id")) items)))))
+         (= (count ids) (count (set ids))) (= (count active-pairs) (count (set active-pairs)))
+         (every? (fn [signal]
+                   (let [source (get candidates (get signal "source_id"))
+                         target (get candidates (get signal "target_id"))
+                         state (get signal "state") withdrawal (get signal "withdrawal_basis")]
+                     (and (map? signal)
+                          (set/subset? #{"id" "source_id" "target_id" "basis" "state" "withdrawal_basis"} (set (keys signal)))
+                          (set/subset? (set (keys signal)) #{"id" "source_id" "target_id" "basis" "state" "withdrawal_basis" "details"})
+                          (or (not (contains? signal "details")) (signal-details? (get signal "details")))
+                          (string? (get signal "id")) (boolean (re-matches #"[A-Za-z0-9][A-Za-z0-9._-]{0,99}" (get signal "id")))
+                          source target (not= (fold-id (get signal "source_id")) (fold-id (get signal "target_id")))
+                          (text-within? (get signal "basis") 500)
+                          (case state
+                            "draft" (and (nil? withdrawal) (not= "rejected" (get source "status"))
+                                         (not= "rejected" (get target "status")))
+                            "withdrawn" (text-within? withdrawal 500)
+                            false)))) signals))))
+
+(defn- signal-transition-error [old-pid new-pid]
+  (let [old-version (get old-pid "schema_version") next-version (get new-pid "schema_version")
+        before (get old-pid "signals" []) after (get new-pid "signals" [])
+        old-by-id (into {} (map (juxt #(get % "id") identity) before))
+        next-by-id (into {} (map (juxt #(get % "id") identity) after))
+        old-items (into {} (map (juxt #(get % "id") identity) (get old-pid "items")))
+        next-items (into {} (map (juxt #(get % "id") identity) (get new-pid "items")))
+        affected (set (mapcat (fn [signal] (when (not= signal (get old-by-id (get signal "id")))
+                                             [(get signal "source_id") (get signal "target_id")])) after))]
+    (cond
+      (and (= "0.2.0" old-version) (not= "0.2.0" next-version)) "已有信号关系不能降级或清空"
+      (some #(not (contains? next-by-id (get % "id"))) before) "已有信号关系不能删除，请撤回并保留记录"
+      (some (fn [old]
+              (let [new (get next-by-id (get old "id"))]
+                (or (not= (select-keys old ["id" "source_id" "target_id" "basis" "details"])
+                          (select-keys new ["id" "source_id" "target_id" "basis" "details"]))
+                    (and (= "withdrawn" (get old "state")) (not= old new))))) before)
+      "信号关系的身份和依据不可改写；撤回后须以新身份重新创建"
+      (some #(and (not (contains? old-by-id (get % "id"))) (not= "draft" (get % "state"))) after)
+      "新增信号关系须先保存为草稿"
+      (some (fn [id] (and (contains? #{"confirmed" "rejected"} (get-in old-items [id "status"]))
+                          (not= "needs-review" (get-in next-items [id "status"])))) affected)
+      "信号关系变更影响已决定候选，请先将相关候选退回待复核"
+      (some #(contains? #{"confirmed" "rejected"} (get-in next-items [% "status"])) affected)
+      "信号关系变更须先保存待审核候选，再记录审核决定"
+      :else nil)))
+
+(defn valid-pid?
+  "nil 代表尚未生成；校验非空 P&ID 的候选和位号唯一性。"
+  [model pid]
+  (or (nil? pid)
+      (let [items (get pid "items") stream-ids (set (map #(get % "id") (get model "streams")))
+            ids (map #(get % "id") items)
+            tags (map #(str/lower-case (str/trim (get % "tag")))
+                      (filter #(get % "tag") items))]
+        (and (map? pid)
+             (case (get pid "schema_version")
+               "0.1.0" (= #{"schema_version" "source_version" "items"} (set (keys pid)))
+               "0.2.0" (and (= #{"schema_version" "source_version" "items" "signals"} (set (keys pid)))
+                            (valid-signals? items (get pid "signals")))
+               false)
+             (integer? (get pid "source_version")) (pos? (get pid "source_version"))
+             (vector? items) (<= (count items) 600)
+             (every? #(item? stream-ids %) items)
+             (= (count ids) (count (set ids))) (= (count tags) (count (set tags)))))))
+
+(defn
+ transition-error
+ "保护已审核候选：关联工艺或工程语义变化后必须重新审核。"
+ [before after expected-version]
+ (let
+  [old-pid
+   (get before "pid")
+   new-pid
+   (get after "pid")
+   prior
+   (into
+    {}
+    (map
+     (juxt (fn* [%1] (get %1 "id")) identity)
+     (get old-pid "items")))
+   decided
+   (filter
+    (fn* [%1] (contains? #{"rejected" "confirmed"} (get %1 "status")))
+    (get new-pid "items"))]
+  (cond
+   (and
+    (nil? old-pid)
+    new-pid
+    (not= expected-version (get new-pid "source_version")))
+   "P&ID 候选基线版本与当前图纸版本不一致"
+   (and
+    old-pid
+    new-pid
+    (not=
+     (get old-pid "source_version")
+     (get new-pid "source_version")))
+   "不能修改已有 P&ID 候选的基线版本"
+   (and old-pid (nil? new-pid))
+   "已有 P&ID 候选不能通过普通保存清空；请保留其审核记录"
+   (signal-transition-error old-pid new-pid)
+   (signal-transition-error old-pid new-pid)
+   (some (fn [[id old]]
+           (let [next (first (filter #(= id (get % "id")) (get new-pid "items")))]
+             (and (get old "pfd_anchor") (nil? (get next "pfd_anchor"))))) prior)
+   "不能通过普通保存移除已有阀门或仪表的管线绑定"
+   (and
+    old-pid
+    new-pid
+    (not
+     (set/subset?
+      (set (keys prior))
+      (set (map (fn* [%1] (get %1 "id")) (get new-pid "items"))))))
+   "已有候选不能直接删除，请审核拒绝以保留记录"
+   (and (not= (get before "case") (get after "case")) (seq decided))
+   "工艺数据已变化，请将已审核候选退回待复核后保存"
+   (some
+    (fn
+     [item]
+     (let
+      [old (get prior (get item "id"))]
+      (or
+       (nil? old)
+       (not=
+        (merge
+         {"specification" nil, "specification_basis" nil, "pfd_anchor" nil, "symbol_code" nil}
+         (select-keys
+          old
+          ["kind"
+           "stream_id"
+           "function"
+           "tag"
+           "note"
+           "specification"
+           "specification_basis"
+           "pfd_anchor"
+           "symbol_code"]))
+        (merge
+         {"specification" nil, "specification_basis" nil, "pfd_anchor" nil, "symbol_code" nil}
+         (select-keys
+          item
+          ["kind"
+           "stream_id"
+           "function"
+           "tag"
+           "note"
+           "specification"
+           "specification_basis"
+           "pfd_anchor"
+           "symbol_code"]))))))
+    decided)
+   "候选尚未保存或工程语义发生变化，请先保存待审核或待复核版本，再记录审核决定"
+   :else
+   nil)))

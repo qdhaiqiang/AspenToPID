@@ -1,0 +1,83 @@
+// Synthetic, non-engineering P&ID signal draft, review and history exercise.
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+const origin=(process.env.ASPEN_TEST_URL||'http://127.0.0.1:3190/').replace(/\/$/,'');
+if (process.env.ASPEN_TEST_ALLOW_WRITES !== '1' || !process.env.ASPEN_TEST_URL) throw Error('Set ASPEN_TEST_URL to an isolated test service and ASPEN_TEST_ALLOW_WRITES=1; this script creates test drawings.');
+const dir=await mkdtemp(join(tmpdir(),'aspen-pid-signal-')),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitFor(fn,timeout=30000){const end=Date.now()+timeout;let error;while(Date.now()<end){try{const v=await fn();if(v)return v}catch(e){error=e}await sleep(100)}throw error||Error('Timed out waiting for browser state')}
+function cdp(url){return new Promise((resolve,reject)=>{const ws=new WebSocket(url),pending=new Map();let id=0;ws.onerror=reject;ws.onopen=()=>resolve({send(method,params={}){return new Promise((done,fail)=>{const n=++id;pending.set(n,{done,fail});ws.send(JSON.stringify({id:n,method,params}))})}});ws.onmessage=({data})=>{const m=JSON.parse(data);if(!m.id)return;const p=pending.get(m.id);pending.delete(m.id);m.error?p.fail(Error(m.error.message)):p.done(m.result)}})}
+async function api(path){const r=await fetch(origin+path);if(!r.ok)throw Error(`HTTP ${r.status}`);return r.json()}
+let child,browser;
+try{
+ child=spawn(process.env.CHROME_BIN||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--no-first-run','--no-default-browser-check','--disable-gpu','--remote-debugging-port=0',`--user-data-dir=${join(dir,'profile')}`],{stdio:'ignore'});
+ const port=await waitFor(async()=>(await readFile(join(dir,'profile','DevToolsActivePort'),'utf8')).trim().split('\n')[0]);browser=await cdp((await(await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl);
+ const target=await(await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(origin)}`,{method:'PUT'})).json(),page=await cdp(target.webSocketDebuggerUrl);
+ await page.send('Emulation.setDeviceMetricsOverride',{width:1500,height:1050,deviceScaleFactor:1,mobile:false});
+ async function evaluate(expression){const r=await page.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
+ const click=text=>evaluate(`[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===${JSON.stringify(text)}&&!e.disabled)?.click()`);
+ const field=async(label,value,scope='document')=>evaluate(`(()=>{const e=[...${scope==='document'?'document':`document.querySelector(${JSON.stringify(scope)})`}.querySelectorAll('label')].find(l=>(l.querySelector('span')?.textContent||l.textContent.trim())===${JSON.stringify(label)})?.querySelector('input,select,textarea');if(!e)throw Error('missing '+${JSON.stringify(label)});const proto=e.tagName==='SELECT'?HTMLSelectElement.prototype:e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}))})()`);
+ await waitFor(()=>evaluate("document.querySelectorAll('.x6-node[data-cell-id^=\"unit:\"]').length===5"));
+ const name=`合成显式信号 ${Date.now()}`;await click('图纸版本');await field('图纸名称',name);await click('保存图纸版本');
+ const row=await waitFor(async()=>(await api('/api/assets/drawing')).items.find(x=>x.name===name));
+ await waitFor(()=>evaluate(`document.querySelector('.titlebar-document')?.textContent===${JSON.stringify(name)}`));await click('P&ID 初稿');await waitFor(()=>evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='生成阀门与仪表候选'&&!b.disabled)"));await click('生成阀门与仪表候选');await waitFor(()=>evaluate("document.querySelectorAll('.pid-list-item').length>0"));
+ const save=()=>evaluate("[...document.querySelectorAll('.pid-panel button')].find(b=>b.textContent==='保存图纸版本'&&!b.disabled)?.click()");
+ await save();await waitFor(async()=>(await api(`/api/assets/drawing/${row.id}`)).version===2);
+ await evaluate("document.querySelector('.pid-list-item').click()");await waitFor(()=>evaluate("!![...document.querySelectorAll('.pid-editor label')].find(e=>e.textContent.includes('审核人（身份未认证）'))"));await field('审核人（身份未认证）','合成人员');await click('确认候选');await waitFor(()=>evaluate("document.body.innerText.includes('已记录审核决定')"));await save();
+ await waitFor(async()=>(await api(`/api/assets/drawing/${row.id}`)).version===3);
+ await click('新增信号关系草稿');await waitFor(()=>evaluate("document.body.innerText.includes('请选择两个不同且未拒绝的候选')"));
+ await field('信号起点候选','i-feed','.pid-signals');await field('信号终点候选','v-feed','.pid-signals');await click('新增信号关系草稿');
+ await waitFor(()=>evaluate("document.body.innerText.includes('请填写信号关系依据')"));
+ await field('信号关系依据','合成图纸明确依据','.pid-signals');
+ await field('信号类型（可留空）','4-20 mA','.pid-signals');await field('起点接点（可留空）','AI-1','.pid-signals');await click('新增信号关系草稿');
+ await waitFor(()=>evaluate("document.body.innerText.includes('信号类型或接点与详情依据须同时填写')"));
+ await field('信号详情依据（填写详情时必填）','合成接点表','.pid-signals');await click('新增信号关系草稿');
+ await waitFor(()=>evaluate("document.body.innerText.includes('已新增信号关系草稿') && !!document.querySelector('[data-cell-id^=\"signal:\"]')"));
+ await waitFor(()=>evaluate("document.querySelector('[data-cell-id^=\"signal:\"]')?.textContent.includes('接点未填全')"));
+ await click('确认候选');await waitFor(()=>evaluate("document.body.innerText.includes('工艺或候选尚未保存或发生变化')"));
+ await save();await waitFor(async()=>(await api(`/api/assets/drawing/${row.id}`)).version===4);
+ const v3=await api(`/api/assets/drawing/${row.id}/versions/3`),v4=await api(`/api/assets/drawing/${row.id}/versions/4`),signal=v4.snapshot.pid.signals[0];
+ assert.equal(v3.snapshot.pid.schema_version,'0.1.0');assert.equal(v4.snapshot.pid.schema_version,'0.2.0');assert.equal(signal.source_id,'i-feed');assert.equal(signal.target_id,'v-feed');assert.equal(signal.basis,'合成图纸明确依据');assert.equal(signal.state,'draft');assert.equal(v4.snapshot.pid.items[0].status,'needs-review');assert.equal(v4.snapshot.pid.items[0].reviewer,null);
+ const table4=await api(`/api/drawings/${row.id}/versions/4/tables`),relation=table4.pid_signals.rows.find(x=>x.id===signal.id);
+ assert.equal(table4.projection_version,'8');assert.equal(relation.source_id,'i-feed');assert.equal(relation.target_id,'v-feed');assert.equal(relation.basis,'合成图纸明确依据');assert.equal(relation.state,'草稿');assert.equal(relation.signal_type,'4-20 mA');assert.equal(relation.source_terminal,'AI-1');assert.equal(relation.target_terminal,null);assert.equal(relation.details_basis,'合成接点表');assert.equal(relation.engineering_review,null);assert.deepEqual(signal.details,{signal_type:'4-20 mA',source_terminal:'AI-1',target_terminal:null,basis:'合成接点表'});
+ await click('设备与物流表');await waitFor(()=>evaluate("document.body.innerText.includes('P&ID 信号关系草稿表') && document.body.innerText.includes('合成图纸明确依据')"));await click('P&ID 初稿');
+ await waitFor(()=>evaluate(`document.querySelector(${JSON.stringify('[data-cell-id="signal:'+signal.id+'"]')})?.textContent.includes('接点未填全')`));await sleep(1500);
+ const basis4=await api(`/api/drawings/${row.id}/versions/4/basis`);assert.equal(basis4.evidence.report_version,'1.14.0');assert.equal(basis4.evidence.gate,'blocked');assert.ok(basis4.evidence.issues.some(i=>i.code==='PID_SIGNAL_REVIEW_PENDING'&&i.entity===signal.id));assert.ok(basis4.evidence.pages.some(p=>p.signal_relations?.some(s=>s.id===signal.id&&s.state==='draft')));assert.equal((await fetch(`${origin}/api/drawings/${row.id}/versions/4/basis/checked`)).status,422);
+ await evaluate(`(()=>{const f=window.fetch.bind(window);window.fetch=async(...args)=>{const r=await f(...args);if(String(args[0]).includes('/api/pfd/layout-review')){window.__signalSpec=JSON.parse(args[1].body);window.__signalReport=await r.clone().json()}return r}})()`);
+ await waitFor(()=>evaluate("document.body.innerText.includes('已尝试整理') || document.body.innerText.includes('自动标注未完成')"));
+ await waitFor(()=>evaluate("!![...document.querySelectorAll('.pid-drawing .pfd-review button')].find(b=>b.textContent==='检查当前布局'&&!b.disabled)"));
+ await evaluate("[...document.querySelectorAll('.pid-drawing .pfd-review button')].find(b=>b.textContent==='检查当前布局'&&!b.disabled).click()");await waitFor(()=>evaluate('!!window.__signalReport'));
+ const spec=await evaluate('window.__signalSpec'),report=await evaluate('window.__signalReport');
+ const edge=spec.edges.find(e=>e.id==='signal:'+signal.id);assert.equal(edge.from,'pid:i-feed');assert.equal(edge.to,'pid:v-feed');assert.equal(report.status,'INCOMPLETE');
+ const signalLabel=spec.labels.findIndex(label=>label.text?.includes('信号草稿'));assert.ok(signalLabel>=0,'信号草稿标注未采集');assert.ok(!report.findings.some(f=>f.severity==='ERROR'&&f.objects.includes(`label${signalLabel}`)),'信号草稿标注仍有几何错误');
+ assert.ok(!spec.edges.some(e=>e.id.startsWith('pid-instrument:')||e.id.startsWith('pid-extra:')||e.id.startsWith('pid-stream:')));
+ await evaluate("document.querySelector('.pid-drawing').scrollIntoView({block:'center'})");await sleep(300);const screenshot=await page.send('Page.captureScreenshot',{format:'png'});await writeFile('/tmp/aspen-pid-signal.png',Buffer.from(screenshot.data,'base64'));
+ const clip=await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify('[data-cell-id="signal:'+signal.id+'"]')}),r=e.getBoundingClientRect(),x=Math.max(0,r.x-90),y=Math.max(0,r.y-90);return {x,y,width:Math.min(1500-x,r.width+180),height:Math.min(1050-y,r.height+180),scale:3}})()`);
+ const closeup=await page.send('Page.captureScreenshot',{format:'png',clip});await writeFile('/tmp/aspen-pid-signal-close.png',Buffer.from(closeup.data,'base64'));
+ await page.send('Page.reload');await waitFor(()=>evaluate("!!document.querySelector('.titlebar-document')"));await click('图纸版本');await click('刷新图纸列表');
+ await waitFor(()=>evaluate(`[...document.querySelectorAll('strong')].some(e=>e.textContent===${JSON.stringify(name)})`));
+ await evaluate(`[...document.querySelectorAll('strong')].find(e=>e.textContent===${JSON.stringify(name)}).parentElement.parentElement.querySelector('button').click()`);
+ await sleep(200);await click('确认替换');await waitFor(()=>evaluate(`document.querySelector('.titlebar-document')?.textContent===${JSON.stringify(name)}`));await click('P&ID 初稿');
+ await waitFor(()=>evaluate(`document.body.innerText.includes(${JSON.stringify(signal.id)}) && !!document.querySelector(${JSON.stringify('[data-cell-id="signal:'+signal.id+'"]')})`));
+ await waitFor(()=>evaluate(`document.querySelector(${JSON.stringify('[data-cell-id="signal:'+signal.id+'"]')})?.textContent.includes('接点未填全')`));
+ await click('撤回信号关系');await waitFor(()=>evaluate("document.body.innerText.includes('请填写撤回依据')"));
+ await field('撤回依据','合成撤回依据','.pid-signals');await click('撤回信号关系');await waitFor(()=>evaluate("document.body.innerText.includes('已撤回信号关系草稿')"));
+ await waitFor(()=>evaluate(`!document.querySelector(${JSON.stringify('[data-cell-id="signal:'+signal.id+'"]')})`));await save();await waitFor(async()=>(await api(`/api/assets/drawing/${row.id}`)).version===5);
+ const v5=await api(`/api/assets/drawing/${row.id}/versions/5`);assert.equal(v5.snapshot.pid.signals[0].state,'withdrawn');assert.equal(v5.snapshot.pid.signals[0].withdrawal_basis,'合成撤回依据');assert.deepEqual(v5.snapshot.pid.signals[0].details,signal.details);
+ const table5=await api(`/api/drawings/${row.id}/versions/5/tables`),book5=await api(`/api/drawings/${row.id}/versions/5/book-tables`);
+ assert.equal(table5.pid_signals.rows[0].state,'已撤回');assert.equal(table5.pid_signals.rows[0].withdrawal_basis,'合成撤回依据');assert.ok(book5.pid_signals.rows.some(x=>x.id===signal.id && x.state==='已撤回'));
+ const csv=await fetch(`${origin}/api/drawings/${row.id}/versions/5/tables/pid-signals/csv`);assert.equal(csv.status,200);const csvText=await csv.text();assert.ok(csvText.includes('合成撤回依据'));assert.ok(csvText.includes('合成接点表'));assert.ok(csvText.includes('AI-1'));
+ const xlsx=await fetch(`${origin}/api/drawings/${row.id}/versions/5/tables.xlsx`);assert.equal(xlsx.status,200);assert.equal(xlsx.headers.get('x-aspen-workbook-version'),'4');
+ const basis5=await api(`/api/drawings/${row.id}/versions/5/basis`);assert.ok(!basis5.evidence.issues.some(i=>i.code==='PID_SIGNAL_REVIEW_PENDING'));assert.ok(basis5.evidence.pages.some(p=>p.signal_relations?.some(s=>s.id===signal.id&&s.state==='withdrawn')));assert.deepEqual((await api(`/api/drawings/${row.id}/versions/4/basis`)).evidence,basis4.evidence);
+ const bad=structuredClone(v5.snapshot);bad.pid.signals[0].state='draft';bad.pid.signals[0].withdrawal_basis=null;
+ const active=bad.drawing_book.sheets.find(s=>s.id===bad.drawing_book.active_id).snapshot;active.pid=structuredClone(bad.pid);
+ const badResponse=await fetch(`${origin}/api/assets/drawing/${row.id}/versions`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_version:5,snapshot:bad,message:'违规复用'})});assert.equal(badResponse.status,422);
+ assert.equal((await api(`/api/assets/drawing/${row.id}`)).version,5);assert.equal((await api(`/api/assets/drawing/${row.id}/versions/4`)).snapshot.pid.signals[0].state,'draft');
+ const restored=await fetch(`${origin}/api/assets/drawing/${row.id}/restore`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_version:5,source_version:3,message:'合成历史恢复'})});assert.equal(restored.status,201);
+ const reuse=structuredClone(v4.snapshot);reuse.pid.signals[0].id=signal.id.toUpperCase();reuse.drawing_book.sheets.find(s=>s.id===reuse.drawing_book.active_id).snapshot.pid=structuredClone(reuse.pid);
+ const reused=await fetch(`${origin}/api/assets/drawing/${row.id}/versions`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_version:6,snapshot:reuse,message:'试图复用历史信号身份'})});assert.equal(reused.status,422);assert.equal((await api(`/api/assets/drawing/${row.id}`)).version,6);
+ const concurrent=await evaluate(`(async()=>{const original=${JSON.stringify(v4.snapshot)};const save=async(id)=>{const snapshot=structuredClone(original);snapshot.pid.signals[0].id=id;snapshot.drawing_book.sheets.find(s=>s.id===snapshot.drawing_book.active_id).snapshot.pid=structuredClone(snapshot.pid);return (await fetch(${JSON.stringify('/api/assets/drawing/'+row.id+'/versions')},{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_version:6,snapshot,message:'合成并发'})})).status};return Promise.all([save('browser-race-a'),save('browser-race-b')])})()`);assert.deepEqual(concurrent.sort(),[201,409]);assert.equal((await api(`/api/assets/drawing/${row.id}`)).version,7);
+ console.log(JSON.stringify({status:'PASS',drawing:row.id,signal:signal.id,versions:[3,4,5,6,7],reviewReset:true,concurrent,history:'preserved and reuse blocked',evidence:'draft blocked, withdrawal recorded',geometry:report.status,geometryFindings:report.counts,screenshot:'/tmp/aspen-pid-signal.png'}));
+}finally{if(browser&&child){const exited=new Promise(r=>child.once('exit',r));browser.send('Browser.close').catch(()=>{});await Promise.race([exited,sleep(5000)]);if(child.exitCode===null)child.kill()}await rm(dir,{recursive:true,force:true})}

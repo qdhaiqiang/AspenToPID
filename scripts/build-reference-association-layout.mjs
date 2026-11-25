@@ -1,0 +1,20 @@
+// Create an unreviewed variant that moves only two existing stream names.
+import {createHash} from 'node:crypto';
+import {readFile,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const [source,target]=process.argv.slice(2);
+if(!source||!target||source===target)throw Error('用法：node scripts/build-reference-association-layout.mjs 输入图册.json 新图册.json');
+const bytes=await readFile(source),sourceSha256=createHash('sha256').update(bytes).digest('hex');
+if(sourceSha256!=='a7c305070b7eb2cdf363c9ec65b465f267d60057a00ad4a1940b0cf3ca939d27')throw Error('输入不是已核对的图外输入候选');
+const original=JSON.parse(bytes),result=structuredClone(original),sheet=result.book?.sheets?.[0],snapshot=sheet?.snapshot;
+if(result.format!=='aspen-drawing-book/v1'||result.book.sheets.length!==1||!snapshot?.case)throw Error('图册格式无效');
+const labels=['stream:S-111','stream:S-125'];
+if(labels.some(id=>!snapshot.case.streams.some(s=>`stream:${s.id}`===id)))throw Error('物流与核对依据不一致');
+for(const id of labels)snapshot.label_offsets[id]={distance:0.5,offset:25};
+sheet.title='T-101 间歇参考 PFD（名称归属候选）';
+sheet.description='名称归属候选：设备、端口和物流来自用户提供的 RevM 间歇参考数据；位置、折点和标注为图面调整。该图不是连续 Aspen 模拟流程，图例、连接、文字尺寸、交叉和其他检查提示均待人工及工程审核。';
+const expected=structuredClone(original.book.sheets[0].snapshot);
+for(const id of labels)expected.label_offsets[id]=snapshot.label_offsets[id];
+assert.deepEqual(snapshot,expected,'只允许调整指定物流名称位置');
+await writeFile(target,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({sourceSha256,target,labels,units:snapshot.case.units.length,streams:snapshot.case.streams.length}));

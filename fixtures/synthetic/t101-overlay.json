@@ -1,0 +1,45 @@
+{
+  "schema": "T101-PFD-RUN-OVERLAY-1.0",
+  "note": "合成测试数据",
+  "stream_mapping": {
+    "103": {
+      "aspen_stream": "FEED",
+      "values": {
+        "temperature_c": 26.85,
+        "pressure_pa": 100000.0,
+        "mass_flow_kg_h": 100,
+        "components": {
+          "TEST": {
+            "mass_fraction": 1.0
+          }
+        }
+      }
+    },
+    "109": {
+      "aspen_stream": "DIST",
+      "values": {
+        "temperature_c": 26.85,
+        "pressure_pa": 100000.0,
+        "mass_flow_kg_h": 60,
+        "components": {
+          "TEST": {
+            "mass_fraction": 1.0
+          }
+        }
+      }
+    },
+    "111": {
+      "aspen_stream": "BOTTOM",
+      "values": {
+        "temperature_c": 26.85,
+        "pressure_pa": 100000.0,
+        "mass_flow_kg_h": 40,
+        "components": {
+          "TEST": {
+            "mass_fraction": 1.0
+          }
+        }
+      }
+    }
+  }
+}

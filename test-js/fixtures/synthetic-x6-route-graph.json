@@ -1,0 +1,747 @@
+{
+  "nodes": [
+    {
+      "id": "unit:column-01",
+      "x": 500,
+      "y": 360,
+      "width": 144,
+      "height": 470,
+      "shape": "rect",
+      "data": {
+        "portPositions": [
+          {
+            "id": "port:column-01:feed",
+            "side": "left",
+            "x": 0,
+            "y": 235,
+            "endX": 40,
+            "endY": 235,
+            "lead": [
+              [
+                0,
+                235
+              ],
+              [
+                24,
+                235
+              ],
+              [
+                24,
+                235
+              ],
+              [
+                40,
+                235
+              ]
+            ]
+          },
+          {
+            "id": "port:column-01:reflux",
+            "side": "right",
+            "x": 144,
+            "y": 141,
+            "endX": 104,
+            "endY": 141,
+            "lead": [
+              [
+                144,
+                141
+              ],
+              [
+                120,
+                141
+              ],
+              [
+                120,
+                141
+              ],
+              [
+                104,
+                141
+              ]
+            ]
+          },
+          {
+            "id": "port:column-01:boilup",
+            "side": "left",
+            "x": 0,
+            "y": 352.5,
+            "endX": 27.5,
+            "endY": 352.5,
+            "lead": [
+              [
+                0,
+                352.5
+              ],
+              [
+                11.5,
+                352.5
+              ],
+              [
+                11.5,
+                352.5
+              ],
+              [
+                27.5,
+                352.5
+              ]
+            ]
+          },
+          {
+            "id": "port:column-01:top",
+            "side": "top",
+            "x": 72,
+            "y": 0,
+            "endX": 72,
+            "endY": 35,
+            "lead": [
+              [
+                72,
+                0
+              ],
+              [
+                72,
+                17.5
+              ],
+              [
+                72,
+                17.5
+              ],
+              [
+                72,
+                35
+              ]
+            ]
+          },
+          {
+            "id": "port:column-01:bottom",
+            "side": "bottom",
+            "x": 72,
+            "y": 470,
+            "endX": 72,
+            "endY": 442,
+            "lead": [
+              [
+                72,
+                470
+              ],
+              [
+                72,
+                456
+              ],
+              [
+                72,
+                456
+              ],
+              [
+                72,
+                442
+              ]
+            ]
+          }
+        ],
+        "entityKind": "unit",
+        "probeStyle": {
+          "shape": "circle",
+          "radius": 3,
+          "strokeOffset": 0
+        }
+      }
+    },
+    {
+      "id": "unit:condenser-01",
+      "x": 500,
+      "y": 80,
+      "width": 144,
+      "height": 200,
+      "shape": "rect",
+      "data": {
+        "portPositions": [
+          {
+            "id": "port:condenser-01:in",
+            "side": "bottom",
+            "x": 72,
+            "y": 200,
+            "endX": 72,
+            "endY": 175,
+            "lead": [
+              [
+                72,
+                200
+              ],
+              [
+                72,
+                187.5
+              ],
+              [
+                72,
+                187.5
+              ],
+              [
+                72,
+                175
+              ]
+            ]
+          },
+          {
+            "id": "port:condenser-01:out",
+            "side": "right",
+            "x": 144,
+            "y": 100,
+            "endX": 104,
+            "endY": 100,
+            "lead": [
+              [
+                144,
+                100
+              ],
+              [
+                120,
+                100
+              ],
+              [
+                120,
+                100
+              ],
+              [
+                104,
+                100
+              ]
+            ]
+          }
+        ],
+        "entityKind": "unit",
+        "probeStyle": {
+          "shape": "circle",
+          "radius": 3,
+          "strokeOffset": 0
+        }
+      }
+    },
+    {
+      "id": "unit:reflux-drum-01",
+      "x": 940,
+      "y": 100,
+      "width": 144,
+      "height": 200,
+      "shape": "rect",
+      "data": {
+        "portPositions": [
+          {
+            "id": "port:reflux-drum-01:in",
+            "side": "left",
+            "x": 0,
+            "y": 100,
+            "endX": 16,
+            "endY": 100,
+            "lead": [
+              [
+                0,
+                100
+              ],
+              [
+                5,
+                100
+              ],
+              [
+                5,
+                100
+              ],
+              [
+                16,
+                100
+              ]
+            ]
+          },
+          {
+            "id": "port:reflux-drum-01:product",
+            "side": "right",
+            "x": 144,
+            "y": 100,
+            "endX": 128,
+            "endY": 100,
+            "lead": [
+              [
+                144,
+                100
+              ],
+              [
+                139,
+                100
+              ],
+              [
+                139,
+                100
+              ],
+              [
+                128,
+                100
+              ]
+            ]
+          },
+          {
+            "id": "port:reflux-drum-01:reflux",
+            "side": "bottom",
+            "x": 72,
+            "y": 200,
+            "endX": 72,
+            "endY": 130,
+            "lead": [
+              [
+                72,
+                200
+              ],
+              [
+                72,
+                165
+              ],
+              [
+                72,
+                165
+              ],
+              [
+                72,
+                130
+              ]
+            ]
+          }
+        ],
+        "entityKind": "unit",
+        "probeStyle": {
+          "shape": "circle",
+          "radius": 3,
+          "strokeOffset": 0
+        }
+      }
+    },
+    {
+      "id": "unit:reflux-pump-01",
+      "x": 940,
+      "y": 390,
+      "width": 144,
+      "height": 200,
+      "shape": "rect",
+      "data": {
+        "portPositions": [
+          {
+            "id": "port:reflux-pump-01:in",
+            "side": "top",
+            "x": 72,
+            "y": 0,
+            "endX": 72,
+            "endY": 70,
+            "lead": [
+              [
+                72,
+                0
+              ],
+              [
+                72,
+                35
+              ],
+              [
+                72,
+                35
+              ],
+              [
+                72,
+                70
+              ]
+            ]
+          },
+          {
+            "id": "port:reflux-pump-01:out",
+            "side": "left",
+            "x": 0,
+            "y": 100,
+            "endX": 42,
+            "endY": 100,
+            "lead": [
+              [
+                0,
+                100
+              ],
+              [
+                26,
+                100
+              ],
+              [
+                26,
+                100
+              ],
+              [
+                42,
+                100
+              ]
+            ]
+          }
+        ],
+        "entityKind": "unit",
+        "probeStyle": {
+          "shape": "circle",
+          "radius": 3,
+          "strokeOffset": 0
+        }
+      }
+    },
+    {
+      "id": "unit:reboiler-01",
+      "x": 220,
+      "y": 690,
+      "width": 144,
+      "height": 200,
+      "shape": "rect",
+      "data": {
+        "portPositions": [
+          {
+            "id": "port:reboiler-01:in",
+            "side": "right",
+            "x": 144,
+            "y": 150,
+            "endX": 104,
+            "endY": 150,
+            "lead": [
+              [
+                144,
+                150
+              ],
+              [
+                120,
+                150
+              ],
+              [
+                120,
+                150
+              ],
+              [
+                104,
+                150
+              ]
+            ]
+          },
+          {
+            "id": "port:reboiler-01:boilup",
+            "side": "top",
+            "x": 72,
+            "y": 0,
+            "endX": 72,
+            "endY": 25,
+            "lead": [
+              [
+                72,
+                0
+              ],
+              [
+                72,
+                12.5
+              ],
+              [
+                72,
+                12.5
+              ],
+              [
+                72,
+                25
+              ]
+            ]
+          },
+          {
+            "id": "port:reboiler-01:bottoms",
+            "side": "bottom",
+            "x": 72,
+            "y": 200,
+            "endX": 72,
+            "endY": 175,
+            "lead": [
+              [
+                72,
+                200
+              ],
+              [
+                72,
+                187.5
+              ],
+              [
+                72,
+                187.5
+              ],
+              [
+                72,
+                175
+              ]
+            ]
+          }
+        ],
+        "entityKind": "unit",
+        "probeStyle": {
+          "shape": "circle",
+          "radius": 3,
+          "strokeOffset": 0
+        }
+      }
+    },
+    {
+      "id": "boundary:in:feed",
+      "x": 180,
+      "y": 571,
+      "width": 124,
+      "height": 52,
+      "shape": "rect",
+      "data": {
+        "portPositions": [],
+        "entityKind": "boundary",
+        "probeStyle": {
+          "shape": "rect",
+          "strokeOffset": 1
+        }
+      }
+    },
+    {
+      "id": "boundary:out:distillate",
+      "x": 1250,
+      "y": 174,
+      "width": 124,
+      "height": 52,
+      "shape": "rect",
+      "data": {
+        "portPositions": [],
+        "entityKind": "boundary",
+        "probeStyle": {
+          "shape": "rect",
+          "strokeOffset": 1
+        }
+      }
+    },
+    {
+      "id": "boundary:out:bottoms",
+      "x": 1040,
+      "y": 925,
+      "width": 124,
+      "height": 52,
+      "shape": "rect",
+      "data": {
+        "portPositions": [],
+        "entityKind": "boundary",
+        "probeStyle": {
+          "shape": "rect",
+          "strokeOffset": 1
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "stream:feed",
+      "source": {
+        "cell": "boundary:in:feed"
+      },
+      "target": {
+        "cell": "unit:column-01",
+        "port": "port:column-01:feed"
+      },
+      "router": {
+        "name": "manhattan",
+        "args": {
+          "maxLoopCount": 15000,
+          "padding": 18,
+          "startDirections": [
+            "right"
+          ],
+          "endDirections": [
+            "left"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stream:overhead",
+      "source": {
+        "cell": "unit:column-01",
+        "port": "port:column-01:top"
+      },
+      "target": {
+        "cell": "unit:condenser-01",
+        "port": "port:condenser-01:in"
+      },
+      "router": {
+        "name": "manhattan",
+        "args": {
+          "maxLoopCount": 15000,
+          "padding": 18,
+          "startDirections": [
+            "top"
+          ],
+          "endDirections": [
+            "bottom"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stream:condensate",
+      "source": {
+        "cell": "unit:condenser-01",
+        "port": "port:condenser-01:out"
+      },
+      "target": {
+        "cell": "unit:reflux-drum-01",
+        "port": "port:reflux-drum-01:in"
+      },
+      "router": {
+        "name": "manhattan",
+        "args": {
+          "maxLoopCount": 15000,
+          "padding": 18,
+          "startDirections": [
+            "right"
+          ],
+          "endDirections": [
+            "left"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stream:distillate",
+      "source": {
+        "cell": "unit:reflux-drum-01",
+        "port": "port:reflux-drum-01:product"
+      },
+      "target": {
+        "cell": "boundary:out:distillate"
+      },
+      "router": {
+        "name": "manhattan",
+        "args": {
+          "maxLoopCount": 15000,
+          "padding": 18,
+          "startDirections": [
+            "right"
+          ],
+          "endDirections": [
+            "left"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stream:reflux-in",
+      "source": {
+        "cell": "unit:reflux-drum-01",
+        "port": "port:reflux-drum-01:reflux"
+      },
+      "target": {
+        "cell": "unit:reflux-pump-01",
+        "port": "port:reflux-pump-01:in"
+      },
+      "router": {
+        "name": "manhattan",
+        "args": {
+          "maxLoopCount": 15000,
+          "padding": 18,
+          "startDirections": [
+            "bottom"
+          ],
+          "endDirections": [
+            "top"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stream:reflux",
+      "source": {
+        "cell": "unit:reflux-pump-01",
+        "port": "port:reflux-pump-01:out"
+      },
+      "target": {
+        "cell": "unit:column-01",
+        "port": "port:column-01:reflux"
+      },
+      "router": {
+        "name": "manhattan",
+        "args": {
+          "maxLoopCount": 15000,
+          "padding": 18,
+          "startDirections": [
+            "left"
+          ],
+          "endDirections": [
+            "right"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stream:bottom-draw",
+      "source": {
+        "cell": "unit:column-01",
+        "port": "port:column-01:bottom"
+      },
+      "target": {
+        "cell": "unit:reboiler-01",
+        "port": "port:reboiler-01:in"
+      },
+      "router": {
+        "name": "manhattan",
+        "args": {
+          "maxLoopCount": 15000,
+          "padding": 18,
+          "startDirections": [
+            "bottom"
+          ],
+          "endDirections": [
+            "right"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stream:boilup",
+      "source": {
+        "cell": "unit:reboiler-01",
+        "port": "port:reboiler-01:boilup"
+      },
+      "target": {
+        "cell": "unit:column-01",
+        "port": "port:column-01:boilup"
+      },
+      "router": {
+        "name": "manhattan",
+        "args": {
+          "maxLoopCount": 15000,
+          "padding": 18,
+          "startDirections": [
+            "top"
+          ],
+          "endDirections": [
+            "left"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stream:bottoms",
+      "source": {
+        "cell": "unit:reboiler-01",
+        "port": "port:reboiler-01:bottoms"
+      },
+      "target": {
+        "cell": "boundary:out:bottoms"
+      },
+      "router": {
+        "name": "manhattan",
+        "args": {
+          "maxLoopCount": 15000,
+          "padding": 18,
+          "startDirections": [
+            "bottom"
+          ],
+          "endDirections": [
+            "left"
+          ]
+        }
+      }
+    }
+  ]
+}

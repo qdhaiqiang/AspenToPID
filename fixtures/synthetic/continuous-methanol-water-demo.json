@@ -1,0 +1,333 @@
+{
+  "schema_version": "0.1.0",
+  "case_id": "continuous-methanol-water-demo",
+  "title": "连续精馏：甲醇 / 水（合成演示）",
+  "provenance": {
+    "origin": "synthetic",
+    "review_status": "unreviewed",
+    "source_reference": null,
+    "notes": "人为构造的质量守恒样例，不是 Aspen 输出；热力学、设备尺寸、仪表与工艺条件待定。"
+  },
+  "simulation": {
+    "run_status": "synthetic",
+    "property_method": null,
+    "aspen_version": null
+  },
+  "components": [
+    {
+      "id": "methanol",
+      "name": "甲醇",
+      "cas": "67-56-1"
+    },
+    {
+      "id": "water",
+      "name": "水",
+      "cas": "7732-18-5"
+    }
+  ],
+  "units": [
+    {
+      "id": "column-01",
+      "tag": "T-101",
+      "name": "连续精馏塔",
+      "type": "distillation-column",
+      "ports": [
+        {
+          "id": "feed",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5
+        },
+        {
+          "id": "reflux",
+          "direction": "in",
+          "side": "right",
+          "offset": 0.3
+        },
+        {
+          "id": "boilup",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.75
+        },
+        {
+          "id": "top",
+          "direction": "out",
+          "side": "top",
+          "offset": 0.5
+        },
+        {
+          "id": "bottom",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "condenser-01",
+      "tag": "E-101",
+      "name": "塔顶冷凝器",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "bottom",
+          "offset": 0.5
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "reflux-drum-01",
+      "tag": "V-101",
+      "name": "回流罐",
+      "type": "vessel",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5
+        },
+        {
+          "id": "product",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5
+        },
+        {
+          "id": "reflux",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "reflux-pump-01",
+      "tag": "P-101",
+      "name": "回流泵",
+      "type": "pump",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "top",
+          "offset": 0.5
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "left",
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "reboiler-01",
+      "tag": "E-102",
+      "name": "再沸器",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "right",
+          "offset": 0.75
+        },
+        {
+          "id": "boilup",
+          "direction": "out",
+          "side": "top",
+          "offset": 0.5
+        },
+        {
+          "id": "bottoms",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5
+        }
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "id": "feed",
+      "tag": "S-101",
+      "name": "原料",
+      "from": null,
+      "to": {
+        "unit_id": "column-01",
+        "port_id": "feed"
+      },
+      "mass_flow_kg_h": 100,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_fractions": {
+        "methanol": 0.5,
+        "water": 0.5
+      }
+    },
+    {
+      "id": "overhead",
+      "tag": "S-102",
+      "name": "塔顶气相",
+      "from": {
+        "unit_id": "column-01",
+        "port_id": "top"
+      },
+      "to": {
+        "unit_id": "condenser-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 100,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_fractions": {
+        "methanol": 0.9,
+        "water": 0.09999999999999998
+      }
+    },
+    {
+      "id": "condensate",
+      "tag": "S-103",
+      "name": "冷凝液",
+      "from": {
+        "unit_id": "condenser-01",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "reflux-drum-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 100,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_fractions": {
+        "methanol": 0.9,
+        "water": 0.09999999999999998
+      }
+    },
+    {
+      "id": "distillate",
+      "tag": "S-104",
+      "name": "塔顶产品",
+      "from": {
+        "unit_id": "reflux-drum-01",
+        "port_id": "product"
+      },
+      "to": null,
+      "mass_flow_kg_h": 50,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_fractions": {
+        "methanol": 0.9,
+        "water": 0.09999999999999998
+      }
+    },
+    {
+      "id": "reflux-in",
+      "tag": "S-105",
+      "name": "泵入口物流",
+      "from": {
+        "unit_id": "reflux-drum-01",
+        "port_id": "reflux"
+      },
+      "to": {
+        "unit_id": "reflux-pump-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 50,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_fractions": {
+        "methanol": 0.9,
+        "water": 0.09999999999999998
+      }
+    },
+    {
+      "id": "reflux",
+      "tag": "S-106",
+      "name": "回流",
+      "from": {
+        "unit_id": "reflux-pump-01",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "column-01",
+        "port_id": "reflux"
+      },
+      "mass_flow_kg_h": 50,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_fractions": {
+        "methanol": 0.9,
+        "water": 0.09999999999999998
+      }
+    },
+    {
+      "id": "bottom-draw",
+      "tag": "S-107",
+      "name": "再沸器进料",
+      "from": {
+        "unit_id": "column-01",
+        "port_id": "bottom"
+      },
+      "to": {
+        "unit_id": "reboiler-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 100,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_fractions": {
+        "methanol": 0.1,
+        "water": 0.9
+      }
+    },
+    {
+      "id": "boilup",
+      "tag": "S-108",
+      "name": "汽化返回",
+      "from": {
+        "unit_id": "reboiler-01",
+        "port_id": "boilup"
+      },
+      "to": {
+        "unit_id": "column-01",
+        "port_id": "boilup"
+      },
+      "mass_flow_kg_h": 50,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_fractions": {
+        "methanol": 0.1,
+        "water": 0.9
+      }
+    },
+    {
+      "id": "bottoms",
+      "tag": "S-109",
+      "name": "塔底产品",
+      "from": {
+        "unit_id": "reboiler-01",
+        "port_id": "bottoms"
+      },
+      "to": null,
+      "mass_flow_kg_h": 50,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_fractions": {
+        "methanol": 0.1,
+        "water": 0.9
+      }
+    }
+  ]
+}

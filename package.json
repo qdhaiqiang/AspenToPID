@@ -1,0 +1,29 @@
+{
+  "name": "aspen-to-pid-p0",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/prepare-build.mjs",
+    "prebuild": "node scripts/prepare-build.mjs",
+    "dev": "shadow-cljs watch app",
+    "build": "shadow-cljs release app",
+    "prepare:assets": "node scripts/prepare-assets.mjs",
+    "test": "node --test test-js/*.test.mjs && python3 -m unittest test-js/sqlite_snapshot_test.py test-js/pfd_layout_test.py",
+    "validate:cases": "node scripts/validate-cases.mjs",
+    "layout:poc": "node scripts/layout-poc.mjs",
+    "cad:poc": "python3 scripts/cad_roundtrip.py",
+    "test:cljs-guards": "shadow-cljs compile guard-check && node --require ./scripts/legacy-guard-test-node-shim.cjs target/legacy-guard-test.js"
+  },
+  "dependencies": {
+    "@antv/x6": "3.1.8",
+    "antd": "6.7.1",
+    "elkjs": "0.12.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "ajv": "8.17.1",
+    "shadow-cljs": "3.5.14"
+  }
+}

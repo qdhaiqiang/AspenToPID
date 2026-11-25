@@ -1,0 +1,23 @@
+// Create a separate, unreviewed reference variant with one moved boundary and two labels.
+import {createHash} from 'node:crypto';
+import {readFile,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const [source,target]=process.argv.slice(2);
+if(!source||!target||source===target)throw Error('用法：node scripts/build-reference-input-layout.mjs 输入图册.json 新图册.json');
+const bytes=await readFile(source),sourceSha256=createHash('sha256').update(bytes).digest('hex');
+if(sourceSha256!=='aa5e82f0e0fc386f5e2a7eff9caa9c5eea970f062b130cc7776b7c78de2a68be')throw Error('输入不是已核对的线路候选，需重新检查图面');
+const original=JSON.parse(bytes),result=structuredClone(original),sheet=result.book?.sheets?.[0],snapshot=sheet?.snapshot;
+if(result.format!=='aspen-drawing-book/v1'||result.book.sheets.length!==1||!snapshot?.case)throw Error('图册格式无效');
+const boundary='boundary:in:S-120',labels=['stream:S-109','stream:S-120'];
+if(!snapshot.positions?.[boundary]||labels.some(id=>!snapshot.case.streams.some(s=>`stream:${s.id}`===id)))throw Error('图外输入或物流与核对依据不一致');
+snapshot.positions[boundary]={x:1162,y:607.6760120391846};
+snapshot.label_offsets[labels[0]]={distance:0.5,offset:25};
+snapshot.label_offsets[labels[1]]={distance:0.5,offset:-25};
+sheet.title='T-101 间歇参考 PFD（输入位置候选）';
+sheet.description='输入位置候选：设备、端口和物流来自用户提供的 RevM 间歇参考数据；位置、折点和标注为图面调整。该图不是连续 Aspen 模拟流程，图例、连接、文字尺寸、交叉和其他检查提示均待人工及工程审核。';
+const expected=structuredClone(original.book.sheets[0].snapshot);
+expected.positions[boundary]=snapshot.positions[boundary];
+for(const id of labels)expected.label_offsets[id]=snapshot.label_offsets[id];
+assert.deepEqual(snapshot,expected,'只允许调整指定图外输入和两个物流名称位置');
+await writeFile(target,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({sourceSha256,target,boundary,labels,units:snapshot.case.units.length,streams:snapshot.case.streams.length}));

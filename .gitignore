@@ -1,0 +1,70 @@
+# macOS and editor state
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Clojure / ClojureScript build and REPL state
+/.cpcache/
+/.shadow-cljs/
+/.nrepl-port
+/.lsp/.cache/
+/.clj-kondo/.cache/
+/target/
+*.class
+
+# Local .NET CAD experiments
+/scripts/acadsharp-ownership-probe/bin/
+/scripts/acadsharp-ownership-probe/obj/
+/scripts/acadsharp-probe/bin/
+/scripts/acadsharp-probe/obj/
+
+# JavaScript dependencies, generated bundles and coverage
+/node_modules/
+/coverage/
+*.tsbuildinfo
+/resources/public/js/
+/resources/public/vendor/
+/resources/public/fixtures/
+/resources/public/schema/
+
+# Python environments and caches
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local application data, test evidence and logs
+/data/
+/artifacts/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
+.envrc
+.direnv/
+
+# CAD lock, recovery and backup files (source DWG/DXF remain eligible)
+*.dwl
+*.dwl2
+*.bak
+*.ac$
+*.sv$

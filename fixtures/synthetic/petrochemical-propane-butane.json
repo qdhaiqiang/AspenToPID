@@ -1,0 +1,167 @@
+{
+  "schema_version": "0.1.0",
+  "case_id": "petrochemical-propane-butane",
+  "title": "石化：丙烷/正丁烷分离",
+  "provenance": {
+    "origin": "synthetic",
+    "review_status": "unreviewed",
+    "source_reference": null,
+    "notes": "合成数据，仅验证质量平衡与软件流程；非 Aspen 计算或工程设计依据。"
+  },
+  "simulation": {
+    "run_status": "synthetic",
+    "property_method": null,
+    "aspen_version": null
+  },
+  "components": [
+    {
+      "id": "propane",
+      "name": "丙烷",
+      "cas": "74-98-6"
+    },
+    {
+      "id": "n-butane",
+      "name": "正丁烷",
+      "cas": "106-97-8"
+    }
+  ],
+  "units": [
+    {
+      "id": "column-01",
+      "name": "精馏塔",
+      "type": "distillation-column",
+      "ports": [
+        {
+          "id": "feed",
+          "direction": "in"
+        },
+        {
+          "id": "top",
+          "direction": "out"
+        },
+        {
+          "id": "bottom",
+          "direction": "out"
+        }
+      ]
+    },
+    {
+      "id": "exchanger-01",
+      "name": "换热器（示意）",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in"
+        },
+        {
+          "id": "out",
+          "direction": "out"
+        }
+      ]
+    },
+    {
+      "id": "pump-01",
+      "name": "泵（示意）",
+      "type": "pump",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in"
+        },
+        {
+          "id": "out",
+          "direction": "out"
+        }
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "id": "feed",
+      "name": "进料",
+      "from": null,
+      "to": {
+        "unit_id": "column-01",
+        "port_id": "feed"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": 100,
+      "mass_fractions": {
+        "propane": 0.5,
+        "n-butane": 0.5
+      }
+    },
+    {
+      "id": "distillate",
+      "name": "塔顶物流",
+      "from": {
+        "unit_id": "column-01",
+        "port_id": "top"
+      },
+      "to": {
+        "unit_id": "exchanger-01",
+        "port_id": "in"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": 50,
+      "mass_fractions": {
+        "propane": 0.8,
+        "n-butane": 0.19999999999999996
+      }
+    },
+    {
+      "id": "bottoms",
+      "name": "塔底产品",
+      "from": {
+        "unit_id": "column-01",
+        "port_id": "bottom"
+      },
+      "to": null,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": 50,
+      "mass_fractions": {
+        "propane": 0.2,
+        "n-butane": 0.8
+      }
+    },
+    {
+      "id": "cooled",
+      "name": "换热后物流",
+      "from": {
+        "unit_id": "exchanger-01",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "pump-01",
+        "port_id": "in"
+      },
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": 50,
+      "mass_fractions": {
+        "propane": 0.8,
+        "n-butane": 0.19999999999999996
+      }
+    },
+    {
+      "id": "product",
+      "name": "产品",
+      "from": {
+        "unit_id": "pump-01",
+        "port_id": "out"
+      },
+      "to": null,
+      "temperature_k": null,
+      "pressure_pa_abs": null,
+      "mass_flow_kg_h": 50,
+      "mass_fractions": {
+        "propane": 0.8,
+        "n-butane": 0.19999999999999996
+      }
+    }
+  ]
+}
