@@ -19,12 +19,18 @@ test('P&ID 候选可移动并与物流关联，拒绝候选不再显示', async 
   const valve = graph.nodes.find(n => n.id === 'pid:v-feed');
   const instrument = graph.nodes.find(n => n.id === 'pid:i-feed');
   assert.deepEqual([valve.x, valve.y], [123, 88]);
-  assert.ok(instrument.attrs.label.text.includes('PI-101'));
+  assert.equal(instrument.attrs.letters.text, 'PI');
+  assert.equal(instrument.attrs.loop.text, '101');
   assert.ok(!graph.nodes.some(n => n.id === 'pid:v-reject'));
   assert.equal(graph.edges.filter(e => e.data.entityKind === 'stream' && e.data.entityId === 'feed').length, 1);
-  assert.ok(!graph.edges.some(e => e.source?.cell?.startsWith('pid:') || e.target?.cell?.startsWith('pid:')));
-  assert.ok(valve.attrs.label.text.includes('关联物流 feed'));
-  assert.ok(instrument.attrs.label.text.includes('关联物流 feed'));
+  assert.ok(!graph.edges.some(e => (e.source?.cell?.startsWith('pid:') || e.target?.cell?.startsWith('pid:')) && e.data?.entityKind !== 'pid-lead'));
+  // 关联物流由候选引线声明（点线，非接管/信号），并记录在节点 data.streamId。
+  for (const id of ['pid:v-feed', 'pid:i-feed']) {
+    const lead = graph.edges.find(e => e.id === `pid-lead:${id.slice(4)}`);
+    assert.equal(lead.data.streamId, 'feed');
+    assert.equal(lead.target.cell, id);
+    assert.equal(graph.nodes.find(n => n.id === id).data.streamId, 'feed');
+  }
 });
 
 test('P&ID 设备显示间距可逆，坐标可同步回 PFD', async () => {
@@ -49,7 +55,8 @@ test('只绘制用户明确填写的信号关系；撤回关系不绘制',async(
  const graph=await layoutPid(data,symbols,mapping,{}, {},model);
  assert.deepEqual(model,before);
  const edge=graph.edges.find(e=>e.id==='signal:s1');
- assert.deepEqual(edge.source,{cell:'pid:i-feed'});assert.deepEqual(edge.target,{cell:'pid:v-feed'});
+ assert.deepEqual(edge.source,{cell:'pid:i-feed',magnet:'hit',anchor:{name:'bottom'},connectionPoint:{name:'anchor'}});
+ assert.deepEqual(edge.target,{cell:'pid:v-feed',magnet:'hit',anchor:{name:'top'},connectionPoint:{name:'anchor'}});
  assert.equal(edge.data.entityKind,'pid-signal');assert.ok(edge.labels[0].attrs.label.text.includes('接点待定'));
  for (const [details, expected] of [
   [{signal_type:'4-20 mA',source_terminal:null,target_terminal:null,basis:'依据'},'接点待定'],

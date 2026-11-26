@@ -19,13 +19,13 @@ test('支路 P&ID 示意保持明确端点及候选状态，不改变输入',asy
  const graph=await layoutBranchPid(model,symbols,mapping,{'junction:j1':{x:100,y:200}}, {}, {},pid);
  assert.deepEqual({model,pid},original);
  assert.equal(graph.nodes.find(n=>n.id==='junction:j1').x,170);
- assert.ok(graph.nodes.find(n=>n.id==='pid:valve-feed').attrs.label.text.includes('待复核'));
+ assert.ok(graph.nodes.find(n=>n.id==='pid:valve-feed').attrs.status.text.includes('待复核'));
  const valve=graph.nodes.find(n=>n.id==='pid:valve-feed'), junction=graph.nodes.find(n=>n.id==='junction:j1');
  const textBox={x:junction.x-70,y:junction.y-22,width:60,height:18};
  assert.ok(valve.x+valve.width+12<=textBox.x || textBox.x+textBox.width+12<=valve.x || valve.y+valve.height+12<=textBox.y || textBox.y+textBox.height+12<=valve.y);
  assert.ok(!graph.nodes.some(n=>n.id==='pid:rejected'));
  assert.deepEqual(graph.edges.find(e=>e.id==='stream:feed').target,{cell:'junction:j1',port:'junction-port:j1:in'});
- assert.ok(!graph.edges.some(e=>e.source?.cell?.startsWith('pid:') || e.target?.cell?.startsWith('pid:')));
+ assert.ok(!graph.edges.some(e=>(e.source?.cell?.startsWith('pid:') || e.target?.cell?.startsWith('pid:')) && e.data?.entityKind!=='pid-lead'));
  assert.deepEqual(graph.edges.find(e=>e.id==='stream:branch-a').source,{cell:'junction:j1',port:'junction-port:j1:out'});
 });
 
@@ -54,7 +54,7 @@ test('有限搜索找不到空位时保留提示，不能静默宣称已避障',
  const graph=await layoutPid({},[],{}, {}, {},{items:[{id:'blocked',kind:'valve',stream_id:'s',status:'proposed'}]},base,{avoidCandidateBoxes:true});
  assert.deepEqual(graph.placementWarnings,['blocked']);assert.equal(graph.placementBudgetExceeded,false);
  const limited=await layoutPid({},[],{}, {}, {},{items:[{id:'limited',kind:'valve',stream_id:'s',status:'proposed'}]},base,{avoidCandidateBoxes:true,maxPlacementChecks:0});
- assert.deepEqual(limited.placementWarnings,['limited']);assert.equal(limited.placementBudgetExceeded,true);
+ assert.deepEqual(limited.placementWarnings,['limited','pid:legend']);assert.equal(limited.placementBudgetExceeded,true);
 });
 
 test('候选位置取明确端口的中点，而不是高设备的中心',async()=>{
@@ -63,5 +63,5 @@ test('候选位置取明确端口的中点，而不是高设备的中心',async(
                     {id:'u2',x:0,y:0,width:100,height:100,ports:{items:[{id:'bottom',args:{x:50,y:100}}]}}],
              edges:[{id:'stream:s',source:{cell:'u1',port:'top'},target:{cell:'u2',port:'bottom'},data:{entityId:'s'}}]};
  const graph=await layoutPid({},[],{}, {}, {},{items:[{id:'v',kind:'valve',stream_id:'s',status:'proposed'}]},base,{usePortMidpoint:true});
- const valve=graph.nodes.find(n=>n.id==='pid:v');assert.deepEqual({x:valve.x,y:valve.y},{x:4,y:220});
+ const valve=graph.nodes.find(n=>n.id==='pid:v');assert.deepEqual({x:valve.x,y:valve.y},{x:2,y:184});
 });

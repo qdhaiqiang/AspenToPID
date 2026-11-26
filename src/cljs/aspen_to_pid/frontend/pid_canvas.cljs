@@ -101,7 +101,7 @@
     (-> (if (= "0.3.0" (:schema_version data))
           (branch-diagram/layoutBranchPid (clj->js data) (clj->js symbols) (clj->js mapping)
                                          (clj->js positions) (clj->js routes)
-                                         (clj->js (or (.-current label-offsets-ref) {})) (clj->js pid))
+                                         (clj->js (or (.-current label-offsets-ref) {})) (clj->js pid) (clj->js annotations))
           (diagram/layoutPid (clj->js data) (clj->js symbols) (clj->js mapping)
                              (clj->js positions) (clj->js routes) (clj->js pid) nil
                              (clj->js {:avoidCandidateBoxes true :usePortMidpoint true
