@@ -48,6 +48,28 @@ test('管线号字段录入后编号框显示实际值，未填项保持待定',
   assert.equal(other.labels[1].attrs.sub.text, 'DN待定 · 等级待定');
 });
 
+test('公用工程候选绘为设备旁旗帜，点线仅声明关联，不改变输入', async () => {
+  const pid = {items: [], schema_version: '0.4.0', source_version: 1, signals: [], lines: [],
+    utilities: [{id: 'ut-1', fluid_code: 'CW', unit_id: 'exchanger-01', basis: '合成依据', position: null}]};
+  const before = structuredClone(pid);
+  const graph = await layoutPid(data, symbols, mapping, {}, {}, pid);
+  assert.deepEqual(pid, before);
+  const flag = graph.nodes.find(n => n.id === 'pid-util:ut-1');
+  assert.equal(flag.attrs.code.text, 'CW');
+  assert.equal(flag.attrs.status.text, '公用工程候选');
+  assert.equal(flag.data.entityKind, 'pid-utility');
+  const lead = graph.edges.find(e => e.id === 'pid-util-lead:ut-1');
+  assert.equal(lead.data.entityKind, 'pid-lead');
+  assert.equal(lead.target.cell, 'pid-util:ut-1');
+  // 旗帜不压设备与其他节点（12px 间距）
+  for (const other of graph.nodes.filter(n => n !== flag)) {
+    assert.ok(flag.x+flag.width+12<=other.x || other.x+other.width+12<=flag.x ||
+              flag.y+flag.height+12<=other.y || other.y+other.height+12<=flag.y, `flag overlaps ${other.id}`);
+  }
+  await assert.rejects(layoutPid(data, symbols, mapping, {}, {}, {...pid, utilities: [{...pid.utilities[0], unit_id: 'missing'}]}),
+    /设备不存在/);
+});
+
 test('P&ID 设备显示间距可逆，坐标可同步回 PFD', async () => {
   const graph = await layoutPid(data, symbols, mapping, {'unit:column-01': {x: 100, y: 55}}, {}, {items: []});
   const node = graph.nodes.find(n => n.id === 'unit:column-01');

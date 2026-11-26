@@ -382,6 +382,34 @@
           (is (= 3 (:version (store/save-version! db "drawing" "pid-lines" 2 cleared "清除字段"))))
           (is (= [] (get-in (store/get-version db "drawing" "pid-lines" 3) [:snapshot "pid" "lines"]))))))))
 
+(deftest utility-flags-are-versioned-and-cannot-be-downgraded
+  (with-database
+    (fn [db]
+      (let [base (sample)
+            created (store/create-asset! db "drawing" "pid-utilities" "合成" base "初始")
+            with-utilities (fn [snapshot utilities]
+                             (-> snapshot (assoc "pid" (pid/proposals created))
+                                 (assoc-in ["pid" "schema_version"] "0.4.0")
+                                 (assoc-in ["pid" "signals"] [])
+                                 (assoc-in ["pid" "lines"] [])
+                                 (assoc-in ["pid" "utilities"] utilities)))
+            valid {"id" "ut-1" "fluid_code" "CW" "unit_id" "exchanger-01" "basis" "公用工程条件表" "position" nil}
+            draft (with-utilities base [valid])
+            invalid [;; 缺依据
+                     (with-utilities base [(dissoc valid "basis")])
+                     ;; 未知设备
+                     (with-utilities base [(assoc valid "unit_id" "missing")])
+                     ;; 非法介质代号
+                     (with-utilities base [(assoc valid "fluid_code" "冷却水!")])
+                     ;; ID 重复
+                     (with-utilities base [valid valid])]]
+        (doseq [bad invalid]
+          (is (= :invalid (code-of #(store/save-version! db "drawing" "pid-utilities" 1 bad "非法")))))
+        (is (= 2 (:version (store/save-version! db "drawing" "pid-utilities" 1 draft "录入公用工程候选"))))
+        (is (= "CW" (get-in (store/get-version db "drawing" "pid-utilities" 2) [:snapshot "pid" "utilities" 0 "fluid_code"])))
+        (let [downgraded (-> draft (assoc-in ["pid" "schema_version"] "0.3.0") (update "pid" dissoc "utilities"))]
+          (is (= :invalid (code-of #(store/save-version! db "drawing" "pid-utilities" 2 downgraded "降级")))))))))
+
 (deftest candidate-specifications-require-basis-and-invalidate-review
   (with-database
     (fn [db]

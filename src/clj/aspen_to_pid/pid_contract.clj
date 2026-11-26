@@ -100,7 +100,8 @@
         affected (set (mapcat (fn [signal] (when (not= signal (get old-by-id (get signal "id")))
                                              [(get signal "source_id") (get signal "target_id")])) after))]
     (cond
-      (and (= "0.3.0" old-version) (not= "0.3.0" next-version)) "已有管线号字段不能降级或清空"
+      (and (= "0.4.0" old-version) (not= "0.4.0" next-version)) "已有公用工程候选不能降级或清空"
+      (and (= "0.3.0" old-version) (contains? #{"0.1.0" "0.2.0"} next-version)) "已有管线号字段不能降级或清空"
       (and (= "0.2.0" old-version) (= "0.1.0" next-version)) "已有信号关系不能降级或清空"
       (some #(not (contains? next-by-id (get % "id"))) before) "已有信号关系不能删除，请撤回并保留记录"
       (some (fn [old]
@@ -136,6 +137,25 @@
        (every? #(line? stream-ids %) lines)
        (= (count lines) (count (set (map #(get % "stream_id") lines))))))
 
+(defn- utility?
+  "校验公用工程候选：介质代号、关联设备和依据必填；仅声明关联，不代表接管。"
+  [unit-ids utility]
+  (and (map? utility)
+       (set/subset? (set (keys utility)) #{"id" "fluid_code" "unit_id" "basis" "position"})
+       (string? (get utility "id")) (boolean (re-matches #"[A-Za-z0-9][A-Za-z0-9._-]{0,99}" (get utility "id")))
+       (string? (get utility "fluid_code")) (boolean (re-matches #"[A-Za-z0-9][A-Za-z0-9-]{0,19}" (get utility "fluid_code")))
+       (contains? unit-ids (get utility "unit_id"))
+       (text-within? (get utility "basis") 500)
+       (point? (get utility "position"))))
+
+(defn- valid-utilities?
+  "公用工程候选按 ID 唯一；关联设备必须存在，不虚构接管。"
+  [model utilities]
+  (let [unit-ids (set (map #(get % "id") (get model "units")))]
+    (and (vector? utilities) (<= (count utilities) 300)
+         (every? #(utility? unit-ids %) utilities)
+         (= (count utilities) (count (set (map #(get % "id") utilities)))))))
+
 (defn valid-pid?
   "nil 代表尚未生成；校验非空 P&ID 的候选和位号唯一性。"
   [model pid]
@@ -152,6 +172,10 @@
                "0.3.0" (and (= #{"schema_version" "source_version" "items" "signals" "lines"} (set (keys pid)))
                             (valid-signals? items (get pid "signals"))
                             (valid-lines? stream-ids (get pid "lines")))
+               "0.4.0" (and (= #{"schema_version" "source_version" "items" "signals" "lines" "utilities"} (set (keys pid)))
+                            (valid-signals? items (get pid "signals"))
+                            (valid-lines? stream-ids (get pid "lines"))
+                            (valid-utilities? model (get pid "utilities")))
                false)
              (integer? (get pid "source_version")) (pos? (get pid "source_version"))
              (vector? items) (<= (count items) 600)

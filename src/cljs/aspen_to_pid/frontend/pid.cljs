@@ -152,11 +152,53 @@
                                           (mapv #(if (= stream_id (:stream_id %)) line %) lines)
                                           (conj lines line))]
                          (-> db (assoc-in [:pid :lines] next-lines)
-                             (assoc-in [:pid :schema_version] "0.3.0")
+                             (update :pid #(assoc % :schema_version (if (:utilities %) "0.4.0" "0.3.0")))
                              (update-in [:pid :signals] #(or % []))
                              (update :pid-ui-revision (fnil inc 0))
                              (update :pid-ui merge {:line-form values
                                                     :message "管线号字段已应用；图面编号框将显示已录入项，未填项仍待定。请保存图纸版本。"})))))))
+
+(defn- utility-values
+  "整理公用工程候选录入。"
+  [form]
+  (let [trim #(not-empty (str/trim (or % "")))]
+    {:unit_id (:unit_id form) :fluid_code (some-> (trim (:fluid_code form)) str/upper-case) :basis (trim (:basis form))}))
+
+(rf/reg-event-db :pid/utility-field
+                 (fn [db [_ key value]] (assoc-in db [:pid-ui :utility-form key] value)))
+
+(rf/reg-event-db :pid/apply-utility
+                 (fn [db [_ id]]
+                   (let [{:keys [unit_id fluid_code basis]} (update (utility-values (get-in db [:pid-ui :utility-form]))
+                                                                    :unit_id #(or % (get-in db [:case :units 0 :id])))
+                         utilities (get-in db [:pid :utilities] [])]
+                     (cond
+                       (nil? (:pid db)) (assoc-in db [:pid-ui :message] "请先生成候选。")
+                       (not (true? (get-in db [:editor-server-features :pid_utilities])))
+                       (assoc-in db [:pid-ui :message] "当前服务不支持公用工程候选，请更新并重启服务。")
+                       (not (some #(= unit_id (:id %)) (get-in db [:case :units])))
+                       (assoc-in db [:pid-ui :message] "请选择有效的设备。")
+                       (or (nil? fluid_code) (not (re-matches #"[A-Za-z0-9][A-Za-z0-9-]{0,19}" fluid_code)))
+                       (assoc-in db [:pid-ui :message] "介质代号须为 1–20 位字母、数字或短横线，如 CW、STM、N2。")
+                       (or (nil? basis) (> (count basis) 500))
+                       (assoc-in db [:pid-ui :message] "请填写不超过 500 字的关联依据。")
+                       (>= (count utilities) 300) (assoc-in db [:pid-ui :message] "公用工程候选数量已达上限。")
+                       :else
+                       (-> db (update-in [:pid :utilities] (fnil conj [])
+                                         {:id id :fluid_code fluid_code :unit_id unit_id :basis basis :position nil})
+                           (update :pid (fn [p] (-> p (assoc :schema_version "0.4.0")
+                                                       (update :signals #(or % [])) (update :lines #(or % [])))))
+                           (update :pid-ui-revision (fnil inc 0))
+                           (update :pid-ui merge {:utility-form {:unit_id unit_id}
+                                                  :message "已新增公用工程候选（仅声明与设备的关联，非接管）；请审核后保存图纸版本。"}))))))
+
+(rf/reg-event-db :pid/remove-utility
+                 (fn [db [_ id]]
+                   (if (and (:pid db) (true? (get-in db [:editor-server-features :pid_utilities])))
+                     (-> db (update-in [:pid :utilities] #(vec (remove (fn [utility] (= id (:id utility))) %)))
+                         (update :pid-ui-revision (fnil inc 0))
+                         (update :pid-ui merge {:message "已移除公用工程候选；已保存版本中的记录保留在历史中。"}))
+                     db)))
 
 (rf/reg-event-db :pid/remove-line
                  (fn [db [_ stream-id]]
@@ -541,6 +583,39 @@
               [:li [:p (str (:stream_id line) " · " (line-summary line))]
                [:p.hint (str "依据：" (:basis line))]])])]))
 
+(defn- utility-panel
+  "录入公用工程候选：介质代号 + 关联设备 + 依据；仅声明关联，非接管。"
+  [db]
+  (let [units (get-in db [:case :units]) utilities (get-in db [:pid :utilities] [])
+        form (get-in db [:pid-ui :utility-form])
+        enabled? (true? (get-in db [:editor-server-features :pid_utilities]))
+        unit-names (into {} (map (juxt :id :name) units))
+        selected (or (:unit_id form) (get-in units [0 :id]))]
+    [:div.pid-utilities
+     [:h3 (str "公用工程候选 · " (count utilities))]
+     [:p.hint "冷却水、蒸汽、氮气等以旗帜标注在关联设备旁，点线仅声明关联，不代表已确认接管；接管与管口待工程核对。"]
+     [:div.branch-form-grid
+      [:label.form-field [:span "关联设备"]
+       [:select {:value (or selected "") :disabled (not enabled?)
+                 :on-change #(rf/dispatch-sync [:pid/utility-field :unit_id (.. % -target -value)])}
+        (for [unit units] ^{:key (:id unit)} [:option {:value (:id unit)} (str (:name unit) " [" (:id unit) "]")])]]
+      [:label.form-field [:span "介质代号（如 CW/CWR/STM/N2）"]
+       [:input {:value (or (:fluid_code form) "") :max-length 20 :disabled (not enabled?)
+                :on-change #(rf/dispatch-sync [:pid/utility-field :fluid_code (.. % -target -value)])}]]
+      [:label.form-field [:span "关联依据（必填）"]
+       [:input {:value (or (:basis form) "") :max-length 500 :disabled (not enabled?)
+                :on-change #(rf/dispatch-sync [:pid/utility-field :basis (.. % -target -value)])}]]]
+     (when-not enabled? [:p.hint "当前服务不支持公用工程候选，请更新并重启服务。"])
+     [:div.form-actions
+      [:button {:disabled (not enabled?) :on-click #(rf/dispatch [:pid/apply-utility (str "ut-" (random-uuid))])} "新增公用工程候选"]]
+     (when (seq utilities)
+       [:ul (for [utility utilities]
+              ^{:key (:id utility)}
+              [:li [:p (str (:fluid_code utility) " → " (get unit-names (:unit_id utility) (:unit_id utility))
+                            " [" (:unit_id utility) "]")]
+               [:p.hint (str "依据：" (:basis utility))]
+               [:button {:disabled (not enabled?) :on-click #(rf/dispatch [:pid/remove-utility (:id utility)])} "移除"]])])]))
+
 (defn pfd-panel
   "在 PFD 工作区维护与物流绑定的对象及信号关系。"
   [db]
@@ -609,6 +684,7 @@
          [:div.pid-drawing [canvas/canvas case symbols mapping positions (or (:pid_routes db) routes) pid generation (or pid-ui-revision 0) (:drawing_book db) (if (= "pid" (:kind (book/current-sheet db))) (book/current-sheet db) {:kind "pid" :title "P&ID 初稿"})]]
          [editor db]]
         [line-panel db]
+        [utility-panel db]
         [:div.pid-add
          [:label "关联物流 "
           [:select {:value (or (:new-stream ui) (get-in streams [0 :id]))

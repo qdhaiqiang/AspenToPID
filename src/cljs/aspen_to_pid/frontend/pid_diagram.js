@@ -82,7 +82,8 @@ function legendNode(nodes) {
     '阀符号    客户图例（一）截止阀轮廓，阀型/执行器待确认',
     '编号框    管线号：介质-序号-DN-等级-隔热；未录入项待定',
     '──────────────',
-    '设备符号按图例库登记；公用工程与接管见绘图依据。',
+    '设备符号按图例库登记；接管见绘图依据。',
+    '旗帜      公用工程候选（仅声明关联，非接管）',
     '待工程审核 · 不用于施工'];
   return {id:'pid:legend',x:maxX-344-40,y:maxY-214-40,width:344,height:214,shape:'rect',
     markup:[{tagName:'rect',selector:'body'},{tagName:'text',selector:'label'}],
@@ -214,6 +215,26 @@ async function layoutPid(data, symbols, mapping, positions, routes, pid, baseOve
   legend.x = legendSpot.x; legend.y = legendSpot.y;
   nodes.push(legend);
   nodeById.set(legend.id, legend);
+  // 公用工程候选旗帜：点线仅声明与设备的关联，不代表已确认接管；位置经空闲搜索避让。
+  for (const utility of (pid?.utilities || [])) {
+    const unitNode = nodeById.get(`unit:${utility.unit_id}`);
+    if (!unitNode) throw new Error('公用工程候选关联的设备不存在');
+    const size = {width: 92, height: 40}, color = '#0e7a5f';
+    const spot = findSpace(unitNode.x + unitNode.width + 56, unitNode.y - 8, size.width, size.height,
+      `utility:${utility.id}`, lineObstacles);
+    nodes.push({id:`pid-util:${utility.id}`, x:spot.x, y:spot.y, width:size.width, height:size.height, shape:'rect',
+      markup:[{tagName:'rect',selector:'hit'},{tagName:'rect',selector:'body'},
+        {tagName:'text',selector:'code'},{tagName:'text',selector:'status'}],
+      attrs:{hit:{x:0,y:0,width:size.width,height:size.height,fill:'transparent',stroke:'none',pointerEvents:'all'},
+        body:{x:0,y:0,width:size.width,height:size.height,fill:'#fff',stroke:color,strokeWidth:1.4,strokeDasharray:'4 3',rx:2,pointerEvents:'none'},
+        code:{text:utility.fluid_code,refX:'50%',refY:'36%',fill:color,fontSize:11,fontWeight:'bold',textAnchor:'middle',textVerticalAnchor:'middle',pointerEvents:'none'},
+        status:{text:'公用工程候选',refX:'50%',refY:'76%',fill:'#6b7d8c',fontSize:8.5,textAnchor:'middle',textVerticalAnchor:'middle',pointerEvents:'none'}},
+      data:{entityKind:'pid-utility',entityId:utility.id,unitId:utility.unit_id}});
+    edges.push({id:`pid-util-lead:${utility.id}`,source:{x:unitNode.x+unitNode.width,y:unitNode.y+unitNode.height/2},
+      target:{cell:`pid-util:${utility.id}`},zIndex:1,
+      attrs:{line:{stroke:color,strokeWidth:1,strokeDasharray:'2 3',sourceMarker:null,targetMarker:null}},
+      data:{entityKind:'pid-lead',entityId:utility.id,unitId:utility.unit_id}});
+  }
   // 已录入的管线号字段（含依据）显示实际值；未录入项保持待定，不虚构。
   const lines = new Map((pid?.lines || []).map(line => [line.stream_id, line]));
   const textWidth = (s, px) => [...s].reduce((w, c) => w + (c.codePointAt(0) > 255 ? px : px * 0.55), 0);

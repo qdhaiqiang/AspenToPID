@@ -33,6 +33,8 @@
                           (every? #(and (map? %) (string? (get % "id"))) (get pid "signals")))
              "0.3.0" (and (vector? (get pid "signals")) (vector? (get pid "lines"))
                           (every? #(and (map? %) (string? (get % "id"))) (get pid "signals")))
+             "0.4.0" (and (vector? (get pid "signals")) (vector? (get pid "lines")) (vector? (get pid "utilities"))
+                          (every? #(and (map? %) (string? (get % "id"))) (get pid "signals")))
              false))))
 
 (defn historical-match [candidates snapshot]
