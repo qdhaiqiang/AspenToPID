@@ -476,6 +476,7 @@
       (reset! saved pid)
       (is (= :invalid (code-of #(request-version nil body))))
       (is (= 422 (:status (dxf/export-dxf nil request))))
+      (is (= 422 (:status (dxf/export-dwg nil request))))
       (reset! saved (base))
       (is (= (base) (:snapshot (request-version nil body)))))))
 

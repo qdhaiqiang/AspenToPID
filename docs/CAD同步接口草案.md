@@ -35,7 +35,8 @@
 - `POST /api/dxf/inspect`：另带 `base64`，返回文件 `file_sha256`、逐项 `items`、`blocked` 和 `stale`；只比较、不修改。可审核的 `line-bends` 项还包含 `line_geometry.baseline` 和 `line_geometry.cad`，分别是含端点的两份 DXF 线段坐标；它们用于并排或叠加核对，不能视为网页重新走线的预测。没有该字段的历史审核记录继续可读。
 - `POST /api/dxf/apply`：提交相同 `base64`、报告中的 `file_sha256`、按差异 `key` 索引的 `decisions`（`accept` 或 `keep`）和 `reviewer`。服务端重算候选并验证所有决定，不信任客户端提交的候选值。
 - `GET /api/dxf/reviews/:id/:version`：查看已保存版本的审核记录。
-- `GET /api/cad/capabilities` 报告 P0 DXF 能力，DWG 能力为 false；旧 `POST /api/cad/jobs` 返回 501。
+- `POST /api/dwg/export`：输入 `drawing_id`、`version`，先按 `/api/dxf/export` 同一受控管线生成 DXF，再由本地 .NET 工作进程（ACadSharp 3.8.35，`scripts/dwg_converter`，须先 `dotnet build -c Release scripts/dwg_converter`）单向转换为 DWG（AC1024）。转换器重新打开生成的 DWG，逐项比对实体类型计数和全部文字内容，不一致即拒绝交付；响应含 `dwg_version`、`entities`、`texts`、`verified` 和与 DXF 相同的 `geometry_fidelity`。限制与 DXF 导出相同（仅 PFD 活动图页、不含管线绑定候选和客户矢量图例、不支持支路模型）；**未在真实 AutoCAD 中验证**，打开后须逐项核对。DWG 导入与受控回写未实现。
+- `GET /api/cad/capabilities` 报告 P0 DXF 能力与单向 DWG 生成能力；旧 `POST /api/cad/jobs` 返回 501。
 
 ```json
 {"drawing_id":"图纸标识", "version":1, "base64":"DXF 数据", "file_sha256":"比较结果摘要", "decisions":{"node:unit:column-01:position":"accept"}, "reviewer":"工程师姓名"}

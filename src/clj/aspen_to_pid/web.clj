@@ -16,7 +16,7 @@
 (defn- health
   "返回服务状态，不包含客户数据。"
   [_request]
-  (-> (response/response (json/write-str {:status "ok" :phase "P0" :features {:pid_independent_routes true :standalone_text true :boundary_description true :pid_signal_details true :pfd_control_objects true :stream_badge_position true :t101_overlay_evidence true :annotation_ai_proposal true :bulk_ai_proposal true :bulk_translate_ai true :branch_unit_positions true :branch_field_edits true :branch_boundary_edits true :branch_unit_edits true :branch_unit_removal true :branch_unit_ports true :branch_unit_design true :branch_drawing_rules true :equipment_design_rule true :branch_ai_label true :branch_ai_tag true :formal_branch_model true :branch_ai_proposal true   :symbol_ai_proposal true :pid_line_fields true :pid_utilities true}}))
+  (-> (response/response (json/write-str {:status "ok" :phase "P0" :features {:pid_independent_routes true :standalone_text true :boundary_description true :pid_signal_details true :pfd_control_objects true :stream_badge_position true :t101_overlay_evidence true :annotation_ai_proposal true :bulk_ai_proposal true :bulk_translate_ai true :branch_unit_positions true :branch_field_edits true :branch_boundary_edits true :branch_unit_edits true :branch_unit_removal true :branch_unit_ports true :branch_unit_design true :branch_drawing_rules true :equipment_design_rule true :branch_ai_label true :branch_ai_tag true :formal_branch_model true :branch_ai_proposal true   :symbol_ai_proposal true  :pid_line_fields true :pid_utilities true :dwg_export true}}))
       (response/content-type "application/json; charset=utf-8")
       (response/header "Cache-Control" "no-store")))
 
@@ -47,6 +47,7 @@
           ["/api/cad/capabilities" {:get (partial api/cad-capabilities adapter)}]
           ["/api/cad/jobs" {:post (partial api/cad-job adapter)}]
           ["/api/dxf/export" {:post (partial dxf/export-dxf database)}]
+          ["/api/dwg/export" {:post (partial dxf/export-dwg database)}]
           ["/api/dxf/inspect" {:post (partial dxf/inspect-dxf database)}]
           ["/api/dxf/apply" {:post (partial dxf/apply-dxf database)}]
           ["/api/dxf/reviews/:id/:version" {:get (partial dxf/get-review database)}]

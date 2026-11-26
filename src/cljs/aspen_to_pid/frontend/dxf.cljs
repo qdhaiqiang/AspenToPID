@@ -23,12 +23,13 @@
 
 (rf/reg-fx :dxf/download
   (fn [data]
-    (let [text (js/atob (:base64 data)) bytes (js/Uint8Array. (count text))]
+    (let [text (js/atob (:base64 data)) bytes (js/Uint8Array. (count text))
+          extension (or (:extension data) "dxf")]
       (dotimes [i (count text)] (aset bytes i (.charCodeAt text i)))
-      (let [blob (js/Blob. #js [bytes] #js {:type "application/dxf"})
+      (let [blob (js/Blob. #js [bytes] #js {:type (if (= "dwg" extension) "application/octet-stream" "application/dxf")})
             url (.createObjectURL js/URL blob) anchor (.createElement js/document "a")]
         (set! (.-href anchor) url)
-        (set! (.-download anchor) (str "drawing-" (:drawing_id data) "-v" (:version data) ".dxf"))
+        (set! (.-download anchor) (str "drawing-" (:drawing_id data) "-v" (:version data) "." extension))
         (.click anchor)
         (js/setTimeout #(.revokeObjectURL js/URL url) 1000)))))
 
@@ -44,6 +45,18 @@
 (rf/reg-event-fx :dxf/exported
   (fn [{:keys [db]} [_ result]]
     {:db (update db :dxf merge {:busy? false :message "DXF 已生成；修改后选择文件进行差异识别。"})
+     :dxf/download result}))
+
+(rf/reg-event-fx :dxf/export-dwg
+  (fn [{:keys [db]} _]
+    {:db (update db :dxf merge {:busy? true :message "正在单向生成 DWG…"})
+     :http {:url "/api/dwg/export" :method "POST" :body (request-body db)
+            :success [:dxf/dwg-exported] :failure [:dxf/failure]}}))
+(rf/reg-event-fx :dxf/dwg-exported
+  (fn [{:keys [db]} [_ result]]
+    {:db (update db :dxf merge {:busy? false
+                                :message (str "DWG 已生成（" (:dwg_version result) "，实体 " (:entities result)
+                                              " 项，回读校验一致）；未在真实 AutoCAD 验证，打开后须逐项核对。")})
      :dxf/download result}))
 
 (rf/reg-event-fx :dxf/select-file
@@ -172,6 +185,9 @@
         (when unsupported-page? [:p.error-message "已保存版本的活动图页不是 PFD；请切换到 PFD 并保存新版本后再使用 DXF 交换。"])
         [:div.form-actions
          [:button {:disabled (or busy? unsupported-page?) :on-click #(rf/dispatch [:dxf/export])} "导出可编辑 DXF"]
+         [:button {:disabled (or busy? unsupported-page? (not (true? (get-in db [:editor-server-features :dwg_export]))))
+                   :title "由受控 DXF 单向转换并回读校验；未在真实 AutoCAD 验证"
+                   :on-click #(rf/dispatch [:dxf/export-dwg])} "导出 DWG（单向）"]
          [:label.upload-button "选择修改后的 DXF"
           [:input {:type "file" :accept ".dxf" :disabled (or busy? unsupported-page?)
                    :on-change #(when-let [file (aget (.. % -target -files) 0)]

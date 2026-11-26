@@ -71,3 +71,7 @@ htmlcov/
 
 # 视频渲染产物（体积大，不入库）
 /videos/
+
+# DWG converter build output
+/scripts/dwg_converter/bin/
+/scripts/dwg_converter/obj/

@@ -65,6 +65,42 @@
               "version" (:version version) "base64" encoded "decisions" (get body "decisions")
               "reviewer" (get body "reviewer" "") "file_sha256" (get body "file_sha256")})))
 
+(defn- dwg-worker!
+  "通过本地 dotnet 工作进程把受控 DXF 单向转换为 DWG；转换器回读校验后才交付。"
+  [data]
+  (let [dll "scripts/dwg_converter/bin/Release/net8.0/AspenDwgConverter.dll"]
+    (when-not (.exists (io/file dll))
+      (fail! :unavailable "DWG 转换器未构建；请先运行 dotnet build -c Release scripts/dwg_converter"))
+    (let [dotnet (or (System/getenv "ASPEN_P0_DOTNET") "dotnet")
+          builder (doto (ProcessBuilder. ^java.util.List [dotnet dll])
+                    (.redirectError java.lang.ProcessBuilder$Redirect/DISCARD))
+          process (try (.start builder) (catch Exception _ (fail! :unavailable "DWG 转换依赖不可用，请安装 .NET 8 运行时")))]
+      (try
+        (with-open [writer (io/writer (.getOutputStream process) :encoding "UTF-8")]
+          (.write writer (json/write-str data)))
+        (when-not (.waitFor process 60 java.util.concurrent.TimeUnit/SECONDS)
+          (.destroyForcibly process)
+          (fail! :unavailable "DWG 转换超时"))
+        (let [raw (slurp (.getInputStream process) :encoding "UTF-8")
+              result (try (json/read-str raw) (catch Exception _ nil))]
+          (when-not (map? result) (fail! :unavailable "DWG 工作进程无有效结果"))
+          (when-let [message (get result "error")] (fail! :invalid message))
+          result)
+        (finally (when (.isAlive process) (.destroyForcibly process)))))))
+
+(defn export-dwg
+  "基于不可变版本单向生成 DWG；范围与限制同 DXF 导出，未在真实 AutoCAD 验证。"
+  [db request]
+  (api/execute
+   #(let [body (api/body-json request) version (request-version db body)
+          dxf-result (worker! {"operation" "export" "snapshot" (:snapshot version)
+                               "drawing_id" (:id version) "version" (:version version)})
+          dwg (dwg-worker! {"base64" (get dxf-result "base64")})]
+      (api/json-response 200 (assoc dwg "drawing_id" (:id version) "version" (:version version)
+                                    "extension" "dwg"
+                                    "geometry_fidelity" (get dxf-result "geometry_fidelity")
+                                    "message" "DWG 由 ACadSharp 单向转换并回读校验；未在真实 AutoCAD 验证，打开后须逐项核对")))))
+
 (defn export-dxf
   "输出与指定不可变版本绑定的可编辑 DXF。"
   [db request]
