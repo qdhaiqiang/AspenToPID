@@ -100,7 +100,8 @@
         affected (set (mapcat (fn [signal] (when (not= signal (get old-by-id (get signal "id")))
                                              [(get signal "source_id") (get signal "target_id")])) after))]
     (cond
-      (and (= "0.2.0" old-version) (not= "0.2.0" next-version)) "已有信号关系不能降级或清空"
+      (and (= "0.3.0" old-version) (not= "0.3.0" next-version)) "已有管线号字段不能降级或清空"
+      (and (= "0.2.0" old-version) (= "0.1.0" next-version)) "已有信号关系不能降级或清空"
       (some #(not (contains? next-by-id (get % "id"))) before) "已有信号关系不能删除，请撤回并保留记录"
       (some (fn [old]
               (let [new (get next-by-id (get old "id"))]
@@ -117,6 +118,24 @@
       "信号关系变更须先保存待审核候选，再记录审核决定"
       :else nil)))
 
+(defn- line?
+  "校验一条物流的管线号字段：至少填写一项，且须附依据。"
+  [stream-ids line]
+  (let [fields ["fluid_code" "dn" "pipe_class" "insulation"]]
+    (and (map? line)
+         (set/subset? (set (keys line)) #{"stream_id" "fluid_code" "dn" "pipe_class" "insulation" "basis"})
+         (contains? stream-ids (get line "stream_id"))
+         (some #(text-within? (get line %) 100) fields)
+         (every? #(or (nil? (get line %)) (text-within? (get line %) 100)) fields)
+         (text-within? (get line "basis") 500))))
+
+(defn- valid-lines?
+  "管线号字段按物流唯一；缺失字段保持待定，不虚构。"
+  [stream-ids lines]
+  (and (vector? lines) (<= (count lines) 300)
+       (every? #(line? stream-ids %) lines)
+       (= (count lines) (count (set (map #(get % "stream_id") lines))))))
+
 (defn valid-pid?
   "nil 代表尚未生成；校验非空 P&ID 的候选和位号唯一性。"
   [model pid]
@@ -130,6 +149,9 @@
                "0.1.0" (= #{"schema_version" "source_version" "items"} (set (keys pid)))
                "0.2.0" (and (= #{"schema_version" "source_version" "items" "signals"} (set (keys pid)))
                             (valid-signals? items (get pid "signals")))
+               "0.3.0" (and (= #{"schema_version" "source_version" "items" "signals" "lines"} (set (keys pid)))
+                            (valid-signals? items (get pid "signals"))
+                            (valid-lines? stream-ids (get pid "lines")))
                false)
              (integer? (get pid "source_version")) (pos? (get pid "source_version"))
              (vector? items) (<= (count items) 600)

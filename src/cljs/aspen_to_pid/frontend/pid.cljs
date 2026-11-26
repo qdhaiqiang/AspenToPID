@@ -108,6 +108,65 @@
 (rf/reg-event-db :pid/new-stream
                  (fn [db [_ value]] (assoc-in db [:pid-ui :new-stream] value)))
 
+(rf/reg-event-db :pid/line-select
+                 (fn [db [_ stream-id]]
+                   (let [line (first (filter #(= stream-id (:stream_id %)) (get-in db [:pid :lines])))]
+                     (assoc-in db [:pid-ui :line-form]
+                               (merge {:stream_id stream-id}
+                                      (select-keys line [:fluid_code :dn :pipe_class :insulation :basis]))))))
+
+(rf/reg-event-db :pid/line-field
+                 (fn [db [_ key value]] (assoc-in db [:pid-ui :line-form key] value)))
+
+(defn- line-values
+  "整理管线号字段录入；未填项保持 nil（待定）。"
+  [form]
+  (let [trim #(not-empty (str/trim (or % "")))]
+    {:stream_id (:stream_id form)
+     :fluid_code (trim (:fluid_code form)) :dn (trim (:dn form))
+     :pipe_class (trim (:pipe_class form)) :insulation (trim (:insulation form))
+     :basis (trim (:basis form))}))
+
+(rf/reg-event-db :pid/apply-line
+                 (fn [db _]
+                   (let [{:keys [stream_id fluid_code dn pipe_class insulation basis] :as values}
+                         (update (line-values (get-in db [:pid-ui :line-form])) :stream_id
+                                 #(or % (get-in db [:case :streams 0 :id])))
+                         fields [fluid_code dn pipe_class insulation]
+                         lines (get-in db [:pid :lines] [])
+                         line (merge {:stream_id stream_id} (into {} (filter second) {:fluid_code fluid_code :dn dn :pipe_class pipe_class :insulation insulation}) {:basis basis})]
+                     (cond
+                       (nil? (:pid db)) (assoc-in db [:pid-ui :message] "请先生成候选。")
+                       (not (true? (get-in db [:editor-server-features :pid_line_fields])))
+                       (assoc-in db [:pid-ui :message] "当前服务不支持管线号字段，请更新并重启服务。")
+                       (not (some #(= stream_id (:id %)) (get-in db [:case :streams])))
+                       (assoc-in db [:pid-ui :message] "请选择有效的物流。")
+                       (not-any? some? fields)
+                       (assoc-in db [:pid-ui :message] "介质代号、DN、管道等级、隔热代号至少填写一项；未填项保持待定。")
+                       (some #(> (count (or % "")) 100) fields)
+                       (assoc-in db [:pid-ui :message] "管线号字段每项不超过 100 字。")
+                       (or (nil? basis) (> (count basis) 500))
+                       (assoc-in db [:pid-ui :message] "请填写不超过 500 字的字段依据。")
+                       :else
+                       (let [next-lines (if (some #(= stream_id (:stream_id %)) lines)
+                                          (mapv #(if (= stream_id (:stream_id %)) line %) lines)
+                                          (conj lines line))]
+                         (-> db (assoc-in [:pid :lines] next-lines)
+                             (assoc-in [:pid :schema_version] "0.3.0")
+                             (update-in [:pid :signals] #(or % []))
+                             (update :pid-ui-revision (fnil inc 0))
+                             (update :pid-ui merge {:line-form values
+                                                    :message "管线号字段已应用；图面编号框将显示已录入项，未填项仍待定。请保存图纸版本。"})))))))
+
+(rf/reg-event-db :pid/remove-line
+                 (fn [db [_ stream-id]]
+                   (if (and (:pid db) (true? (get-in db [:editor-server-features :pid_line_fields])))
+                     (-> db (update-in [:pid :lines] #(vec (remove (fn [line] (= stream-id (:stream_id line))) %)))
+                         (update :pid-ui-revision (fnil inc 0))
+                         (update :pid-ui merge {:line-form {:stream_id stream-id}
+                                                :message "已清除该物流的管线号字段，图面恢复待定；已保存版本中的记录保留在历史中。"}))
+                     db)))
+
 (rf/reg-event-db :pid/move
                  (fn [db [_ context id x y]]
                    (let [item (candidate db id)]
@@ -445,6 +504,43 @@
            [:button {:disabled (zero? page) :on-click #(rf/dispatch [:pid/signal-page (dec page)])} "上一页信号"]
            [:button {:disabled (>= (+ start 20) total) :on-click #(rf/dispatch [:pid/signal-page (inc page)])} "下一页信号"]])])]))
 
+(defn- line-summary [line]
+  (str/join " · " (filter some? [(:fluid_code line) (when (:dn line) (str "DN" (:dn line)))
+                                 (:pipe_class line) (:insulation line)])))
+
+(defn- line-panel
+  "录入管线号字段（HG/T 20519 组合号预留）；缺项保持待定，须附依据。"
+  [db]
+  (let [streams (get-in db [:case :streams]) lines (get-in db [:pid :lines] [])
+        form (get-in db [:pid-ui :line-form])
+        enabled? (true? (get-in db [:editor-server-features :pid_line_fields]))
+        selected (or (:stream_id form) (get-in streams [0 :id]))
+        existing (set (map :stream_id lines))]
+    [:div.pid-lines
+     [:h3 (str "管线号字段 · " (count lines))]
+     [:p.hint "格式预留：介质代号-序号-DN-等级-隔热。只录入有依据的字段，未填项在图面保持待定，不虚构。"]
+     [:div.branch-form-grid
+      [:label.form-field [:span "物流"]
+       [:select {:value (or selected "") :on-change #(rf/dispatch-sync [:pid/line-select (.. % -target -value)])}
+        (for [stream streams] ^{:key (:id stream)} [:option {:value (:id stream)} (str (:name stream) " [" (:id stream) "]")])]]
+      (for [[key label] [[:fluid_code "介质代号（可留空）"] [:dn "DN（可留空）"] [:pipe_class "管道等级（可留空）"] [:insulation "隔热代号（可留空）"]]]
+        ^{:key (name key)} [:label.form-field [:span label]
+                            [:input {:value (or (get form key) "") :max-length 100 :disabled (not enabled?)
+                                     :on-change #(rf/dispatch-sync [:pid/line-field key (.. % -target -value)])}]])
+      [:label.form-field [:span "字段依据（必填）"]
+       [:input {:value (or (:basis form) "") :max-length 500 :disabled (not enabled?)
+                :on-change #(rf/dispatch-sync [:pid/line-field :basis (.. % -target -value)])}]]]
+     (when-not enabled? [:p.hint "当前服务不支持管线号字段，请更新并重启服务。"])
+     [:div.form-actions
+      [:button {:disabled (not enabled?) :on-click #(rf/dispatch [:pid/apply-line])} "应用管线号字段"]
+      (when (contains? existing selected)
+        [:button {:disabled (not enabled?) :on-click #(rf/dispatch [:pid/remove-line selected])} "清除该物流字段"])]
+     (when (seq lines)
+       [:ul (for [line lines]
+              ^{:key (:stream_id line)}
+              [:li [:p (str (:stream_id line) " · " (line-summary line))]
+               [:p.hint (str "依据：" (:basis line))]])])]))
+
 (defn pfd-panel
   "在 PFD 工作区维护与物流绑定的对象及信号关系。"
   [db]
@@ -512,6 +608,7 @@
         [:div.pid-workarea
          [:div.pid-drawing [canvas/canvas case symbols mapping positions (or (:pid_routes db) routes) pid generation (or pid-ui-revision 0) (:drawing_book db) (if (= "pid" (:kind (book/current-sheet db))) (book/current-sheet db) {:kind "pid" :title "P&ID 初稿"})]]
          [editor db]]
+        [line-panel db]
         [:div.pid-add
          [:label "关联物流 "
           [:select {:value (or (:new-stream ui) (get-in streams [0 :id]))

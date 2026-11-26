@@ -33,6 +33,21 @@ test('P&ID 候选可移动并与物流关联，拒绝候选不再显示', async 
   }
 });
 
+test('管线号字段录入后编号框显示实际值，未填项保持待定', async () => {
+  const pid = {items: [], schema_version: '0.3.0', source_version: 1, signals: [],
+    lines: [{stream_id: 'feed', fluid_code: 'ME', dn: '50', basis: '合成依据'}]};
+  const model = structuredClone(data);
+  model.streams.find(s => s.id === 'feed').tag = 'S-101';
+  model.streams.find(s => s.id === 'cooled').tag = 'S-102';
+  const before = structuredClone(pid);
+  const graph = await layoutPid(model, symbols, mapping, {}, {}, pid);
+  assert.deepEqual(pid, before);
+  const badge = graph.edges.find(e => e.id === 'stream:feed').labels[1];
+  assert.equal(badge.attrs.sub.text, 'ME · DN50 · 等级待定 · 隔热待定');
+  const other = graph.edges.find(e => e.id === 'stream:cooled');
+  assert.equal(other.labels[1].attrs.sub.text, 'DN待定 · 等级待定');
+});
+
 test('P&ID 设备显示间距可逆，坐标可同步回 PFD', async () => {
   const graph = await layoutPid(data, symbols, mapping, {'unit:column-01': {x: 100, y: 55}}, {}, {items: []});
   const node = graph.nodes.find(n => n.id === 'unit:column-01');

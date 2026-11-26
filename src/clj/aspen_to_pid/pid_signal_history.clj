@@ -31,6 +31,8 @@
              "0.1.0" (not (contains? pid "signals"))
              "0.2.0" (and (vector? (get pid "signals"))
                           (every? #(and (map? %) (string? (get % "id"))) (get pid "signals")))
+             "0.3.0" (and (vector? (get pid "signals")) (vector? (get pid "lines"))
+                          (every? #(and (map? %) (string? (get % "id"))) (get pid "signals")))
              false))))
 
 (defn historical-match [candidates snapshot]

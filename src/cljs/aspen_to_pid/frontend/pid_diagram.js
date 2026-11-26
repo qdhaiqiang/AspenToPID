@@ -80,7 +80,7 @@ function legendNode(nodes) {
     '圆气泡    仪表位号：功能字母+回路号，按 HG/T 20505 /',
     '          ISA-5.1 惯例自绘，安装位置未区分',
     '阀符号    客户图例（一）截止阀轮廓，阀型/执行器待确认',
-    '编号框    管线号：介质-序号-DN-等级-隔热；DN/等级待定',
+    '编号框    管线号：介质-序号-DN-等级-隔热；未录入项待定',
     '──────────────',
     '设备符号按图例库登记；公用工程与接管见绘图依据。',
     '待工程审核 · 不用于施工'];
@@ -214,13 +214,19 @@ async function layoutPid(data, symbols, mapping, positions, routes, pid, baseOve
   legend.x = legendSpot.x; legend.y = legendSpot.y;
   nodes.push(legend);
   nodeById.set(legend.id, legend);
+  // 已录入的管线号字段（含依据）显示实际值；未录入项保持待定，不虚构。
+  const lines = new Map((pid?.lines || []).map(line => [line.stream_id, line]));
+  const textWidth = (s, px) => [...s].reduce((w, c) => w + (c.codePointAt(0) > 255 ? px : px * 0.55), 0);
   for (const edge of edges) {
     if (edge.data?.entityKind !== 'stream') continue;
     const badge = Array.isArray(edge.labels) ? edge.labels[1] : null;
     const tag = badge?.attrs?.label?.text;
     if (!badge || !tag) continue;
-    const sub = 'DN待定 · 等级待定';
-    const width = Math.max(tag.length * 8 + 12, 88);
+    const line = lines.get(edge.data.entityId);
+    const sub = line
+      ? [line.fluid_code || '介质待定', `DN${line.dn || '待定'}`, line.pipe_class || '等级待定', line.insulation || '隔热待定'].join(' · ')
+      : 'DN待定 · 等级待定';
+    const width = Math.max(tag.length * 8 + 12, Math.ceil(textWidth(sub, 8.5)) + 12, 88);
     badge.markup = [...badge.markup, {tagName:'text',selector:'sub'}];
     const anchor = badgeAnchor(edge);
     if (anchor && anchor.vertical) {

@@ -349,6 +349,39 @@
         (is (= :invalid (code-of #(store/create-asset! db "drawing" "bad1" "错误" (assoc base "pid" no-reviewer) ""))))
         (is (= :invalid (code-of #(store/create-asset! db "drawing" "bad2" "错误" (assoc base "pid" unknown-stream) ""))))
         (is (= :invalid (code-of #(store/create-asset! db "drawing" "bad3" "错误" (assoc base "pid" "invalid") ""))))))))
+(deftest line-fields-are-versioned-and-cannot-be-downgraded
+  (with-database
+    (fn [db]
+      (let [base (sample)
+            created (store/create-asset! db "drawing" "pid-lines" "合成" base "初始")
+            with-lines (fn [snapshot lines]
+                         (-> snapshot (assoc "pid" (pid/proposals created))
+                             (assoc-in ["pid" "schema_version"] "0.3.0")
+                             (assoc-in ["pid" "signals"] [])
+                             (assoc-in ["pid" "lines"] lines)))
+            valid-line {"stream_id" "feed" "fluid_code" "ME" "dn" "50" "basis" "管道表 V1"}
+            draft (with-lines base [valid-line])
+            invalid [;; 缺依据
+                     (with-lines base [(dissoc valid-line "basis")])
+                     ;; 未知物流
+                     (with-lines base [(assoc valid-line "stream_id" "missing")])
+                     ;; 全部字段为空
+                     (with-lines base [{"stream_id" "feed" "basis" "依据"}])
+                     ;; 同一物流重复
+                     (with-lines base [valid-line valid-line])
+                     ;; 超长字段
+                     (with-lines base [(assoc valid-line "dn" (apply str (repeat 101 "5")))])]]
+        (doseq [bad invalid]
+          (is (= :invalid (code-of #(store/save-version! db "drawing" "pid-lines" 1 bad "非法")))))
+        (is (= 2 (:version (store/save-version! db "drawing" "pid-lines" 1 draft "录入管线号字段"))))
+        (is (= "ME" (get-in (store/get-version db "drawing" "pid-lines" 2) [:snapshot "pid" "lines" 0 "fluid_code"])))
+        ;; 修改字段须保留 0.3.0；降级或清空被拒绝
+        (let [downgraded (-> draft (assoc-in ["pid" "schema_version"] "0.2.0") (update "pid" dissoc "lines"))
+              cleared (assoc-in draft ["pid" "lines"] [])]
+          (is (= :invalid (code-of #(store/save-version! db "drawing" "pid-lines" 2 downgraded "降级"))))
+          (is (= 3 (:version (store/save-version! db "drawing" "pid-lines" 2 cleared "清除字段"))))
+          (is (= [] (get-in (store/get-version db "drawing" "pid-lines" 3) [:snapshot "pid" "lines"]))))))))
+
 (deftest candidate-specifications-require-basis-and-invalidate-review
   (with-database
     (fn [db]
