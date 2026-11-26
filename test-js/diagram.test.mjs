@@ -43,8 +43,16 @@ test('带底部端口的通用设备名称保持居中，长标签缩小以减�
   assert.deepEqual(model.streams,data.streams);
 });
 
-test('缺少图例时明确失败，不能画成其他设备', async () => {
-  await assert.rejects(() => diagram.layoutDiagram(data, symbols, { ...mapping, pump: 'missing' }), /未配置图例/);
+test('缺少图例时绘制虚线占位符，不能画成其他设备', async () => {
+  const graph = await diagram.layoutDiagram(data, symbols, { ...mapping, pump: 'missing' });
+  const node = graph.nodes.find(n => n.id === 'unit:pump-01');
+  assert.equal(node.data.missingSymbol, true);
+  assert.equal(node.shape, 'rect');
+  assert.equal(node.attrs.body.strokeDasharray, '5 3');
+  assert.equal(node.attrs.missingNote.text, '图例待补充');
+  assert.equal(node.label.includes('图例待补充'), false);
+  const placed = graph.nodes.find(n => n.data.unitType === 'pump' && !n.data.missingSymbol);
+  assert.equal(placed, undefined);
 });
 
 test('自定义路径以受限 SVG path 输出，非法路径被拒绝', async () => {
@@ -195,7 +203,7 @@ test('通用图例同样遵循显式端口方位，默认案例布局不覆盖�
   assert.equal(result.nodes.find(n => n.id === 'unit:condenser-01').x, 720);
 });
 
-test('参考塔体外形保留明确端口，内部仅标为待定', async () => {
+test('参考塔体外形保留明确端口，内部不再标注待定', async () => {
   const demo = JSON.parse(await readFile('fixtures/synthetic/continuous-methanol-water-demo.json', 'utf8'));
   const shape = requireSymbolData()['pfd-column-profile'];
   assert.equal(shape.paths.length, 1, '不添加未经确认的塔板、填料或其他内部线条');
@@ -209,7 +217,8 @@ test('参考塔体外形保留明确端口，内部仅标为待定', async () =>
   const graph = await diagram.layoutDiagram(demo, library,
     { 'distillation-column':'ct', 'heat-exchanger':'hx', pump:'pu', vessel:'ve' });
   const tower = graph.nodes.find(n => n.id === 'unit:column-01');
-  assert.equal(tower.attrs.internalNote.text, '内件\n待定');
+  assert.equal(tower.attrs.internalNote, undefined, '内件说明不渲染到图面');
+  assert.equal(tower.attrs.tag.text, 'T-101');
   const ports = new Map(tower.data.portPositions.map(p => [p.id.split(':').pop(), p]));
   assert.deepEqual([ports.get('top').endX, ports.get('top').endY], [72,35]);
   assert.deepEqual([ports.get('bottom').endX, ports.get('bottom').endY], [72,442]);
@@ -220,7 +229,7 @@ test('参考塔体外形保留明确端口，内部仅标为待定', async () =>
   assert.equal(graph.edges.find(e=>e.id==='stream:bottom-draw').source.port, 'port:column-01:bottom');
 });
 
-test('参考设备外形不添加内件，所有端口仍落在外壳且九条物流端点不变', async () => {
+test('参考设备按 ISO 10628 惯例绘制标准符号，符号细节不影响端口吸附外壳且九条物流端点不变', async () => {
   const demo = JSON.parse(await readFile('fixtures/synthetic/continuous-methanol-water-demo.json', 'utf8'));
   const symbolData = requireSymbolData();
   const library = [
@@ -232,8 +241,8 @@ test('参考设备外形不添加内件，所有端口仍落在外壳且九条�
   const mapping={'distillation-column':'tower','heat-exchanger':'hx',vessel:'vessel',pump:'pump'};
   const graph=await diagram.layoutDiagram(demo,library,mapping);
   for (const shape of ['pfd-exchanger-vertical','pfd-vessel-horizontal','pfd-pump-generic']) {
-    assert.equal(symbolData[shape].paths.length,1,`${shape} 只能包含外轮廓`);
-    assert.match(symbolData[shape].internalLabel,/待定/);
+    assert.ok(symbolData[shape].paths.length>=1,`${shape} 至少包含外壳轮廓`);
+    assert.ok(symbolData[shape].paths[0].length>=3,`${shape} 的首条路径须为闭合外壳，供端口吸附`);
   }
   for (const node of graph.nodes.filter(n=>n.data.entityKind==='unit')) {
     const shell=symbolData[node.data.engineeringShape].paths[0];
@@ -283,7 +292,10 @@ test('用户显式绑定的自定义类型可绘制而不修改工艺端点',asy
   const result=await diagram.layoutDiagram(draft,lib,{...mapping,filter:'filter-symbol'});
   assert.ok(result.nodes.some(x=>x.id==='unit:'+draft.units[0].id && x.data.unitType==='filter'));
   assert.equal(draft.streams[0].to.unit_id,data.streams[0].to.unit_id);
-  await assert.rejects(()=>diagram.layoutDiagram(draft,lib,mapping),/未配置图例/);
+  const fallback = await diagram.layoutDiagram(draft, lib, mapping);
+  const fallbackNode = fallback.nodes.find(x => x.id === 'unit:' + draft.units[0].id);
+  assert.equal(fallbackNode.data.missingSymbol, true);
+  assert.equal(fallbackNode.data.unitType, 'filter');
 });
 
 test('界外节点显示完整物流名称、明确来源或去向待定，物流显示已给编号', async () => {

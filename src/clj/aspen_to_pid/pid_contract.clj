@@ -31,7 +31,7 @@
   (let [status (get item "status") tag (get item "tag") reviewer (get item "reviewer")]
     (and (map? item)
          (set/subset? #{"id" "kind" "stream_id" "function" "tag" "status" "reviewer" "note" "position"} (set (keys item)))
-         (set/subset? (set (keys item)) #{"id" "kind" "stream_id" "function" "tag" "status" "reviewer" "note" "position" "specification" "specification_basis" "pfd_anchor" "symbol_code"})
+         (set/subset? (set (keys item)) #{"id" "kind" "stream_id" "function" "tag" "status" "reviewer" "note" "position" "specification" "specification_basis" "pfd_anchor" "symbol_code" "symbol"})
          (let [specification (get item "specification") basis (get item "specification_basis")]
            (or (and (nil? specification) (nil? basis))
                (and (text-within? specification 500) (text-within? basis 500))))
@@ -41,6 +41,11 @@
          (let [code (get item "symbol_code")]
            (or (nil? code) (and (= "instrument" (get item "kind")) (string? code)
                                 (boolean (re-matches #"[A-Za-z0-9-]{1,12}" code)))))
+         (let [symbol (get item "symbol")]
+           (or (nil? symbol)
+               (and (map? symbol) (= #{"file" "name"} (set (keys symbol)))
+                    (contains? #{1 2} (get symbol "file"))
+                    (string? (get symbol "name")) (<= 1 (count (get symbol "name")) 100))))
          (contains? stream-ids (get item "stream_id"))
          (text-within? (get item "function") 100)
          (or (nil? tag) (text-within? tag 80))
@@ -190,7 +195,7 @@
        (nil? old)
        (not=
         (merge
-         {"specification" nil, "specification_basis" nil, "pfd_anchor" nil, "symbol_code" nil}
+         {"specification" nil, "specification_basis" nil, "pfd_anchor" nil, "symbol_code" nil, "symbol" nil}
          (select-keys
           old
           ["kind"
@@ -201,9 +206,10 @@
            "specification"
            "specification_basis"
            "pfd_anchor"
-           "symbol_code"]))
+           "symbol_code"
+           "symbol"]))
         (merge
-         {"specification" nil, "specification_basis" nil, "pfd_anchor" nil, "symbol_code" nil}
+         {"specification" nil, "specification_basis" nil, "pfd_anchor" nil, "symbol_code" nil, "symbol" nil}
          (select-keys
           item
           ["kind"
@@ -214,7 +220,8 @@
            "specification"
            "specification_basis"
            "pfd_anchor"
-           "symbol_code"]))))))
+           "symbol_code"
+           "symbol"]))))))
     decided)
    "候选尚未保存或工程语义发生变化，请先保存待审核或待复核版本，再记录审核决定"
    :else

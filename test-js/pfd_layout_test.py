@@ -46,6 +46,22 @@ class LayoutReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             worker.run(self.drawing)
 
+    def test_pipe_bound_control_gap_uses_control_clearance(self):
+        # 画布 600×400：设备级阈值约 8.7 单位，管线对象阈值约 2.9 单位。
+        self.drawing['nodes'].append(
+            {'id': 'pfd-control:v', 'kind': 'pfd-valve', 'bbox': [206, 182, 36, 36], 'bound_stream': 'S-101'})
+        result = worker.run(self.drawing)
+        self.assertFalse(any(f['code'] == 'BOX_TOUCH' for f in result['findings']))
+        self.drawing['nodes'][-1]['bbox'][0] = 202
+        findings = worker.run(self.drawing)['findings']
+        self.assertTrue(any(f['code'] == 'BOX_TOUCH' and 'pfd-control:v' in f.get('objects', [])
+                            for f in findings))
+        self.drawing['nodes'].pop()
+        self.drawing['nodes'][1]['bbox'][0] = 206
+        result = worker.run(self.drawing)
+        self.assertTrue(any(f['code'] == 'BOX_TOUCH' and set(f.get('objects', [])) == {'T-101', 'V-101'}
+                            for f in result['findings']))
+
     def test_unit_name_and_own_port_lead_overlap_is_reported(self):
         self.assertFalse(worker.run(self.drawing)['metrics']['unit_port_labels_checked'])
         self.drawing['port_leads'] = [{'owner': 'T-101', 'points': [[150, 300], [150, 280]]}]

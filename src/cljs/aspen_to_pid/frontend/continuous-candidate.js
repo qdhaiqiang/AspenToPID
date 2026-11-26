@@ -8,9 +8,11 @@ const assumed = () => ({ origin: 'assumption', source_reference: basis });
 const endpoint = (unit_id, port_id) => ({ unit_id, port_id });
 const port = (id, direction, side, offset = 0.5) => ({ id, direction, side, offset,
   field_provenance: { side: assumed(), offset: assumed() } });
-const unit = (id, name, type, ports) => ({ id, name: `${name}（候选）`, type, ports,
+// 名称保持为干净的设备/物流名，候选状态由图签“草稿 · 待工程审核”和字段来源表达，
+// 不把“（候选）”写进名称，避免用户在图上逐台清除。
+const unit = (id, name, type, ports) => ({ id, name, type, ports,
   field_provenance: { name: assumed(), type: assumed() } });
-const stream = (id, name, from, to) => ({ id, name: `${name}（候选）`, from, to,
+const stream = (id, name, from, to) => ({ id, name, from, to,
   temperature_k: null, pressure_pa_abs: null, mass_flow_kg_h: null, mass_fractions: null,
   field_provenance: { name: assumed(), from: assumed(), to: assumed() } });
 
@@ -70,6 +72,28 @@ function addBasis(existing, addition) {
   // Never truncate the user's existing engineering basis to fit the contract.
   return combined.length <= 2000 ? combined : existing;
 }
+// 自动编号只是可修改的候选位号，不代表已核实的工程位号；已有位号保持不变。
+const candidateUnitTags = { 'CAND-FEED-TANK': 'V-101', 'CAND-FEED-PUMP': 'P-101', 'T101CONT': 'T-101',
+  'CAND-CONDENSER': 'E-101', 'CAND-REFLUX-DRUM': 'V-102', 'CAND-REFLUX-PUMP': 'P-102', 'CAND-REBOILER': 'E-102' };
+function assignCandidateTags(units, streams) {
+  const tagProvenance = () => ({ origin: 'assumption', source_reference: `${basis}；自动编号位号，可在属性中修改` });
+  for (const u of units) {
+    if (u.tag == null && candidateUnitTags[u.id]) {
+      u.tag = candidateUnitTags[u.id];
+      u.field_provenance = { ...u.field_provenance, tag: tagProvenance() };
+    }
+  }
+  const used = new Set(streams.map(s => s.tag).filter(Boolean));
+  let seq = 101;
+  for (const s of streams) {
+    if (s.tag != null) continue;
+    while (used.has(`S-${seq}`)) seq++;
+    s.tag = `S-${seq}`; used.add(s.tag);
+    s.field_provenance = { ...s.field_provenance, tag: tagProvenance() };
+    seq++;
+  }
+  return { units, streams };
+}
 function expandSingle(model, run = null) {
   if (!canExpand(model)) throw new Error('仅能从 FEED、DIST、BOTTOM 对应的 T101CONT 单模块生成候选');
   const reference = model.provenance.source_reference;
@@ -112,6 +136,7 @@ function expandSingle(model, run = null) {
     stream('CAND-BOILUP','再沸汽化返回',endpoint('CAND-REBOILER','boilup'),endpoint('T101CONT','boilup')),
     keep('BOTTOM',endpoint('CAND-REBOILER','bottoms'),null)
   ];
+  assignCandidateTags(units, streams);
   const oldBasis=model.engineering_basis || {};
   return { ...model, title: `连续精馏工程候选（待确认） ${model.case_id}`,
     field_provenance: { ...model.field_provenance, title: previous(model,'title') },
@@ -149,10 +174,10 @@ function candidateDefaults(model) {
   const duty=unresolved.match(/Aspen RADFRAC 模块冷凝负荷 ([-+\d.eE]+) kW，再沸负荷 ([-+\d.eE]+) kW/);
   if (duty && duty.slice(1).every(n=>Number.isFinite(Number(n)))) {
     annotations.push(text('candidate-condenser-duty',1040,160,`Aspen 模块冷凝负荷 ${duty[1]} kW`));
-    annotations.push(text('candidate-reboiler-duty',735,880,`Aspen 模块再沸负荷 ${duty[2]} kW`));
+    annotations.push(text('candidate-reboiler-duty',700,880,`Aspen 模块再沸负荷 ${duty[2]} kW`));
   }
   const column=unresolved.match(/理论级 (\d+)，输入填料段 ([\d–级、]+)/);
-  if (column) annotations.push(text('candidate-column-basis',1020,700,`Aspen 输入：${column[1]} 理论级；填料段 ${column[2]}（图示待核）`));
+  if (column) annotations.push(text('candidate-column-basis',1638,700,`Aspen 输入：${column[1]} 理论级；填料段 ${column[2]}（图示待核）`));
   return { positions, routes: {}, label_offsets: {}, annotations, pid:controlModel.createCandidatePid(1) };
 }
-module.exports = { buildCandidate, canExpand, expandSingle, candidateDefaults, marker };
+module.exports = { buildCandidate, canExpand, expandSingle, candidateDefaults, assignCandidateTags, marker };

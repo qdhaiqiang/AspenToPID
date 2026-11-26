@@ -28,12 +28,14 @@
         active? (atom true) label-timer (atom nil) drag-start (atom nil)
         place-labels! #(label-placement/schedule! active? label-timer graph container {:label_offsets (.-current label-offsets-ref)}
                                                  (fn [result] (rf/dispatch [:pid/label-result result])))
-        dispose-viewport (viewport/install graph container #js {:padding 30 :maxScale 1})
+        dispose-viewport (viewport/install graph container #js {:padding 30 :maxScale 1.5})
         dispose-review (review/mountReview graph container review-host #js {:kind "pid"})
         dispose-drawing (drawing-tools/installDrawing graph #(.-current mode-ref)
                            #(rf/dispatch [:editor/add-annotation (js->clj % :keywordize-keys true)])
-                           #(rf/dispatch [:editor/add-text (js->clj % :keywordize-keys true)]))]
+                           #(rf/dispatch [:editor/add-text (js->clj % :keywordize-keys true)]))
+        resize-observer (js/ResizeObserver. (fn [_] (when @active? (js/requestAnimationFrame (fn [] (when @active? (.zoomToFit graph (clj->js {:padding 30 :maxScale 1.5}))))))))]
     (set! (.-current graph-ref) graph)
+    (.observe resize-observer container)
     (.on graph "node:click"
          (fn [event]
            (when-not (:connect-pick @(rf/subscribe [:app]))
@@ -103,16 +105,17 @@
           (diagram/layoutPid (clj->js data) (clj->js symbols) (clj->js mapping)
                              (clj->js positions) (clj->js routes) (clj->js pid) nil
                              (clj->js {:avoidCandidateBoxes true :usePortMidpoint true
-                                       :labelOffsets (or (.-current label-offsets-ref) {})})))
+                                       :labelOffsets (or (.-current label-offsets-ref) {})
+                                       :annotations annotations})))
         (.then (fn [result] (when @active?
                               (rf/dispatch [:pid/placement-warning (js->clj (.-placementWarnings result))
                                             (true? (.-placementBudgetExceeded result))])
-                              (.fromJSON graph result) (drawing-tools/renderAnnotations graph (clj->js annotations)) (place-labels!) (.zoomToFit graph (clj->js {:padding 30 :maxScale 1}))
+                              (.fromJSON graph result) (drawing-tools/renderAnnotations graph (clj->js annotations)) (place-labels!) (.zoomToFit graph (clj->js {:padding 30 :maxScale 1.5}))
                               (js/requestAnimationFrame (fn [] (when @active?
                                 (let [db @(rf/subscribe [:app])]
                                   (preview/show graph container (clj->js (:proposal db)) (clj->js (:case db)) (clj->js (or (:pid_routes db) (:routes db))) (clj->js (:pid db)) diagram/pfdToPidScale))))))))
         (.catch (fn [_] (when @active? (rf/dispatch [:pid/error "P&ID 示意图布局失败"])))))
-    (fn [] (reset! active? false) (when @label-timer (js/clearTimeout @label-timer)) (dispose-drawing) (dispose-review) (dispose-viewport) (layers/cancelRefresh graph) (set! (.-current graph-ref) nil) (.dispose graph))))
+    (fn [] (reset! active? false) (when @label-timer (js/clearTimeout @label-timer)) (dispose-drawing) (dispose-review) (dispose-viewport) (layers/cancelRefresh graph) (set! (.-current graph-ref) nil) (.disconnect resize-observer) (.dispose graph))))
 
 (defn canvas
   "仅在语义或模型变化时重建，移动符号不会清除画布状态。"
@@ -133,7 +136,7 @@
       [:div.pid-zoom-controls
        [:button {:on-click #(when-let [g (.-current graph-ref)] (.zoom g 0.2 (clj->js {:minScale 0.1 :maxScale 2}))) :aria-label "放大 P&ID"} "+"]
        [:button {:on-click #(when-let [g (.-current graph-ref)] (.zoom g -0.2 (clj->js {:minScale 0.1 :maxScale 2}))) :aria-label "缩小 P&ID"} "−"]
-       [:button {:on-click #(when-let [g (.-current graph-ref)] (.zoomToFit g (clj->js {:padding 30 :maxScale 1})))} "适应画布"]]]
+       [:button {:on-click #(when-let [g (.-current graph-ref)] (.zoomToFit g (clj->js {:padding 30 :maxScale 1.5})))} "适应画布"]]]
      [:div.drawing-sheet.editor-sheet
       [frame/header drawing-book sheet]
       [:div.sheet-body

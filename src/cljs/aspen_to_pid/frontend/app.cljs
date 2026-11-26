@@ -45,6 +45,7 @@
 
 (defonce ^:private active-view (r/atom :drawing))
 (defonce ^:private show-model-browser? (r/atom false))
+(defonce ^:private more-open? (r/atom false))
 (def ^:private show-inspector? canvas/show-inspector?)
 (def ^:private inspector-mode canvas/inspector-mode)
 
@@ -134,45 +135,104 @@
     [:path {:d (get view-icons id)}]]
    [:span label]])
 
+(defn- pending-controls
+  "统计仍需人工核对的阀门与仪表候选。"
+  [db]
+  (filter #(and (contains? #{"valve" "instrument"} (:kind %)) (= "proposed" (:status %)))
+          (get-in db [:pid :items])))
+
+(defn- candidate-marks?
+  "是否存在名称末尾带“（候选）”的设备或物流。"
+  [case]
+  (some #(str/ends-with? (str (:name %)) "（候选）")
+        (concat (:units case) (:streams case))))
+
+(defn- reset-layout!
+  "清空手工调整前向用户说明后果，防止误触丢失修改。"
+  [_event]
+  (let [db @(rf/subscribe [:app])
+        manual? (or (seq (:positions db)) (seq (:routes db)) (seq (:pid_routes db)) (seq (:label_offsets db)))]
+    (when (or (not manual?)
+              (js/confirm (str "重新布局将清空所有手工调整（设备位置、物流折线、标注偏移），并重新自动排布和布线。\n"
+                               "本次操作在当前会话中可撤销，但保存或刷新页面后手工调整无法恢复。\n"
+                               "如需保留当前图面，请取消并先保存图纸版本。\n\n确定要重新布局吗？")))
+      (reset! active-view :drawing)
+      (rf/dispatch [:reset-layout]))))
+
+(defn- more-menu
+  "低频入口收进“更多”菜单，保持命令栏只呈现主流程。"
+  [db]
+  (let [case (:case db)]
+    [:div.toolbar-section.commandbar-more
+     [:span.toolbar-caption {:aria-hidden true} "更多"]
+     [:div.toolbar-actions
+      [:button {:type "button" :aria-expanded @more-open? :on-click #(swap! more-open? not)} "更多 ▾"]
+      (when @more-open?
+        [:<>
+         [:div.more-backdrop {:on-click #(reset! more-open? false)}]
+         [:div.more-menu {:role "menu"}
+          [:button {:type "button" :role "menuitem"
+                    :disabled (or (:input-loading? db) (:book-import-request db) (get-in db [:remote :drawing-busy?]))
+                    :title "打开客户提供的 T-101 间歇参考流程，9 台设备和 31 条物流，与连续 Aspen 单模块独立"
+                    :on-click #(do (reset! more-open? false) (open-customer-reference! nil))} "打开客户完整参考图"]
+          (when (and case (continuous-candidate/canExpand (clj->js case)))
+            [:button {:type "button" :role "menuitem"
+                      :disabled (or (:input-loading? db) (:book-import-request db) (get-in db [:remote :drawing-busy?]))
+                      :title "根据当前单模块新建待审核候选；保留工况、名称和编号，原图面、附件及审核记录不自动继承"
+                      :on-click #(do (reset! more-open? false) (expand-single-candidate! nil))} "展开连续流程候选"])
+          (when (and case (candidate-marks? case))
+            [:button {:type "button" :role "menuitem"
+                      :disabled (or (:input-loading? db) (:book-import-request db) (get-in db [:remote :drawing-busy?]))
+                      :title "一次清除所有设备和物流名称末尾的“（候选）”；名称仍可逐台修改，候选状态由图签“草稿 · 待工程审核”表达"
+                      :on-click #(do (reset! more-open? false) (rf/dispatch [:case/clear-candidate-marks]))} "清除全部候选标记"])
+          [:div.more-separator]
+          [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (swap! show-model-browser? not))}
+           (if @show-model-browser? "收起面板：模型树" "展开面板：模型树")]
+          [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (swap! show-inspector? not))}
+           (if @show-inspector? "收起面板：属性与 AI" "展开面板：属性与 AI")]
+          [:div.more-separator]
+          [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (activate-view! :legends))} "图例管理"]
+          [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (activate-view! :dxf))} "DXF 交换"]]])]]))
+
 (defn- commandbar
-  "放置与所有工作区共享的输入及图纸操作。"
+  "按数据导入、编辑、核对、保存与输出的工作顺序组织共享操作。"
   [{:keys [case selected] :as db}]
-  [:div.client-commandbar
-   [:div.toolbar-section
-    [:span.toolbar-caption "工艺数据"]
-    [:div.toolbar-actions
-     [:select {:value selected :aria-label "选择内置案例" :disabled (get-in db [:remote :drawing-busy?])
-               :on-change #(load-builtin! (.. % -target -value))}
-      [:option {:value "" :disabled true} "自定义 JSON / 图册"]
-      (for [{:keys [value label]} cases] ^{:key value} [:option {:value value} label])]
-     [:label.upload-button "导入 JSON" [:input {:type "file" :accept ".json,application/json" :disabled (get-in db [:remote :drawing-busy?]) :on-change import-file!}]]
-     (when (and case (continuous-candidate/canExpand (clj->js case)))
-       [:button {:type "button" :disabled (or (:input-loading? db) (:book-import-request db) (get-in db [:remote :drawing-busy?]))
-                 :title "根据当前单模块新建待审核候选；保留工况、名称和编号，原图面、附件及审核记录不自动继承"
-                 :on-click expand-single-candidate!} "展开连续流程候选"])
-     [:label.upload-button {:title "仅适用于旧工程 T101CONT 连续运行；生成典型流程候选，设备、连接和控制待工程确认"}
-      "导入 T101CONT 运行" [:input {:type "file" :accept ".json,application/json" :disabled (get-in db [:remote :drawing-busy?]) :on-change import-legacy!}]]
-     [:button {:type "button" :disabled (or (:input-loading? db) (:book-import-request db) (get-in db [:remote :drawing-busy?]))
-               :title "打开客户提供的 T-101 间歇参考流程，9 台设备和 31 条物流，与连续 Aspen 单模块独立"
-               :on-click open-customer-reference!} "打开客户完整参考图"]]]
-   [:div.toolbar-separator]
-   [:div.toolbar-section
-    [:span.toolbar-caption "流程图"]
-    [:div.toolbar-actions
-     [:button {:disabled (nil? case) :on-click #(do (reset! active-view :drawing) (rf/dispatch [:reset-layout]))} "重新布局"]
-     [:button {:disabled (nil? case) :title "使用参考样图的塔体外轮廓；内件待定；保存为新版本后生效"
-               :on-click #(do (reset! active-view :drawing) (rf/dispatch [:use-tall-tower]))} "换用参考塔体图例"]
-     [:button.primary {:disabled (or (nil? case) (:input-loading? db) (get-in db [:remote :drawing-busy?]) (not (drag/editable-version? db)))
-                       :on-click #(rf/dispatch [:remote/save-drawing])} "保存图纸版本"]
-     [:button {:disabled (nil? case) :on-click #(rf/dispatch [:download-case])} "下载工艺 JSON"]]]
-   [:div.toolbar-section
-    [:span.toolbar-caption "面板"]
-    [:div.toolbar-actions
-     [:button {:aria-expanded @show-model-browser? :on-click #(swap! show-model-browser? not)}
-      (if @show-model-browser? "收起模型树" "展开模型树")]
-     [:button {:aria-expanded @show-inspector? :on-click #(swap! show-inspector? not)}
-      (if @show-inspector? "收起属性与 AI" "展开属性与 AI")]]]
-   [:div.command-note "P0 · 工程审核前预览"]])
+  (let [pending (count (pending-controls db))]
+    [:div.client-commandbar
+     [:div.toolbar-section
+      [:span.toolbar-caption "数据导入"]
+      [:div.toolbar-actions
+       [:select {:value selected :aria-label "选择内置案例" :disabled (get-in db [:remote :drawing-busy?])
+                 :on-change #(load-builtin! (.. % -target -value))}
+        [:option {:value "" :disabled true} "自定义 JSON / 图册"]
+        (for [{:keys [value label]} cases] ^{:key value} [:option {:value value} label])]
+       [:label.upload-button "导入 JSON" [:input {:type "file" :accept ".json,application/json" :disabled (get-in db [:remote :drawing-busy?]) :on-change import-file!}]]
+       [:label.upload-button {:title "仅适用于旧工程 T101CONT 连续运行；生成典型流程候选，设备、连接和控制待工程确认"}
+        "导入 T101CONT 运行" [:input {:type "file" :accept ".json,application/json" :disabled (get-in db [:remote :drawing-busy?]) :on-change import-legacy!}]]]]
+     [:div.toolbar-separator]
+     [:div.toolbar-section
+      [:span.toolbar-caption "编辑图面"]
+      [:div.toolbar-actions
+       [:button {:disabled (nil? case)
+                 :title "清空所有手工位置、折线和标注偏移，重新自动布局"
+                 :on-click reset-layout!} "重新布局"]]]
+     [:div.toolbar-separator]
+     [:div.toolbar-section
+      [:span.toolbar-caption "核对与审核"]
+      [:div.toolbar-actions
+       [:button.primary {:disabled (or (nil? case) (zero? pending))
+                         :title (if (pos? pending) "打开阀门与仪表核对面板" "当前没有待核对的阀门与仪表候选")
+                         :on-click #(do (reset! active-view :drawing) (reset! inspector-mode :controls) (reset! show-inspector? true))}
+        (str "核对阀门与仪表" (when (pos? pending) (str "（" pending " 项待办）")))]]]
+     [:div.toolbar-separator]
+     [:div.toolbar-section
+      [:span.toolbar-caption "保存与输出"]
+      [:div.toolbar-actions
+       [:button.primary {:disabled (or (nil? case) (:input-loading? db) (get-in db [:remote :drawing-busy?]) (not (drag/editable-version? db)))
+                         :on-click #(rf/dispatch [:remote/save-drawing])} "保存图纸版本"]
+       [:button {:disabled (nil? case) :on-click #(rf/dispatch [:download-case])} "下载工艺 JSON"]]]
+     [more-menu db]
+     [:div.command-note "P0 · 工程审核前预览"]]))
 
 (defn- model-browser
   "以模型树展示当前案例中的设备与物流。"
@@ -250,6 +310,8 @@
                         :placeholder "待定" :on-change #(rf/dispatch-sync [:tag-draft (.. % -target -value)])}]
     [:button.primary.inspector-save {:disabled (or (not (contains? #{"unit" "stream"} (:kind selected-element))) (= "0.3.0" (:schema_version case)))
                                      :on-click #(rf/dispatch [:apply-label])} "确认修改"]
+    (when-let [feedback (:label-feedback db)]
+      [:p {:class (if (:ok? feedback) "hint" "error-message") :role "status"} (:text feedback)])
     [:p.hint (if (= "0.3.0" (:schema_version case))
                "支路版本暂不能在这里修改设备和物流名称或位号；连接点、物流及工况可在绘图依据的支路临时预览中调整。"
                "在画布或左侧模型树中选择设备、物流。名称和位号修改需确认，并保存图纸版本。") ]
@@ -431,22 +493,34 @@
    (when (and (or (:pending-input db) (:recovery-source db)) (:recovery-message db)) [:div.operation-message {:role "status"} (:recovery-message db)])
    (when (and case (not (customer-reference? case)))
      (let [missing (filter #(or (nil? (:mass_flow_kg_h %)) (nil? (:mass_fractions %))) (:streams case))
-           pending (filter #(and (contains? #{"valve" "instrument"} (:kind %))
-                                 (= "proposed" (:status %))) (get-in db [:pid :items]))]
-       (when (or (seq missing) (seq pending))
+           missing-legends (state/missing-symbol-types db)
+           pending (pending-controls db)
+           layout (:layout-summary db)
+           layout-count (when layout (+ (:errors layout) (:warnings layout)))
+           items (cond-> []
+                   (seq missing-legends) (conj (str (count missing-legends) " 个设备类型缺图例（图中已用占位符显示）"))
+                   (seq missing) (conj (str (count missing) " 条物流的流量或组成待补充"))
+                   (seq pending) (conj (str (count pending) " 个阀门、仪表待核对"))
+                   (pos? (or layout-count 0)) (conj (if (pos? (:errors layout))
+                                                      (str "布局检查 " (:errors layout) " 项错误、" (:warnings layout) " 项提示")
+                                                      (str "布局检查 " (:warnings layout) " 项提示"))))]
+       (when (seq items)
          [:div.drawing-tasks {:role "status"}
+          [:span.drawing-tasks-summary (str "待处理：" (str/join " · " items))]
+          (when (seq missing-legends)
+            [:button {:type "button" :on-click #(activate-view! :legends)} "补齐图例"])
           (when (seq missing)
-            [:div.drawing-task
-             [:span (str (count missing) " 条物流的流量或组成待补充，以便检查相关物料平衡。")]
-             [:button {:type "button"
-                       :on-click #(open-basis-section! (if (= "0.3.0" (:schema_version case))
-                                                       "basis-branch-preview" "basis-stream-csv"))}
-              (if (= "0.3.0" (:schema_version case)) "查看支路数据" "补充物流数据")]])
+            [:button {:type "button"
+                      :on-click #(open-basis-section! (if (= "0.3.0" (:schema_version case))
+                                                      "basis-branch-preview" "basis-stream-csv"))}
+             (if (= "0.3.0" (:schema_version case)) "查看支路数据" "补充物流数据")])
           (when (seq pending)
-            [:div.drawing-task
-             [:span (str "请核对 " (count pending) " 个待确认阀门、仪表及其控制关系。")]
-             [:button {:type "button" :on-click #(do (reset! inspector-mode :controls)
-                                                    (reset! show-inspector? true))} "核对阀门与仪表"]])])) )
+            [:button {:type "button" :on-click #(do (reset! inspector-mode :controls)
+                                                    (reset! show-inspector? true))} "核对阀门与仪表"])
+          (when (pos? (or layout-count 0))
+            [:button {:type "button"
+                      :on-click #(when-let [toggle (.querySelector js/document ".drawing-workspace .review-toggle")]
+                                   (.click toggle))} "查看检查"])])))
    (when (customer-reference? case)
      [:div.reference-notice
       [:span "客户 T-101 间歇参考图：连续模拟值仅作静态对照；设备接管、阀门、仪表与图例待核对，部分物流数据缺失。"]
@@ -481,14 +555,15 @@
       [:div.titlebar-document (or (get-in db [:remote :drawing-name]) "未命名流程图")]
       [:div.titlebar-runtime [:span "P0"] [:span "本地工作区"]]]
      [commandbar db]
-     [:div.prototype-notice "P0 原型 · 图例与图纸未经工程审核，不可用于正式设计"]
      [book-ui/tabs db #(reset! active-view %)]
      [:div.workstation {:style {:grid-template-columns (str "164px " (when @show-model-browser? "240px ")
                                                                "minmax(0,1fr)"
                                                                (when @show-inspector? (if (= @inspector-mode :ai) " minmax(300px, 380px)" " 288px")))}}
       [:nav.workspace-rail {:aria-label "工作区导航"}
        [:div.workspace-rail-heading "工作区"]
-       (for [view views] ^{:key (:id view)} [nav-button view])]
+       (for [view (remove #(#{:legends :dxf} (:id %)) views)] ^{:key (:id view)} [nav-button view])
+       [:div.workspace-rail-heading.rail-more-heading "更多工具"]
+       (for [view (filter #(#{:legends :dxf} (:id %)) views)] ^{:key (:id view)} [nav-button view])]
       (when @show-model-browser? [model-browser db])
       [:main.centre-column
        [drawing-workspace db]

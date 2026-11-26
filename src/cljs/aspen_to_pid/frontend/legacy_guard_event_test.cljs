@@ -39,9 +39,11 @@
      :basis-base model :basis-form {:utilities "合成依据"} :remote {:reason "合成依据"}
      :routes {} :generation 0}))
 
+(defn- label-feedback-text [db] (get-in db [:label-feedback :text]))
+
 (def checks
   [[[:unit-type/apply] :unit :unit-type-message]
-   [[:apply-label] :unit :error]
+   [[:apply-label] :unit label-feedback-text]
    [[:apply-process] :stream :error]
    [[:apply-connection] :stream :error]
    [[:design/apply] :unit :design-message]

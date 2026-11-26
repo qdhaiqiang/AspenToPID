@@ -8,6 +8,7 @@
             [aspen-to-pid.frontend.canvas :as shared]
             [aspen-to-pid.frontend.remote :as remote]
             [aspen-to-pid.sheet-snapshot :as sheet-snapshot]
+            ["./customer-symbols.js" :as customer-symbols]
             [clojure.string :as str]
             [re-frame.core :as rf]))
 
@@ -27,8 +28,25 @@
 (defn- field-values
   "提取影响候选工程语义的字段。"
   [item]
-  (merge {:specification nil :specification_basis nil :symbol_code nil :pfd_anchor nil}
-         (select-keys item [:function :tag :stream_id :note :specification :specification_basis :symbol_code :pfd_anchor])))
+  (merge {:specification nil :specification_basis nil :symbol_code nil :pfd_anchor nil :symbol nil}
+         (select-keys item [:function :tag :stream_id :note :specification :specification_basis :symbol_code :pfd_anchor :symbol])))
+
+(def ^:private customer-symbol-options (js->clj customer-symbols/symbols :keywordize-keys true))
+
+(defn- symbol-option-value [file name] (str file ":" name))
+
+(defn- parse-symbol-option
+  [v]
+  (when-not (str/blank? (or v ""))
+    (let [[file name] (str/split v #":" 2)]
+      (when (and (re-matches #"[12]" (or file "")) (seq name)) {:file (parse-long file) :name name}))))
+
+(defn- valid-symbol?
+  "图形引用来自客户图例，可为空（阀门默认截止阀、仪表默认圆形）。"
+  [symbol]
+  (or (nil? symbol)
+      (and (map? symbol) (contains? #{1 2} (:file symbol)) (string? (:name symbol))
+           (<= (count (:name symbol)) 100))))
 
 (defn- valid-tag?
   "位号可待定；已填写时在全部候选中不重复。"
@@ -120,7 +138,7 @@
                          values {:function function :tag (when-not (str/blank? raw-tag) raw-tag)
                                  :stream_id (:stream_id draft) :note (or (:note draft) "")
                                  :specification specification :specification_basis specification-basis
-                                 :symbol_code code :pfd_anchor (:pfd_anchor old)}
+                                 :symbol_code code :pfd_anchor (:pfd_anchor old) :symbol (:symbol draft)}
                          updated (merge old values)
                          changed? (not= (field-values old) values)
                          reset? (and changed? (contains? #{"confirmed" "rejected"} (:status old)))
@@ -133,6 +151,7 @@
                            (> (count (or specification "")) 500) (> (count (or specification-basis "")) 500)
                            (not (some #(= (:id %) (:stream_id values)) (get-in db [:case :streams]))))
                        (assoc-in db [:pid-ui :message] "请填写有效功能和关联物流；规格或量程与其依据须同时填写。")
+                       (not (valid-symbol? (:symbol values))) (assoc-in db [:pid-ui :message] "图形选择无效。")
                        (not (valid-tag? db updated)) (assoc-in db [:pid-ui :message] "位号无效或与其他候选重复（含已拒绝项）。")
                        :else (-> db (change-item id (constantly updated)) (update :pid-ui-revision (fnil inc 0))
                                  (update :pid-ui merge {:draft (field-values updated)
@@ -328,17 +347,28 @@
               [:label.form-field [:span "关联物流"]
                [:select {:value (:stream_id draft) :on-change #(rf/dispatch-sync [:pid/field :stream_id (.. % -target -value)])}
                 (for [stream streams] ^{:key (:id stream)} [:option {:value (:id stream)} (str (:name stream) " [" (:id stream) "]")])]]
+              [:label.form-field [:span "图面图形（客户图例；图形适用性需核对）"]
+               [:select {:value (if-let [symbol (:symbol draft)] (symbol-option-value (:file symbol) (:name symbol)) "")
+                         :on-change #(rf/dispatch-sync [:pid/field :symbol (parse-symbol-option (.. % -target -value))])}
+                [:option {:value ""} (if (= "valve" (:kind item)) "默认（截止阀 · 客户图例一）" "默认（圆形仪表符号）")]
+                (for [file [1 2]]
+                  ^{:key file}
+                  [:optgroup {:label (str "客户图例（" (if (= 1 file) "一" "二") "）")}
+                   (for [s (filter #(= file (:file %)) customer-symbol-options)]
+                     ^{:key (symbol-option-value file (:name s))}
+                     [:option {:value (symbol-option-value file (:name s))} (:name s)])])]]
               [:label.form-field [:span "说明"]
                [:textarea {:value (or (:note draft) "") :max-length 500 :rows 3
                            :on-change #(rf/dispatch-sync [:pid/field :note (.. % -target -value)])}]]
               [:button {:on-click #(rf/dispatch [:pid/apply-fields])} "应用字段修改"]
               [:label.form-field [:span "审核人（身份未认证）"]
                [:input {:value (or reviewer "") :max-length 100 :on-change #(rf/dispatch-sync [:pid/reviewer (.. % -target -value)])}]]
+              [:p.hint "确认或拒绝前需：先应用字段修改，再保存包含候选的图纸版本，并填写审核人。"]
               [:div.form-actions
                [:button.primary {:on-click #(rf/dispatch [:pid/decide "confirmed"])} "确认候选"]
                [:button {:on-click #(rf/dispatch [:pid/decide "rejected"])} "拒绝候选"]]
               (when (:reviewer item) [:p.hint (str "最近审核人：" (:reviewer item) "（身份未认证）")])])
-     (when message [:p.hint {:role "status"} message])]))
+     (when message [:p.pid-message {:role "status"} message])]))
 
 (defn- candidate-list
   "显示所有候选，包括拒绝的历史决定。"
@@ -438,7 +468,7 @@
         [candidate-list db]
         [signal-panel db]])
      (when disabled? [:p.hint "请打开最新版本并确认服务支持管线对象。"])
-     (when-let [message (:message ui)] [:p.hint {:role "status"} message])]))
+     (when (and (not pid) (:message ui)) [:p.pid-message {:role "status"} (:message ui)])]))
 
 (defn panel
   "显示 P&ID 示意图、候选管理和审核；隐藏时释放画布。"

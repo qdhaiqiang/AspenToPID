@@ -14,6 +14,8 @@ ANNOTATION_FINDING_LIMIT = 200
 LABEL_ASSOCIATION_FINDING_LIMIT = 200
 UNIT_PORT_COMPARISON_LIMIT = 250000
 UNIT_PORT_FINDING_LIMIT = 200
+# 绑定管线的阀门/仪表是小图形，紧靠设备和管线属正常画法；设备级 min_box_gap_frac 对它们过严。
+CONTROL_BOX_GAP_FRAC = 0.004
 
 
 def numbers(value, length):
@@ -185,6 +187,41 @@ def control_on_pipe(node, edge):
     x, y, width, height = node['bbox']
     center = [x + width / 2, y + height / 2]
     return min((point_seg_dist(center, a, b)[0] for a, b in zip(edge['points'], edge['points'][1:])), default=float('inf')) <= 1.5
+
+
+def rect_gap(a, b):
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    dx = max(bx - (ax + aw), ax - (bx + bw), 0)
+    dy = max(by - (ay + ah), ay - (by + bh), 0)
+    return math.hypot(dx, dy)
+
+
+def recalibrate_control_box_gaps(report, clean):
+    """BOX_OVERLAP 仍按原样保留；只把含管线对象的 BOX_TOUCH 改按小图形阈值复核。"""
+    nodes_by_id = {node['id']: node for node in clean['nodes']}
+    control_ids = {node['id'] for node in clean['nodes']
+                   if node.get('kind') in ('pfd-valve', 'pfd-instrument')}
+    if not control_ids:
+        return
+    min_gap = CONTROL_BOX_GAP_FRAC * math.hypot(clean['canvas']['width'], clean['canvas']['height'])
+    kept = []
+    for finding in report.findings:
+        objects = finding.get('objects', [])
+        if (finding.get('code') != 'BOX_TOUCH' or len(objects) != 2
+                or not any(obj in control_ids for obj in objects)):
+            kept.append(finding)
+            continue
+        pair = [nodes_by_id.get(obj) for obj in objects]
+        if None in pair:
+            continue
+        gap = rect_gap(pair[0]['bbox'], pair[1]['bbox'])
+        if gap < min_gap:
+            kept.append({**finding,
+                         'message': "Boxes '%s' and '%s' touch or are only %.1f units apart (min %.1f)"
+                                    % (objects[0], objects[1], gap, min_gap),
+                         'fix': 'Increase the spacing between the two boxes to at least %.1f units' % min_gap})
+    report.findings = kept
 
 
 def flag_control_geometry(report, clean):
@@ -518,6 +555,7 @@ def run(spec):
                if node.get('kind') == 'pfd-valve' and control_on_pipe(node, edges_by_id[node['bound_stream']])}
     report.findings = [finding for finding in report.findings
                        if not (finding.get('code') == 'LINE_THROUGH_BOX' and tuple(finding.get('objects', [])) in allowed)]
+    recalibrate_control_box_gaps(report, clean)
     flag_unrelated_box_crossings(report, clean)
     flag_annotation_contacts(report, clean)
     flag_incomplete_junctions(report, clean)

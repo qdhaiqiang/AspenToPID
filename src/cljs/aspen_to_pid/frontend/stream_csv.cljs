@@ -40,12 +40,29 @@
                   (update :generation inc))))
           (catch :default error (assoc db :stream-csv-message (or (.-message error) "CSV 应用失败。"))))))))
 
+(rf/reg-event-fx :stream-csv/download-template
+  (fn [{:keys [db]} _]
+    (let [case (:case db)
+          components (map :id (:components case))
+          header (str/join "," (concat ["stream_id" "temperature_C" "pressure_kPa_abs" "mass_flow_kg_h"]
+                                       (map #(str "mass_fraction:" %) components)))
+          number-text (fn [v] (when (some? v) (str v)))
+          rows (for [s (:streams case)]
+                 (str/join "," (concat [(:id s)]
+                                       [(number-text (when (some? (:temperature_k s)) (- (:temperature_k s) 273.15)))
+                                        (number-text (when (some? (:pressure_pa_abs s)) (/ (:pressure_pa_abs s) 1000)))
+                                        (number-text (:mass_flow_kg_h s))]
+                                       (repeat (count components) ""))))]
+      {:download-text [(str/join "\r\n" (cons header rows)) "stream-results.csv" "text/csv"]})))
+
 (defn panel [db]
   (let [plan (:stream-csv-plan db)]
     [:div.rules-panel
      [:h3 "将物流 CSV 应用到当前工艺"]
      [:p.hint "按物流 ID 更新已有工况；不会创建物流或推断连接。空单元格保持原值，填“待定”可清空对应工况。"]
-     [:a {:href "/examples/stream-results-template.csv" :download "stream-results-template.csv"} "下载 CSV 表头示例"]
+     [:p.hint "下载的模板每行对应图上一条物流，并预填当前温度（℃）、压力（kPa 绝压）和质量流量（kg/h），直接修改后选择该文件导入即可。组分质量分数列留空表示不修改；更新组成时同一行必须填齐全部组分且合计为 1。"]
+     [:button {:disabled (or (nil? (:case db)) (= "0.3.0" (:schema_version (:case db))))
+               :on-click #(rf/dispatch [:stream-csv/download-template])} "下载当前物流 CSV 模板"]
      [:label.upload-button "选择物流 CSV" [:input {:type "file" :accept ".csv,text/csv" :disabled (nil? (:case db))
        :on-change (fn [event] (let [input (.-target event) file (aget (.-files input) 0)]
                                 (when file (rf/dispatch [:stream-csv/load file])) (set! (.-value input) "")))}]]

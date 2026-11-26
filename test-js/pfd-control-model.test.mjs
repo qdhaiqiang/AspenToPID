@@ -43,6 +43,23 @@ test('候选阀门和仪表是有身份、物流绑定及审核状态的对象�
   assert.match(layer.controlNode(valve).attrs.glyph.d,/4\.00,16\.00.*4\.00,40\.00/);
 });
 
+test('管线对象可换用客户图例图形，未知引用回退默认图形且数据不变',()=>{
+  const pid=controls.createCandidatePid(3);
+  const valve=pid.items[0],instrument=pid.items.find(i=>i.kind==='instrument');
+  const defaultValve=layer.controlNode(valve).attrs.glyph.d;
+  const ball={file:1,name:'球阀'};
+  const ballNode=layer.controlNode({...valve,symbol:ball});
+  assert.notEqual(ballNode.attrs.glyph.d,defaultValve);
+  assert.ok(ballNode.attrs.glyph.d.startsWith('M '));
+  assert.deepEqual(ballNode.data.symbol,ball);
+  assert.equal(layer.controlNode({...valve,symbol:{file:1,name:'不存在'}}).attrs.glyph.d,defaultValve);
+  assert.equal(layer.controlNode({...valve,symbol:{file:2,name:'球阀'}}).attrs.glyph.d===defaultValve,false,'图例二球阀应与截止阀不同');
+  const defaultInstrument=layer.controlNode(instrument).attrs.glyph.d;
+  assert.equal(defaultInstrument,'M 18 3 A 15 15 0 1 1 17.999 3');
+  assert.notEqual(layer.controlNode({...instrument,symbol:{file:2,name:'手轮'}}).attrs.glyph.d,defaultInstrument);
+  assert.equal(layer.controlNode({...instrument,symbol:null}).attrs.glyph.d,defaultInstrument);
+});
+
 test('旧图标升级读取当前管线位置，保留其他标注与旧图文字，缺失时不修改原稿',()=>{
   const annotations=controls.definitions.filter(def=>def.legacy).flatMap((def,i)=>[
     {id:def.legacy,kind:'polyline',points:[{x:20+i*10,y:-5},{x:40+i*10,y:5}]},

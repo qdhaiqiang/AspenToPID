@@ -3,7 +3,7 @@ const ELK = require('elkjs/lib/elk.bundled.js');
 const orientation = require('./boundary-orientation.js');
 const engineeringSymbols = require('./pfd-symbols.js');
 const { portGeometryV1 } = require('./pfd-port-geometry-v1.js');
-const { symbolPathV1, symbolPresentationV1 } = require('./pfd-symbol-renderer-v1.js');
+const { symbolPresentationV2, strokedPathV2, filledPathV2 } = require('./pfd-symbol-renderer-v2.js');
 const { validCustomerVectorSnapshot, customerVectorPrimitives, customerVectorLeads } = require('./customer-vector.js');
 const supportedEngineeringShapes = new Set(['pfd-column','pfd-column-tall','pfd-column-profile','pfd-exchanger','pfd-pump','pfd-vessel',
   'pfd-exchanger-vertical','pfd-vessel-horizontal','pfd-pump-generic']);
@@ -11,7 +11,7 @@ const supportedEngineeringShapes = new Set(['pfd-column','pfd-column-tall','pfd-
 function validGeometrySnapshot(shape, snapshot) {
   if (!supportedEngineeringShapes.has(shape) || !snapshot || snapshot.schema_version !== 'pfd-symbol-v1' || snapshot.shape !== shape ||
       Object.keys(snapshot).sort().join(',') !== 'definition,schema_version,shape') return false;
-  const d = snapshot.definition, allowed = new Set(['label','height','left','right','paths','portMinY','portMaxY','internalLabel','noteY','noteFontSize']);
+  const d = snapshot.definition, allowed = new Set(['label','height','left','right','paths','portMinY','portMaxY','internalLabel','noteY','noteFontSize','filled']);
   if (!d || typeof d !== 'object' || Array.isArray(d) || Object.keys(d).some(k => !allowed.has(k)) ||
       typeof d.label !== 'string' || !d.label.trim() || d.label.length > 200) return false;
   const height = d.height ?? 200, bounded = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
@@ -19,9 +19,11 @@ function validGeometrySnapshot(shape, snapshot) {
       !bounded(d.portMinY, 0, height) || !bounded(d.portMaxY, d.portMinY, height) ||
       (d.internalLabel != null && (typeof d.internalLabel !== 'string' || d.internalLabel.length > 200)) ||
       (d.noteY != null && !bounded(d.noteY, 0, height)) || (d.noteFontSize != null && !bounded(d.noteFontSize, 1, 100))) return false;
-  return Array.isArray(d.paths) && d.paths.length > 0 && d.paths.length <= 50 && d.paths.every(path =>
+  if (!(Array.isArray(d.paths) && d.paths.length > 0 && d.paths.length <= 50 && d.paths.every(path =>
     Array.isArray(path) && path.length >= 2 && path.length <= 200 && path.every(point =>
-      Array.isArray(point) && point.length === 2 && bounded(point[0], 0, 144) && bounded(point[1], 0, height)));
+      Array.isArray(point) && point.length === 2 && bounded(point[0], 0, 144) && bounded(point[1], 0, height))))) return false;
+  return d.filled == null || (Array.isArray(d.filled) && new Set(d.filled).size === d.filled.length &&
+    d.filled.every(i => Number.isInteger(i) && i >= 0 && i < d.paths.length));
 }
 
 function freezeSymbolGeometry(shape) {
@@ -75,7 +77,7 @@ function streamNumberLabel(tag, distance = 0.5) {
 
 // 未记录任何工况时不在每根线旁重复三项“待定”；属性和表格仍保留缺失状态。
 function streamLabel(stream, engineering) {
-  const name = `${engineering && !stream.tag ? '位号待定 · ' : ''}${stream.name}`;
+  const name = stream.name;
   if (!engineering || [stream.temperature_k,stream.pressure_pa_abs,stream.mass_flow_kg_h].every(v=>v == null)) return name;
   return `${name}\nT: ${stream.temperature_k == null ? '待定' : formatProcessValue(stream.temperature_k) + ' K'}  P: ${stream.pressure_pa_abs == null ? '待定' : formatProcessValue(stream.pressure_pa_abs) + ' Pa'}  F: ${stream.mass_flow_kg_h == null ? '待定' : formatProcessValue(stream.mass_flow_kg_h) + ' kg/h'}`;
 }
@@ -192,8 +194,9 @@ function defaultLabelPosition(data, symbols, mapping, streamId) {
 async function layoutDiagram(data, symbols, mapping, positions = {}, routes = {}, labelOffsets = {}) {
   const unitSymbols = new Map();
   for (const unit of data.units) {
-    const symbol = symbols.find(s => s.id === mapping[unit.type] && s.kind === unit.type);
-    if (!symbol) throw new Error(`单元 ${unit.id} 的类型 ${unit.type} 未配置图例`);
+    // 类型未映射图例时用虚线占位符保持图面可见，不得冒充其他设备图例；保存时服务端仍要求映射。
+    const symbol = symbols.find(s => s.id === mapping[unit.type] && s.kind === unit.type) ||
+      { id: `missing:${unit.type}`, kind: unit.type, name: '图例待补充', shape: 'rect', color: '#fdf3e3', missing: true };
     if ((!['rect', 'ellipse', 'path', 'customer-vector', ...Object.keys(engineeringSymbols)].includes(symbol.shape) && !validGeometrySnapshot(symbol.shape, symbol.geometry_snapshot)) || !/^#[0-9a-f]{6}$/i.test(symbol.color)) {
       throw new Error(`图例 ${symbol.id} 的形状或颜色无效`);
     }
@@ -229,10 +232,12 @@ async function layoutDiagram(data, symbols, mapping, positions = {}, routes = {}
         y: side === 'top' ? 0 : side === 'bottom' ? height : height * offset };
     });
     const vectorLeads = customerVector ? customerVectorLeads(symbol.vector_snapshot, portPositions) : '';
-    const presentation = engineering ? symbolPresentationV1(unit, symbol, engineering, portPositions) : {
+    const presentation = engineering ? symbolPresentationV2(unit, symbol, engineering, portPositions) : {
       shape: customPath || customerVector ? 'rect' : symbol.shape, label: !unit.tag ? unit.name : `${unit.tag}\n${unit.name}`,
       ...(customPath || customerVector ? { markup: [{ tagName: 'rect', selector: 'body' }, ...(customPath ? [{ tagName: 'path', selector: 'symbol' }] : [{tagName:'path',selector:'vectorLeads'}, ...vectorParts.map((part, i) => ({tagName: part.tagName, selector: `vector${i}`}))]), { tagName: 'text', selector: 'label' }] } : {}),
-      attrs: { body: { fill: symbol.color, stroke: customerVector ? 'none' : '#2d5b7e', strokeWidth: 1.5 },
+      ...(symbol.missing ? { markup: [{ tagName: 'rect', selector: 'body' }, { tagName: 'text', selector: 'label' }, { tagName: 'text', selector: 'missingNote' }] } : {}),
+      attrs: { body: { fill: symbol.color, stroke: symbol.missing ? '#b45309' : customerVector ? 'none' : '#2d5b7e', strokeWidth: 1.5, ...(symbol.missing ? { strokeDasharray: '5 3' } : {}) },
+        ...(symbol.missing ? { missingNote: { text: '图例待补充', fill: '#b45309', fontSize: 10, refX: '50%', refY: '50%', y: 24, textAnchor: 'middle', textVerticalAnchor: 'middle' } } : {}),
         ...(customPath ? { symbol: { d: symbol.path, fill: 'none', stroke: symbol.color.toLowerCase() === '#ffffff' ? '#173b57' : symbol.color, strokeWidth: 1.6 } } : {}),
         ...(customerVector ? { vectorLeads: { d: vectorLeads, fill:'none', stroke:'#72879a', strokeWidth:1.2, strokeDasharray:'3 2', pointerEvents:'none' } } : {}),
         ...Object.fromEntries(vectorParts.map((part, i) => [`vector${i}`, part.attrs])),
@@ -245,7 +250,7 @@ async function layoutDiagram(data, symbols, mapping, positions = {}, routes = {}
     };
     return {
       id: unitId(unit.id), ...coords.get(unitId(unit.id)), width: 144, height, ...presentation,
-      data: { entityKind: 'unit', entityId: unit.id, unitType: unit.type, tag: unit.tag || null, symbolId: symbol.id, name: unit.name, engineeringShape: engineering ? symbol.shape : null, ...(symbol.geometry_snapshot ? { engineeringGeometry: engineering } : {}), portPositions }
+      data: { entityKind: 'unit', entityId: unit.id, unitType: unit.type, tag: unit.tag || null, symbolId: symbol.id, name: unit.name, engineeringShape: engineering ? symbol.shape : null, ...(symbol.geometry_snapshot ? { engineeringGeometry: engineering } : {}), ...(symbol.missing ? { missingSymbol: true } : {}), portPositions }
     };
   });
   for (const stream of data.streams) for (const side of ['from', 'to']) {
@@ -300,6 +305,11 @@ function engineeringSymbolViewBox(shape, snapshot) {
 
 function engineeringSymbolPath(shape, snapshot) {
   const symbol = geometryForSymbol({shape, geometry_snapshot: snapshot});
-  return symbol ? symbolPathV1(symbol) : null;
+  return symbol ? strokedPathV2(symbol) : null;
 }
-module.exports = { buildTopology, layoutDiagram, engineeringSymbolPath, engineeringSymbolViewBox, defaultLabelPosition, placeUnpinned, freezeSymbolGeometry, validGeometrySnapshot, validCustomerVectorSnapshot, customerVectorPrimitives };
+
+function engineeringSymbolFilledPath(shape, snapshot) {
+  const symbol = geometryForSymbol({shape, geometry_snapshot: snapshot});
+  return symbol ? (filledPathV2(symbol) || null) : null;
+}
+module.exports = { buildTopology, layoutDiagram, engineeringSymbolPath, engineeringSymbolFilledPath, engineeringSymbolViewBox, defaultLabelPosition, placeUnpinned, freezeSymbolGeometry, validGeometrySnapshot, validCustomerVectorSnapshot, customerVectorPrimitives };

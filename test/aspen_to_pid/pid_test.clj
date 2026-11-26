@@ -66,6 +66,32 @@
                                [:snapshot "pid" "items" 0 "pfd_anchor" "distance"])))))))))
 
 
+(deftest candidate-symbol-reference-is-validated-and-versioned
+  (with-database
+    (fn [db]
+      (let [base (sample)
+            created (store/create-asset! db "drawing" "pid-symbol" "合成" base "初始")
+            draft (assoc base "pid" (pid/proposals created))
+            change (fn [snapshot id f]
+                     (update-in snapshot ["pid" "items"]
+                                #(mapv (fn [item] (if (= id (get item "id")) (f item) item)) %)))
+            with-symbol (change draft "v-feed" #(assoc % "symbol" {"file" 1 "name" "球阀"}))]
+        (doseq [bad [(change draft "v-feed" #(assoc % "symbol" {"file" 3 "name" "球阀"}))
+                     (change draft "v-feed" #(assoc % "symbol" {"file" 1}))
+                     (change draft "v-feed" #(assoc % "symbol" {"file" 1 "name" ""}))
+                     (change draft "v-feed" #(assoc % "symbol" "球阀"))]]
+          (is (= :invalid (code-of #(store/save-version! db "drawing" "pid-symbol" 1 bad "非法图形")))))
+        (is (= 2 (:version (store/save-version! db "drawing" "pid-symbol" 1 with-symbol "换用球阀图形"))))
+        (is (= {"file" 1 "name" "球阀"}
+               (get-in (store/get-version db "drawing" "pid-symbol" 2) [:snapshot "pid" "items" 0 "symbol"])))
+        (let [confirmed (change with-symbol "v-feed" #(assoc % "status" "confirmed" "reviewer" "测试"))]
+          (is (= 3 (:version (store/save-version! db "drawing" "pid-symbol" 2 confirmed "审核"))))
+          (let [changed (change confirmed "v-feed" #(assoc % "symbol" {"file" 2 "name" "球阀"}))
+                reset (change changed "v-feed" #(assoc % "status" "needs-review" "reviewer" nil))]
+            (is (= :invalid (code-of #(store/save-version! db "drawing" "pid-symbol" 3 changed "改图形不确认"))))
+            (is (= 4 (:version (store/save-version! db "drawing" "pid-symbol" 3 reset "改图形并待复核"))))))))))
+
+
 (deftest explicit-signal-drafts-are-versioned-and-cannot-be-silently-rewritten
   (with-database
     (fn [db]

@@ -275,6 +275,8 @@ function readableWidthEstimate(widthMm, minFontPt) {
 
 function mountReview(graph, container, shell, options = {}) {
   const pid = options.kind === 'pid';
+  // 面板随画布重建而重新挂载，此前的检查结果对新画布无效。
+  if (options.onSummary) options.onSummary(null);
   const panel = document.createElement('div');
   panel.className = 'pfd-review';
   const button = document.createElement('button');
@@ -327,7 +329,7 @@ function mountReview(graph, container, shell, options = {}) {
   };
   const clearHighlight = () => { for (const element of highlighted) element.classList.remove('layout-review-highlight'); highlighted = []; };
   const clearFindings = () => { list.replaceChildren(); pages.replaceChildren(); details.open = false; summary.textContent = '检查结果'; sizeAdvice.textContent = ''; scope.textContent = ''; };
-  const changed = () => { revision++; clearHighlight(); if (hasRun) status.textContent = '画布已变更，请重新检查。'; clearFindings(); };
+  const changed = () => { revision++; clearHighlight(); if (hasRun) { status.textContent = '画布已变更，请重新检查。'; if (options.onSummary) options.onSummary(null); } clearFindings(); };
   const basisChanged = () => { changed(); if (hasRun) status.textContent = '检查依据已变更，请重新检查。'; };
   widthInput.addEventListener('input', basisChanged); heightInput.addEventListener('input', basisChanged);
   const geometryEvents = ['node:added','node:removed','edge:added','edge:removed',
@@ -361,6 +363,7 @@ function mountReview(graph, container, shell, options = {}) {
       if (disposed) return;
       if (revision !== checked) { status.textContent = '检查期间画布已变更；请重新检查。'; return; }
       const report = summarize({...result, findings:[...(result.findings || []), ...portLeadFindings(graph)]});
+      if (options.onSummary) options.onSummary({ errors: report.errors, warnings: report.warnings });
       const effectiveWidth = height === undefined ? width : result.metrics.effective_content_width_mm;
       const estimatedWidth = readableWidthEstimate(effectiveWidth, result.metrics?.effective_font_pt_min);
       const estimatedHeight = estimatedWidth && height !== undefined ? Math.ceil(estimatedWidth * spec.canvas.height / spec.canvas.width) : null;
@@ -410,7 +413,7 @@ function mountReview(graph, container, shell, options = {}) {
         }
       };
       showPage(0);
-    } catch (error) { if (!disposed) status.textContent = `未完成布局检查：${error.message}`; }
+    } catch (error) { if (!disposed) { status.textContent = `未完成布局检查：${error.message}`; if (options.onSummary) options.onSummary(null); } }
     finally { if (!disposed) button.disabled = false; }
   });
   return () => { disposed = true; cancelAnimationFrame(routeFrame); clearHighlight(); for (const event of geometryEvents) graph.off(event, changed); graph.off('aspen:route-status', scheduleRouteWarning); graph.off('render:done', scheduleRouteWarning); panel.remove(); };

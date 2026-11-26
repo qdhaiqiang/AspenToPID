@@ -12,7 +12,7 @@
     :editor/apply :editor/add-annotation :editor/move-annotation :editor/add-text :editor/move-text :editor/set-text :editor/apply-annotation-note :editor/arrange :editor/undo :editor/redo
     :pid/move-base-node :pid/move-route :pid/move :pid/add :pid/apply-fields :pid/decide :pid/add-signal :pid/withdraw-signal :pid/replace-signal
     :pfd-control/init :pfd-control/bind :pfd-control/move :pfd-control/upgrade
-    :type/add :type/rename :type/delete :unit-type/apply :save-symbol :map-symbol :delete-symbol :install-pfd-symbols :use-tall-tower})
+    :type/add :type/rename :type/delete :unit-type/apply :save-symbol :map-symbol :delete-symbol :install-pfd-symbols})
 
 (def book-edits #{:book/init :book/add :book/remove :book/project-field :book/sheet-field})
 
@@ -67,5 +67,5 @@
             (assoc context :effects {:db (-> before (assoc :error "本次修改过大，无法完整记录；请拆分后操作。") (update :generation (fnil inc 0)))})))
         (if (and after (or (or (= :input-loaded event) (and (contains? #{:remote/drawing-opened :book/imported} event) (not= (:generation before) (:generation after))))
                            (not= (get-in before [:drawing_book :active_id]) (get-in after [:drawing_book :active_id]))))
-          (rf/assoc-effect context :db (assoc after :undo-stack [] :redo-stack [] :draw-mode nil :box-mode false :connect-pick nil :connect-pick-purpose nil :bulk-selection #{} :stream-csv-token nil :stream-csv-plan nil :stream-csv-message nil :t101-overlay-token nil :t101-overlay-plan nil :t101-overlay-message nil :reimport-token nil :reimport-plan nil :reimport-selected [] :reimport-message nil :server-reimport nil))
+          (rf/assoc-effect context :db (assoc after :undo-stack [] :redo-stack [] :draw-mode nil :box-mode false :connect-pick nil :connect-pick-purpose nil :bulk-selection #{} :layout-summary nil :stream-csv-token nil :stream-csv-plan nil :stream-csv-message nil :t101-overlay-token nil :t101-overlay-plan nil :t101-overlay-message nil :reimport-token nil :reimport-plan nil :reimport-selected [] :reimport-message nil :server-reimport nil))
           context)))))))

@@ -9,6 +9,7 @@ export const rendererFiles = [
   'src/cljs/aspen_to_pid/frontend/pfd-symbols.js',
   'src/cljs/aspen_to_pid/frontend/pfd-port-geometry-v1.js',
   'src/cljs/aspen_to_pid/frontend/pfd-symbol-renderer-v1.js',
+  'src/cljs/aspen_to_pid/frontend/pfd-symbol-renderer-v2.js',
   'src/cljs/aspen_to_pid/frontend/customer-vector.js',
   'src/cljs/aspen_to_pid/frontend/diagram.js',
   'src/cljs/aspen_to_pid/frontend/branch-diagram.js',

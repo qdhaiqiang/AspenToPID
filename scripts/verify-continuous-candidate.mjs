@@ -24,7 +24,7 @@ try{
   const drawn=()=>evaluate("document.querySelectorAll('[data-cell-id^=\"unit:\"]').length===7 && document.querySelectorAll('[data-cell-id^=\"stream:\"]').length===11 && document.querySelectorAll('[data-cell-id^=\"pfd-control:\"]').length===8");
   await waitFor(drawn);await evaluate('window.confirm=()=>true');
   assert.ok(await evaluate("document.body.innerText.includes('T101 连续精馏（可编辑候选，待确认）')"));
-  assert.ok(await evaluate("document.querySelector('.drawing-tasks')?.textContent.includes('请核对 8 个待确认阀门、仪表及其控制关系')"));
+  assert.ok(await evaluate("document.querySelector('.drawing-tasks')?.textContent.includes('8 个阀门、仪表待核对')"));
   assert.ok(!await evaluate("document.querySelector('.drawing-workspace')?.textContent.includes('查看控制候选依据')"));
   await click('补充物流数据');
   await waitFor(()=>evaluate("document.querySelector('#basis-stream-csv')?.open && !document.querySelector('.basis-page')?.closest('.is-background')"));
@@ -57,10 +57,15 @@ try{
     assert.ok(Math.hypot(end[0]-(x+w/2),end[1]-y)<2,`${signalId} 未连接到阀门的候选执行机构`);
   }
   console.log('layout:',JSON.stringify({counts:review.counts,codes:review.findings.map(f=>f.code)}));
+  const candidatePointKeys=await evaluate(`(()=>{const d=window.cljs.core.deref(window.re_frame.db.app_db),kw=window.cljs.core.keyword,p=window.cljs.core.get(d,kw('positions')),v=window.cljs.core.get(p,'unit:CAND-FEED-PUMP');return {keyword:!!window.cljs.core.get(v,kw('x')),string:!!window.cljs.core.get(v,'x')}})()`);
+  assert.equal(candidatePointKeys.keyword,true,'内置候选坐标键应为关键字');
+  assert.equal(candidatePointKeys.string,false,'内置候选坐标键不应残留字符串');
   await click('图纸版本');await waitFor(()=>evaluate("!![...document.querySelectorAll('label')].find(e=>e.textContent.trim()==='图纸名称')?.querySelector('input')"));
   const name=`连续候选隔离验证 ${Date.now()}`;
   await evaluate(`(()=>{const e=[...document.querySelectorAll('label')].find(x=>x.textContent.trim()==='图纸名称').querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(name)});e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
   await click('保存图纸版本');const row=await waitFor(async()=>(await api('/api/assets/drawing')).items.find(x=>x.name===name));
+  await waitFor(()=>evaluate(`(()=>{const d=window.cljs.core.deref(window.re_frame.db.app_db);return window.cljs.core.get(window.cljs.core.get(d,window.cljs.core.keyword('remote')),window.cljs.core.keyword('drawing-base'))===1})()`));
+  assert.equal(await evaluate("document.body.innerText.includes('已保存，画布又发生变化，请再次保存')"),false,'首次保存后快照必须与已保存版本一致');
   const saved=await api(`/api/assets/drawing/${row.id}/versions/1`);
   assert.equal(saved.snapshot.case.units.length,7);assert.equal(saved.snapshot.case.streams.length,11);
   assert.equal(saved.snapshot.pid.items.length,8);assert.equal(saved.snapshot.pid.signals.length,2);
@@ -85,9 +90,6 @@ try{
   await sleep(200);await click('确认替换');await waitFor(()=>evaluate(`document.querySelector('.titlebar-document')?.textContent===${JSON.stringify(name)}`));
   await click('流程图');await waitFor(drawn);await sleep(1000);
   assert.equal(await evaluate("document.querySelector('[data-cell-id=\"pfd-control:feed-fic\"]').getAttribute('transform')"),movedPath,'重开后仪表位置未保留');
-  await evaluate("window.confirm=()=>true;(()=>{const s=document.querySelector('select[aria-label=\"选择内置案例\"]');s.value='t101-single-module';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
-  await waitFor(()=>evaluate("document.querySelectorAll('[data-cell-id^=\"unit:\"]').length===1 && !![...document.querySelectorAll('button')].find(b=>b.textContent==='展开连续流程候选')"));
-  await click('展开连续流程候选');await waitFor(drawn);
   const raw=process.env.ASPEN_T101_RUN;
   if(raw){
     await evaluate("[...document.querySelectorAll('label')].find(e=>e.textContent.includes('导入 T101CONT 运行')).querySelector('input').id='candidate-test-import'");

@@ -24,7 +24,7 @@ node scripts/import-aspen-flowsheet.mjs 输入.json 新输出.json
 
 ## 在现有图页导入物流 CSV
 
-在“绘图依据”选择“物流 CSV”并下载表头示例。必须有 `stream_id`，只能更新当前图页中已存在的物流；支持 `temperature_C`、`temperature_K`、`pressure_Pa_abs`、`pressure_kPa_abs`、`pressure_bar_abs`、`mass_flow_kg_h`、`mass_flow_kg_s`、`mass_flow_t_h`。一个字段只能选一种单位，压力仅支持绝压。若更新组成，使用 `mass_fraction:<组分ID>` 列并明确提供全部组分；数值必须合计为 1，不自动归一化。单元格空白表示保持原值，“待定”或 `?` 表示清空。
+在“绘图依据”选择“物流 CSV”并点击“下载当前物流 CSV 模板”；模板每行对应当前图页的一条物流，并预填现有的温度、压力和质量流量，直接修改后重新导入即可。必须有 `stream_id`，只能更新当前图页中已存在的物流；支持 `temperature_C`、`temperature_K`、`pressure_Pa_abs`、`pressure_kPa_abs`、`pressure_bar_abs`、`mass_flow_kg_h`、`mass_flow_kg_s`、`mass_flow_t_h`。一个字段只能选一种单位，压力仅支持绝压。若更新组成，使用 `mass_fraction:<组分ID>` 列并明确提供全部组分；数值必须合计为 1，不自动归一化。单元格空白表示保持原值，“待定”或 `?` 表示清空。
 
 系统先在本地解析 UTF-8 CSV、校验物流 ID、单位和数值，并显示每项前后值；确认后更新当前草稿，记录源文件 SHA-256、行号和列名，保留首次原值。页面或数据在预览期间变化时必须重新导入。数据量上限为 2 MB、300 条物流。合成案例完整可检查的质量平衡不通过时不能应用；数据不完整时明确标示未检查。源文件由用户自行保存，服务端版本记录摘要而不保存源文件。
 

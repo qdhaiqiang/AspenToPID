@@ -8,22 +8,26 @@
 (defn- symbol-preview
   "显示设备图例及自定义矢量图形。"
   [symbol]
-  (let [engineering (diagram/engineeringSymbolPath (:shape symbol) (when (:geometry_snapshot symbol) (clj->js (:geometry_snapshot symbol))))
+  (let [snapshot (when (:geometry_snapshot symbol) (clj->js (:geometry_snapshot symbol)))
+        engineering (diagram/engineeringSymbolPath (:shape symbol) snapshot)
+        engineering-fill (diagram/engineeringSymbolFilledPath (:shape symbol) snapshot)
         vector-parts (when (and (= "customer-vector" (:shape symbol)) (:vector_snapshot symbol))
                        (js->clj (diagram/customerVectorPrimitives (clj->js (:vector_snapshot symbol))) :keywordize-keys true))]
     [:span.symbol-preview {:style {:background (:color symbol)
                                    :border-radius (if (= "ellipse" (:shape symbol)) "50%" "3px")}}
      (cond
-       engineering [:svg {:viewBox (diagram/engineeringSymbolViewBox (:shape symbol) (when (:geometry_snapshot symbol) (clj->js (:geometry_snapshot symbol)))) :aria-hidden true} [:path {:d engineering :fill "none" :stroke "#2d5b7e" :stroke-width 4}]]
+       engineering [:svg {:viewBox (diagram/engineeringSymbolViewBox (:shape symbol) snapshot) :aria-hidden true}
+                    ^{:key "stroke"} [:path {:d engineering :fill "none" :stroke "#2d5b7e" :stroke-width 4}]
+                    (when engineering-fill ^{:key "fill"} [:path {:d engineering-fill :fill "#2d5b7e" :stroke "none"}])]
        (= "path" (:shape symbol)) [:svg {:viewBox "0 0 144 74" :aria-hidden true}
                                     [:path {:d (:path symbol) :fill "none" :stroke "#2d5b7e" :stroke-width 3}]]
        (seq vector-parts) [:svg {:viewBox "0 0 144 74" :aria-hidden true}
                            (for [[index part] (map-indexed vector vector-parts)]
-                             (let [attrs (:attrs part)]
-                               ^{:key index}
-                               (if (= "text" (:tagName part))
-                                 [:text (dissoc attrs :text) (:text attrs)]
-                                 [:path attrs])))])]))
+                             (let [attrs (:attrs part)
+                                   element (if (= "text" (:tagName part))
+                                             [:text (dissoc attrs :text) (:text attrs)]
+                                             [:path attrs])]
+                               (with-meta element {:key index})))])]))
 
 (defn- symbol-row
   "显示图例名称、来源和编辑操作。"
@@ -89,9 +93,9 @@
      [:option {:value "path"} "自定义矢量路径"]
      (when (:vector_snapshot form) [:option {:value "customer-vector"} "客户内置矢量图形"])
      [:option {:value "pfd-column-profile"} "参考外轮廓精馏塔（内件待定）"] [:option {:value "pfd-column-tall"} "高细精馏塔（内件待定）"] [:option {:value "pfd-column"} "旧版精馏塔示意"] [:option {:value "pfd-exchanger"} "参考换热器"]
-     [:option {:value "pfd-exchanger-vertical"} "立式换热设备（内件待定）"]
-     [:option {:value "pfd-vessel-horizontal"} "卧式容器（内件待定）"]
-     [:option {:value "pfd-pump-generic"} "泵（型式待定）"]
+     [:option {:value "pfd-exchanger-vertical"} "立式换热器（示意）"]
+     [:option {:value "pfd-vessel-horizontal"} "卧式容器（示意）"]
+     [:option {:value "pfd-pump-generic"} "离心泵（示意）"]
      [:option {:value "pfd-pump"} "参考离心泵"] [:option {:value "pfd-vessel"} "参考容器"]]]
    (when (= "path" (:shape form))
      [:label.form-field [:span "SVG 路径（坐标范围 144 × 74）"]
@@ -231,6 +235,64 @@
         [:summary (str "尚未转换的图形（" (count omitted) " 个）")]
         [:p (str/join "、" (map :name omitted))]])]))
 
+(defn- symbol-ai-missing-row
+  "一个缺失图例的设备类型及生成入口。"
+  [busy? enabled? {:keys [kind name]}]
+  [:div.symbol-ai-missing-row
+   [:span [:strong name] [:small (str " · " kind)]]
+   [:button.link-button {:disabled (or busy? (not enabled?))
+                         :on-click #(rf/dispatch [:symbol-ai/generate [{:kind kind :name name}]])} "生成候选图形"]])
+
+(defn- symbol-ai-draft-card
+  "一个待核对的 AI 候选图例；错误项只显示原因，不提供入库。"
+  [busy? {:keys [kind name path source error]}]
+  [:div.symbol-ai-draft
+   (if error
+     [:p.error-message (str kind "：" error)]
+     [:div.symbol-ai-draft-body
+      [symbol-preview {:shape "path" :path path :color "#ffffff"}]
+      [:div.symbol-ai-draft-fields
+       [:label.form-field [:span (str "图例名称（" kind "）")]
+        [:input {:value (or name "") :max-length 100
+                 :on-change #(rf/dispatch-sync [:symbol-ai/edit-name kind (.. % -target -value)])}]]
+       [:small (or source "AI 生成，待工程核对")]]])
+   [:div.form-actions
+    (when-not error
+      [:button.primary {:disabled busy? :on-click #(rf/dispatch [:symbol-ai/accept kind])} "加入图例库并映射"])
+    [:button.link-button.danger {:on-click #(rf/dispatch [:symbol-ai/dismiss kind])} "放弃"]]])
+
+(defn- symbol-ai-panel
+  "为缺失图例的设备类型生成 AI 候选图形；必须人工核对后才加入图例库，不自动成为客户图例。"
+  [db]
+  (let [missing (state/missing-symbol-types db)
+        drafts (:symbol-ai-drafts db)
+        busy? (:symbol-ai-busy? db)
+        enabled? (get-in db [:ai-config :enabled])
+        acceptable? (some #(and (not (:error %)) (not (str/blank? (str/trim (or (:name %) ""))))) drafts)]
+    (when (or (seq missing) (seq drafts) (:symbol-ai-message db))
+      [:section.symbol-ai-panel
+       [:h3 "AI 生成补缺图例"]
+       [:p.hint "设备类型没有图例时，可由模型按公认 P&ID 惯例（ISO 10628 风格）生成候选图形。生成结果不会自动入库：请逐项核对名称与图形后“加入图例库并映射”；来源标注为“AI 生成，待工程核对”，不冒充客户审定图例。"]
+       (when-not enabled?
+         [:p.hint "尚未配置模型服务，无法生成补缺图例；可在下方手工新增图例。"])
+       (when (:symbol-ai-message db) [:p.hint {:role "status"} (:symbol-ai-message db)])
+       (when busy? [:p.hint {:role "status"} "正在生成候选图形…"])
+       (when (seq missing)
+         [:div.symbol-ai-missing
+          [:h4 (str "缺失图例的设备类型（" (count missing) "）")]
+          (for [item missing] ^{:key (:kind item)} [symbol-ai-missing-row busy? enabled? item])
+          (when (> (count missing) 1)
+            [:div.form-actions
+             [:button {:disabled (or busy? (not enabled?))
+                       :on-click #(rf/dispatch [:symbol-ai/generate missing])} "全部为缺失类型生成"]])])
+       (when (seq drafts)
+         [:div.symbol-ai-drafts
+          [:h4 (str "待核对候选（" (count drafts) "）")]
+          (for [draft drafts] ^{:key (:kind draft)} [symbol-ai-draft-card busy? draft])
+          (when acceptable?
+            [:div.form-actions
+             [:button.primary {:disabled busy? :on-click #(rf/dispatch [:symbol-ai/accept-all])} "全部加入图例库并映射"]])])])))
+
 (defn panel
   "展示图例库、默认映射和编辑表单。"
   []
@@ -243,6 +305,7 @@
      (when library-message [:p.hint {:role "status"} library-message])
      [customer-symbol-library]
      [type-panel db]
+     [symbol-ai-panel db]
      [:div.legend-columns
       [:div [:h3 "设备类型映射"]
        [:p.hint "每个下拉选项来自下方同类型图例；在右侧新增或编辑图例后即可选择。"]

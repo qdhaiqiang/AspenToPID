@@ -14,8 +14,32 @@ function symbolPath(path, map, vertical) {
     return `${px.toFixed(2)},${py.toFixed(2)}`;
   });
 }
-function valveGlyph(vertical) {
-  return symbolPath(customerValve.path,(x,y)=>[4+(x-14)*48/116,16+(y-8)*24/58],vertical);
+// Fit any customer symbol path into a box, preserving aspect ratio and centering.
+function fitPath(path, box) {
+  const nums=(path.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
+  if(nums.length<4 || nums.length%2!==0) return path;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(let i=0;i+1<nums.length;i+=2){
+    const x=nums[i],y=nums[i+1];
+    if(!Number.isFinite(x)||!Number.isFinite(y))return path;
+    if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+  }
+  const w=maxX-minX,h=maxY-minY;
+  if(w<=0||h<=0)return path;
+  const scale=Math.min(box.width/w,box.height/h);
+  const ox=box.x+(box.width-w*scale)/2,oy=box.y+(box.height-h*scale)/2;
+  return symbolPath(path,(x,y)=>[ox+(x-minX)*scale,oy+(y-minY)*scale],false);
+}
+function findSymbol(ref) {
+  if(!ref || !Number.isInteger(ref.file) || typeof ref.name!=='string')return null;
+  return customerSymbols.symbols.find(s=>s.file===ref.file&&s.name===ref.name)||null;
+}
+function valveGlyph(vertical,symbol) {
+  const fitted=fitPath((symbol&&symbol.path)||customerValve.path,{x:4,y:16,width:48,height:24});
+  return vertical?symbolPath(fitted,(x,y)=>[x,y],true):fitted;
+}
+function instrumentGlyph(symbol) {
+  return symbol?fitPath(symbol.path,{x:3,y:3,width:30,height:30}):'M 18 3 A 15 15 0 1 1 17.999 3';
 }
 function actuatorGlyph(vertical,controlled) {
   return controlled?symbolPath(customerActuator.path,(x,y)=>[28+(x-72)*8/29,16+(y-66)*8/29],vertical):'';
@@ -30,31 +54,33 @@ function routePoints(graph, streamId) {
 function controlNode(item, controlled=false) {
   const instrument=item.kind==='instrument', color=item.status==='confirmed'?'#286392':'#a66e24';
   const label=`${item.tag || item.function} · ${item.status==='confirmed'?'已确认':'待确认'}`;
-  const size=instrument?36:56;
+  const size=instrument?36:56, symbol=findSymbol(item.symbol);
   return {id:`pfd-control:${item.id}`,shape:'rect',x:0,y:0,width:size,height:size,zIndex:6,
     markup:[{tagName:'rect',selector:'hit'},{tagName:'rect',selector:'mask'},{tagName:'path',selector:'glyph'},
       {tagName:'path',selector:'actuator'},{tagName:'text',selector:'code'},{tagName:'text',selector:'label'}],
     attrs:{hit:{x:0,y:0,width:size,height:size,fill:'transparent',stroke:'none',pointerEvents:'all'},
       mask:{x:instrument?3:4,y:instrument?3:16,width:instrument?30:48,height:instrument?30:24,
         fill:'#fff',stroke:'none',rx:instrument?15:0,ry:instrument?15:0,pointerEvents:'none'},
-      glyph:{d:instrument?'M 18 3 A 15 15 0 1 1 17.999 3':valveGlyph(false),
+      glyph:{d:instrument?instrumentGlyph(symbol):valveGlyph(false,symbol),
         fill:'none',stroke:color,strokeWidth:instrument?1.8:2.2,pointerEvents:'none'},
       actuator:{d:instrument?'':actuatorGlyph(false,controlled),fill:'none',stroke:color,strokeWidth:2.2,pointerEvents:'none'},
       code:{text:instrument?(item.symbol_code || '?'):'',x:0,y:0,fill:color,fontSize:10,
         textAnchor:'middle',textVerticalAnchor:'middle',pointerEvents:'none'},
       label:{text:label,x:instrument?18:0,y:instrument?30:36,fill:'#60451f',fontSize:10,textAnchor:'middle',textVerticalAnchor:'middle',pointerEvents:'none'}},
     data:{entityKind:'pfd-control',entityId:item.id,kind:item.kind,streamId:item.stream_id,status:item.status,
-      name:item.function,anchor:item.pfd_anchor,controlled}};
+      name:item.function,anchor:item.pfd_anchor,controlled,symbol:item.symbol||null}};
 }
+function symbolKey(ref) { return ref&&Number.isInteger(ref.file)&&typeof ref.name==='string'?`${ref.file}:${ref.name}`:''; }
 function valveOrientation(graph,node,angle) {
   const vertical=Math.abs(Math.sin(angle*Math.PI/180))>Math.SQRT1_2;
   const data=node.getData()||{};
-  if(data.vertical!==vertical || data.geometryControlled!==data.controlled){
-    node.attr('glyph/d',valveGlyph(vertical));
+  if(data.vertical!==vertical || data.geometryControlled!==data.controlled || data.renderedSymbol!==symbolKey(data.symbol)){
+    const symbol=findSymbol(data.symbol);
+    node.attr('glyph/d',valveGlyph(vertical,symbol));
     node.attr('actuator/d',actuatorGlyph(vertical,data.controlled));
     node.attr('mask/x',vertical?16:4);node.attr('mask/y',vertical?4:16);
     node.attr('mask/width',vertical?24:48);node.attr('mask/height',vertical?48:24);
-    node.setData({...data,vertical,geometryControlled:data.controlled},{silent:true});
+    node.setData({...data,vertical,geometryControlled:data.controlled,renderedSymbol:symbolKey(data.symbol)},{silent:true});
   }
   for(const edge of graph.getEdges()){
     const target=edge.getTarget();
@@ -115,6 +141,7 @@ function install(graph,options={}) {
       for(const [key,value] of [['label/text',desired.attrs.label.text],['code/text',desired.attrs.code.text],
                                  ['glyph/stroke',desired.attrs.glyph.stroke],['actuator/stroke',desired.attrs.actuator.stroke],['code/fill',desired.attrs.code.fill]])
         if(node.attr(key)!==value)node.attr(key,value);
+      if(item.kind==='instrument'&&node.attr('glyph/d')!==desired.attrs.glyph.d)node.attr('glyph/d',desired.attrs.glyph.d);
     }
     for(const item of valid.filter(item=>item.kind==='instrument')){
       let edge=graph.getCellById(`pfd-lead:${item.id}`);
@@ -177,4 +204,4 @@ function install(graph,options={}) {
       graph.off('edge:change:vertices',edgeChanged);graph.off('edge:change:source',edgeChanged);graph.off('edge:change:target',edgeChanged);
       graph.off('node:mousedown',begin);graph.off('node:mouseup',cancelClick);graph.off('node:moved',end);graph.off('render:done',schedule);graph.off('aspen:layer-restored',schedule);}};
 }
-module.exports={install,routePoints,controlNode};
+module.exports={install,routePoints,controlNode,valveGlyph,instrumentGlyph,findSymbol,fitPath,defaultValve:customerValve};

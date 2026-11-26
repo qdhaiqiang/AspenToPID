@@ -7,9 +7,13 @@ function annotationCell(annotation) {
     ...(annotation.note ? { labels: [{ attrs: { label: { text: annotation.note, fill: '#806344', fontSize: 12 },
       body: { fill: '#fff', fillOpacity: 0.95 } } }] } : {}), zIndex:1};
 }
-function annotationTextNode(annotation) {
+function textBox(annotation) {
   const width=Math.max(20,Array.from(annotation.text).reduce((n,c)=>n+(c.codePointAt(0)>0x2e80?14:8),0)+8);
-  return {id:`annotation:${annotation.id}`,x:annotation.position.x,y:annotation.position.y,width,height:24,shape:'rect',
+  return {x:annotation.position.x,y:annotation.position.y,width,height:24};
+}
+function annotationTextNode(annotation) {
+  const box=textBox(annotation);
+  return {id:`annotation:${annotation.id}`,x:box.x,y:box.y,width:box.width,height:box.height,shape:'rect',
     attrs:{body:{fill:'transparent',stroke:'none'},label:{text:annotation.text,fill:'#263b4b',fontSize:14,refX:4,refY:'50%',textAnchor:'start',textVerticalAnchor:'middle'}},
     data:{entityKind:'annotation-text',entityId:annotation.id,position:annotation.position,name:'图面文字'},zIndex:2};
 }
@@ -93,4 +97,4 @@ function installAnnotationDrag(graph, allowed, complete) {
   graph.on('edge:mousedown',begin);document.addEventListener('keydown',cancel);
   return ()=>{reset(true);graph.off('edge:mousedown',begin);document.removeEventListener('keydown',cancel);};
 }
-module.exports={annotationCell,annotationTextNode,renderAnnotations,installDrawing,installAnnotationDrag};
+module.exports={annotationCell,annotationTextNode,textBox,renderAnnotations,installDrawing,installAnnotationDrag};

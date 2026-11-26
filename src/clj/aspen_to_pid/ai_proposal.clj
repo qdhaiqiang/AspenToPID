@@ -79,6 +79,14 @@
   [config input]
   (let [client (-> (HttpClient/newBuilder) (.connectTimeout (Duration/ofSeconds 10)) (.followRedirects HttpClient$Redirect/NEVER) .build)
         messages [{:role "system" :content (cond
+                                            (contains? input "symbol_items")
+                                            (str "你是 PFD 设备示意图生成器，按公认 P&ID 惯例（ISO 10628 风格）为设备类型画简洁的描边轮廓。"
+                                                 "坐标系宽 144、高 74，原点在左上角，横向 0 到 144、纵向 0 到 74。"
+                                                 "只画外轮廓和必要的示意线条，不填充、不写文字、不标尺寸、不画接口接管。"
+                                                 "对每个输入设备返回 1 到 6 条 SVG path；只返回 JSON："
+                                                 "{\"symbols\":[{\"kind\":\"输入给定的 kind\",\"paths\":[\"M ... Z\"]}]}。"
+                                                 "paths 只能包含 M L H V C S Q T A Z 命令与数字，坐标必须落在 0 到 144（横）或 0 到 74（纵）范围内。"
+                                                 "kind 必须原样使用输入值，不得新增或改写设备类型；无法绘制时对该 kind 返回空 paths。")
                                             (contains? input "selected_ids")
                                             (str "你是选中设备图面排列的意图分类器，只返回 JSON，禁止添加字段。"
                                                  "明确要求左对齐返回 {\"operation\":\"arrange\",\"arrangement\":\"align-left\"}；"
@@ -106,7 +114,9 @@
                   {:role "user" :content (json/write-str input)}]
         payload (json/write-str (cond-> {:model (:model config) :messages messages :temperature 0}
                                   (= "api.deepseek.com" (:host config))
-                                  (assoc :response_format {:type "json_object"} :thinking {:type "disabled"} :max_tokens 1024)))
+                                  (assoc :response_format {:type "json_object"} :thinking {:type "disabled"} :max_tokens 1024)
+                                  (contains? input "symbol_items")
+                                  (assoc :max_tokens 4096)))
         builder (-> (HttpRequest/newBuilder (URI/create (:endpoint config)))
                     (.timeout (Duration/ofSeconds 30)) (.header "Content-Type" "application/json")
                     (.POST (HttpRequest$BodyPublishers/ofString payload)))

@@ -43,6 +43,7 @@
 (def ^:private renderer-files
   ["src/cljs/aspen_to_pid/frontend/pfd-symbols.js" "src/cljs/aspen_to_pid/frontend/pfd-port-geometry-v1.js"
    "src/cljs/aspen_to_pid/frontend/pfd-symbol-renderer-v1.js"
+   "src/cljs/aspen_to_pid/frontend/pfd-symbol-renderer-v2.js"
    "src/cljs/aspen_to_pid/frontend/customer-vector.js"
    "src/cljs/aspen_to_pid/frontend/diagram.js"
    "src/cljs/aspen_to_pid/frontend/branch-diagram.js"
@@ -82,7 +83,7 @@
 (defn- geometry-snapshot? [shape snapshot]
   (let [definition (get snapshot "definition") height (or (get definition "height") 200)
         required #{"label" "left" "right" "paths" "portMinY" "portMaxY"}
-        allowed (into required ["height" "internalLabel" "noteY" "noteFontSize"])
+        allowed (into required ["height" "internalLabel" "noteY" "noteFontSize" "filled"])
         paths (get definition "paths")]
     (and (engineering-shape? shape)
          (valid-keys? snapshot #{"schema_version" "shape" "definition"} #{"schema_version" "shape" "definition"})
@@ -95,6 +96,10 @@
          (or (nil? (get definition "internalLabel")) (and (string? (get definition "internalLabel")) (<= (count (get definition "internalLabel")) 200)))
          (or (nil? (get definition "noteY")) (number-in? (get definition "noteY") 0 height))
          (or (nil? (get definition "noteFontSize")) (number-in? (get definition "noteFontSize") 1 100))
+         (or (nil? (get definition "filled"))
+             (and (vector? (get definition "filled"))
+                  (= (count (get definition "filled")) (count (set (get definition "filled"))))
+                  (every? (fn [i] (and (integer? i) (<= 0 i) (< i (count paths)))) (get definition "filled"))))
          (vector? paths) (<= 1 (count paths) 50)
          (every? (fn [path] (and (vector? path) (<= 2 (count path) 200)
                                  (every? (fn [point] (and (vector? point) (= 2 (count point))

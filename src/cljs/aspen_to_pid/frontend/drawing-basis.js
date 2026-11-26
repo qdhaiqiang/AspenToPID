@@ -5,9 +5,9 @@ const predefinedGeometry = require('./pfd-symbols.js');
 const { validGeometrySnapshot } = require('./diagram.js');
 const registry = Object.freeze({
   'pfd-tower-profile': { kind: 'distillation-column', shape: 'pfd-column-profile', source: '参考 T-101 样图塔体外形自绘，内件与尺寸待定' },
-  'pfd-hx-vertical': { kind: 'heat-exchanger', shape: 'pfd-exchanger-vertical', source: '参考 T-101 样图设备外形自绘，内件与尺寸待定' },
-  'pfd-vessel-horizontal': { kind: 'vessel', shape: 'pfd-vessel-horizontal', source: '参考 T-101 样图设备外形自绘，内件与尺寸待定' },
-  'pfd-pump-generic': { kind: 'pump', shape: 'pfd-pump-generic', source: '参考 T-101 样图泵外形自绘，型式待定' },
+  'pfd-hx-vertical': { kind: 'heat-exchanger', shape: 'pfd-exchanger-vertical', source: '按 ISO 10628 惯例自绘，待工程核对' },
+  'pfd-vessel-horizontal': { kind: 'vessel', shape: 'pfd-vessel-horizontal', source: '按 ISO 10628 惯例自绘，待工程核对' },
+  'pfd-pump-generic': { kind: 'pump', shape: 'pfd-pump-generic', source: '按 ISO 10628 惯例自绘，待工程核对' },
   'pfd-tower-tall': { kind: 'distillation-column', shape: 'pfd-column-tall', source: '参照 T-101 塔体轮廓自绘，内件与尺寸待定' },
   'pfd-heat': { kind: 'heat-exchanger', shape: 'pfd-exchanger', source: '参照 T-101 样图自绘，待工程审核' },
   'pfd-pump': { kind: 'pump', shape: 'pfd-pump', source: '参照 T-101 样图自绘，待工程审核' },

@@ -62,7 +62,7 @@
   "units": [
     {
       "id": "CAND-FEED-TANK",
-      "name": "配液罐（候选）",
+      "name": "配液罐",
       "type": "vessel",
       "ports": [
         {
@@ -106,12 +106,17 @@
         "type": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "V-101"
     },
     {
       "id": "CAND-FEED-PUMP",
-      "name": "进料泵（候选）",
+      "name": "进料泵",
       "type": "pump",
       "ports": [
         {
@@ -155,12 +160,17 @@
         "type": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "P-101"
     },
     {
       "id": "T101CONT",
-      "name": "连续精馏塔（候选）",
+      "name": "连续精馏塔",
       "type": "distillation-column",
       "ports": [
         {
@@ -255,12 +265,17 @@
         "type": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "T-101"
     },
     {
       "id": "CAND-CONDENSER",
-      "name": "塔顶冷凝器（候选）",
+      "name": "塔顶冷凝器",
       "type": "heat-exchanger",
       "ports": [
         {
@@ -304,12 +319,17 @@
         "type": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "E-101"
     },
     {
       "id": "CAND-REFLUX-DRUM",
-      "name": "回流罐（候选）",
+      "name": "回流罐",
       "type": "vessel",
       "ports": [
         {
@@ -369,12 +389,17 @@
         "type": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "V-102"
     },
     {
       "id": "CAND-REFLUX-PUMP",
-      "name": "回流泵（候选）",
+      "name": "回流泵",
       "type": "pump",
       "ports": [
         {
@@ -418,12 +443,17 @@
         "type": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "P-102"
     },
     {
       "id": "CAND-REBOILER",
-      "name": "再沸器（候选）",
+      "name": "再沸器",
       "type": "heat-exchanger",
       "ports": [
         {
@@ -483,14 +513,19 @@
         "type": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "E-102"
     }
   ],
   "streams": [
     {
       "id": "CAND-RAW",
-      "name": "原料至配液罐（候选）",
+      "name": "原料至配液罐",
       "from": null,
       "to": {
         "unit_id": "CAND-FEED-TANK",
@@ -512,12 +547,17 @@
         "to": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-101"
     },
     {
       "id": "CAND-FEED-SUCTION",
-      "name": "配液罐至进料泵（候选）",
+      "name": "配液罐至进料泵",
       "from": {
         "unit_id": "CAND-FEED-TANK",
         "port_id": "out"
@@ -542,8 +582,13 @@
         "to": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-102"
     },
     {
       "id": "FEED",
@@ -598,12 +643,17 @@
         "mass_fractions": {
           "origin": "aspen-export",
           "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/FEED/components/*/mass_fraction"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-103"
     },
     {
       "id": "CAND-OVERHEAD",
-      "name": "塔顶气相（候选）",
+      "name": "塔顶气相",
       "from": {
         "unit_id": "T101CONT",
         "port_id": "top"
@@ -628,12 +678,17 @@
         "to": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-104"
     },
     {
       "id": "CAND-CONDENSATE",
-      "name": "冷凝液（候选）",
+      "name": "冷凝液",
       "from": {
         "unit_id": "CAND-CONDENSER",
         "port_id": "out"
@@ -658,8 +713,13 @@
         "to": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-105"
     },
     {
       "id": "DIST",
@@ -711,12 +771,17 @@
         "mass_fractions": {
           "origin": "aspen-export",
           "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/DIST/components/*/mass_fraction"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-106"
     },
     {
       "id": "CAND-REFLUX-SUCTION",
-      "name": "回流泵入口（候选）",
+      "name": "回流泵入口",
       "from": {
         "unit_id": "CAND-REFLUX-DRUM",
         "port_id": "reflux"
@@ -741,12 +806,17 @@
         "to": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-107"
     },
     {
       "id": "CAND-REFLUX",
-      "name": "回流（候选）",
+      "name": "回流",
       "from": {
         "unit_id": "CAND-REFLUX-PUMP",
         "port_id": "out"
@@ -771,12 +841,17 @@
         "to": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-108"
     },
     {
       "id": "CAND-BOTTOM-DRAW",
-      "name": "塔底至再沸器（候选）",
+      "name": "塔底至再沸器",
       "from": {
         "unit_id": "T101CONT",
         "port_id": "bottom"
@@ -801,12 +876,17 @@
         "to": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-109"
     },
     {
       "id": "CAND-BOILUP",
-      "name": "再沸汽化返回（候选）",
+      "name": "再沸汽化返回",
       "from": {
         "unit_id": "CAND-REBOILER",
         "port_id": "boilup"
@@ -831,8 +911,13 @@
         "to": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-110"
     },
     {
       "id": "BOTTOM",
@@ -884,8 +969,13 @@
         "mass_fractions": {
           "origin": "aspen-export",
           "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / streams/BOTTOM/components/*/mass_fraction"
+        },
+        "tag": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
         }
-      }
+      },
+      "tag": "S-111"
     }
   ],
   "field_provenance": {

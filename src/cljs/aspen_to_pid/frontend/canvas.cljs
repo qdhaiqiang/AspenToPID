@@ -171,7 +171,7 @@
 
 (defn- mount-graph!
   "布局并装载图形；释放后忽略尚未完成的布局结果。"
-  [container review-host graph-ref focused-ref drag-ref control-ref data symbols mapping positions routes label-offsets annotations mode-ref box-ref]
+  [container review-host graph-ref focused-ref drag-ref control-ref data symbols mapping positions routes label-offsets annotations mode-ref box-ref viewport-ref]
   (let [graph (Graph. (clj->js {:container container :autoResize true :grid true :panning false :mousewheel {:enabled true :zoomAtMousePosition true :minScale 0.1 :maxScale 2}
                                 :interacting (fn [view] (and (drag-context/editable-version? @(rf/subscribe [:app]))
                                                              (not (layers/locked (.-cell view) (clj->js @layer-settings)))))
@@ -180,7 +180,7 @@
         canvas-context {:model data :sheet (get-in initial-db [:drawing_book :active_id])
                         :generation (:generation initial-db) :drawing-id (get-in initial-db [:remote :drawing-id])
                         :version (get-in initial-db [:remote :drawing-base])}
-        active? (atom true) loaded? (atom false) control-fitted? (atom false)
+        active? (atom true) loaded? (atom false) control-fitted? (atom false) viewport-restored? (atom false)
         control-controller (pfd-control-layer/install graph
                              #js {:start (fn [_ item]
                                            (let [db @(rf/subscribe [:app])]
@@ -193,7 +193,7 @@
                                                              (js->clj context :keywordize-keys true)]))
                                   :current #(clj->js (:pid @(rf/subscribe [:app])))
                                   :error #(rf/dispatch [:pid/error %])
-                                  :onSettled (fn [] (when (and @active? (not @control-fitted?))
+                                  :onSettled (fn [] (when (and @active? (not @control-fitted?) (not @viewport-restored?))
                                                       (reset! control-fitted? true)
                                                       (js/requestAnimationFrame #(when @active? (.zoomToFit graph (clj->js {:padding 35 :maxScale 1.5}))))))
                                   :afterSync #(layers/apply graph (clj->js @layer-settings))})
@@ -216,7 +216,9 @@
                                                 :complete #(rf/dispatch-sync [:editor/box-complete (js->clj %)])
                                                 :cancel #(rf/dispatch-sync [:editor/cancel-mode])})
         dispose-viewport (viewport/install graph container #js {:padding 35 :maxScale 1.5})
-        dispose-review (review/mountReview graph container review-host)
+        dispose-review (review/mountReview graph container review-host
+                                           #js {:onSummary (fn [summary]
+                                                             (rf/dispatch [:layout/summary (when summary (js->clj summary :keywordize-keys true))]))})
         label-layout (auto-labels/mountAutoPlace graph container
                                                  #(clj->js (:label_offsets @(rf/subscribe [:app])))
                                                  (fn [labels badges]
@@ -258,7 +260,13 @@
                    (layers/apply graph (clj->js @layer-settings))
                    (.schedule label-layout)
                    (reset! loaded? true)
-                   (.zoomToFit graph (clj->js {:padding 35 :maxScale 1.5}))
+                   (let [saved (.-current viewport-ref)]
+                     (if (and saved
+                              (= (:generation saved) (:generation initial-db))
+                              (= (:width saved) (.-clientWidth container))
+                              (= (:height saved) (.-clientHeight container)))
+                       (do (reset! viewport-restored? true) (.matrix graph (:matrix saved)))
+                       (.zoomToFit graph (clj->js {:padding 35 :maxScale 1.5}))))
                    (js/requestAnimationFrame
                     (fn [] (when @active?
                              (let [db @(rf/subscribe [:app])]
@@ -272,13 +280,13 @@
                      (rf/dispatch [:canvas/measured canvas-context (into {} (map (fn [node] [(:id node) (select-keys node [:x :y])]) nodes))
                                    (into {} (map (fn [node] [(:id node) (select-keys node [:width :height])]) nodes))])))))
         (.catch (fn [error] (when @active? (rf/dispatch [:canvas-error canvas-context (.-message error)])))))
-    (fn [] (reset! active? false) (.disconnect resize-observer) (dispose-events) (dispose-vertex-priority) (dispose-review) (dispose-viewport) (layers/cancelRefresh graph) (.dispose label-layout) (.dispose control-controller) (dispose-annotation-drag) (dispose-drawing) (dispose-box) (.dispose ^js drag-controller) (set! (.-current drag-ref) nil) (set! (.-current control-ref) nil) (set! (.-current graph-ref) nil) (.dispose graph))))
+    (fn [] (reset! active? false) (.disconnect resize-observer) (when (.-current graph-ref) (set! (.-current viewport-ref) {:matrix (.matrix graph) :width (.-clientWidth container) :height (.-clientHeight container) :generation (:generation initial-db)})) (dispose-events) (dispose-vertex-priority) (dispose-review) (dispose-viewport) (layers/cancelRefresh graph) (.dispose label-layout) (.dispose control-controller) (dispose-annotation-drag) (dispose-drawing) (dispose-box) (.dispose ^js drag-controller) (set! (.-current drag-ref) nil) (set! (.-current control-ref) nil) (set! (.-current graph-ref) nil) (.dispose graph))))
 
 (defn canvas
   "挂载 X6 画布；仅在模型、图例或重新布局时重建。"
   [data symbols mapping positions routes label-offsets generation drawing-book sheet]
   (let [container (hooks/use-ref nil) review-ref (hooks/use-ref nil) graph-ref (hooks/use-ref nil) shell-ref (hooks/use-ref nil)
-        focused-ref (hooks/use-ref nil) mode-ref (hooks/use-ref nil) drag-ref (hooks/use-ref nil) control-ref (hooks/use-ref nil) box-ref (hooks/use-ref nil) db @(rf/subscribe [:app])
+        focused-ref (hooks/use-ref nil) mode-ref (hooks/use-ref nil) drag-ref (hooks/use-ref nil) control-ref (hooks/use-ref nil) box-ref (hooks/use-ref nil) viewport-ref (hooks/use-ref nil) db @(rf/subscribe [:app])
         selection (:selected-element db) request (:canvas-focus db) mode (:draw-mode db)
         layer-state @layer-settings]
     (set! (.-current mode-ref) mode)
@@ -286,7 +294,7 @@
     (hooks/use-effect
      (fn []
        (when (and (.-current container) (.-current review-ref) data)
-         (mount-graph! (.-current container) (.-current review-ref) graph-ref focused-ref drag-ref control-ref data symbols mapping positions routes label-offsets (:annotations db) mode-ref box-ref)))
+         (mount-graph! (.-current container) (.-current review-ref) graph-ref focused-ref drag-ref control-ref data symbols mapping positions routes label-offsets (:annotations db) mode-ref box-ref viewport-ref)))
      [data symbols mapping generation])
     (hooks/use-effect
      (fn [] (when-let [controller (.-current control-ref)]
