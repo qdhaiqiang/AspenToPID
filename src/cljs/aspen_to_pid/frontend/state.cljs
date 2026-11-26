@@ -25,8 +25,8 @@
 (def engineering-symbols
   [{:id "pfd-tower-profile" :kind "distillation-column" :name "精馏塔外轮廓（内件待定）" :shape "pfd-column-profile" :color "#ffffff" :source "参考 T-101 样图塔体外形自绘，内件与尺寸待定"}
    {:id "pfd-hx-vertical" :kind "heat-exchanger" :name "立式换热器（示意）" :shape "pfd-exchanger-vertical" :color "#ffffff" :source "按 ISO 10628 惯例自绘，待工程核对"}
-   {:id "pfd-vessel-horizontal" :kind "vessel" :name "卧式容器（示意）" :shape "pfd-vessel-horizontal" :color "#ffffff" :source "按 ISO 10628 惯例自绘，待工程核对"}
-   {:id "pfd-pump-generic" :kind "pump" :name "离心泵（示意）" :shape "pfd-pump-generic" :color "#ffffff" :source "按 ISO 10628 惯例自绘，待工程核对"}
+   {:id "pfd-vessel-horizontal" :kind "vessel" :name "卧式容器（带集液包）" :shape "pfd-vessel-horizontal" :color "#ffffff" :source "内置客户图例（一）图形"}
+   {:id "pfd-pump-generic" :kind "pump" :name "离心泵（客户图例）" :shape "pfd-pump-generic" :color "#ffffff" :source "内置客户图例（一）图形"}
    {:id "pfd-tower-tall" :kind "distillation-column" :name "高细精馏塔（内件待定）" :shape "pfd-column-tall" :color "#ffffff" :source "参照 T-101 塔体轮廓自绘，内件与尺寸待定"}
    {:id "pfd-heat" :kind "heat-exchanger" :name "卧式换热器" :shape "pfd-exchanger" :color "#ffffff" :source "参照 T-101 样图自绘，待工程审核"}
    {:id "pfd-pump" :kind "pump" :name "离心泵" :shape "pfd-pump" :color "#ffffff" :source "参照 T-101 样图自绘，待工程审核"}

@@ -229,7 +229,7 @@ test('参考塔体外形保留明确端口，内部不再标注待定', async ()
   assert.equal(graph.edges.find(e=>e.id==='stream:bottom-draw').source.port, 'port:column-01:bottom');
 });
 
-test('参考设备按 ISO 10628 惯例绘制标准符号，符号细节不影响端口吸附外壳且九条物流端点不变', async () => {
+test('参考设备采用内置客户图例符号，符号细节不影响端口吸附外壳且九条物流端点不变', async () => {
   const demo = JSON.parse(await readFile('fixtures/synthetic/continuous-methanol-water-demo.json', 'utf8'));
   const symbolData = requireSymbolData();
   const library = [

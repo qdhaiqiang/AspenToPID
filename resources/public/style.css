@@ -132,6 +132,18 @@ button.primary:hover:not(:disabled) { background: #245b89; color: #fff; }
 .properties input:not([type=file]) { width: 100%; }
 .inspector-section { padding: 10px; border-bottom: 1px solid #bdc5ca; }
 .inspector-heading { margin-bottom: 9px; color: #4d5a63; font-size: 11px; font-weight: 700; }
+.inspector-collapsible > summary { margin: -2px 0; color: #4d5a63; font-size: 11px; font-weight: 700; cursor: pointer; user-select: none; }
+.inspector-collapsible[open] > summary { margin-bottom: 9px; }
+.json-viewer .json-meta { display: flex; gap: 18px; margin: 10px 0; color: #687680; font-size: 12px; }
+.json-tree { max-height: 72vh; overflow: auto; padding: 8px 10px; border: 1px solid #cfd8de; background: #fbfdfe; font-size: 12.5px; }
+.json-node > summary { padding: 2px 0; cursor: pointer; user-select: none; }
+.json-children { margin-left: 14px; padding-left: 10px; border-left: 1px solid #dfe6ea; }
+.json-key { margin-right: 8px; color: #245b89; font-weight: 600; font-family: Consolas, monospace; }
+.json-badge { color: #8a97a3; font-size: 11px; }
+.json-leaf { display: flex; gap: 8px; align-items: baseline; padding: 2px 0 2px 2px; }
+.json-value { color: #35424b; overflow-wrap: anywhere; white-space: pre-wrap; }
+.json-more { margin: 4px 0; color: #933c36; }
+.json-raw { max-height: 72vh; overflow: auto; padding: 12px; border: 1px solid #cfd8de; background: #f5f8fa; color: #35424b; font-size: 12px; line-height: 1.5; }
 .property-row { display: grid; grid-template-columns: 40% minmax(0,1fr); gap: 6px; padding: 6px 0; border-bottom: 1px solid #d2d8dc; }
 .property-row span, .property-field { color: #687680; }
 .property-row code { overflow-wrap: anywhere; color: #35424b; font-family: Consolas, monospace; }

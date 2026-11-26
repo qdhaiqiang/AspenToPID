@@ -18,6 +18,7 @@
             [aspen-to-pid.frontend.state :as state] [clojure.string :as str]
             [aspen-to-pid.frontend.storage :as storage]
             [aspen-to-pid.frontend.tables :as tables]
+            [aspen-to-pid.frontend.json-viewer :as json-viewer]
             ["./t101-reference-book.js" :as customer-reference]
             ["./continuous-candidate.js" :as continuous-candidate]
             [reagent.core :as r]
@@ -40,6 +41,7 @@
    {:id :pid :label "P&ID 初稿" :hint "阀门和仪表候选审核"}
    {:id :versions :label "图纸版本" :hint "图纸与图例版本管理"}
    {:id :tables :label "设备与物流表" :hint "所选图纸版本的配套表格"}
+   {:id :data :label "数据查看" :hint "导入 JSON 的结构与数据值"}
    {:id :legends :label "图例管理" :hint "图例库与设备类型映射"}
    {:id :dxf :label "DXF 交换" :hint "DXF 导出与差异识别"}])
 
@@ -100,6 +102,7 @@
    :pid "M4 5v14 M20 5v14 M4 8h5l3-3 3 3h5 M4 16h5l3 3 3-3h5 M9 8l3 3 3-3"
    :versions "M12 3a9 9 0 1 1-8.5 6 M3 4v5h5 M12 7v5l3 2"
    :tables "M3 5h18v14H3z M3 10h18 M3 14h18 M9 5v14 M15 5v14"
+   :data "M9 3c-2 0-2.5 1-2.5 2.5V8c0 1.2-.8 2-2 2 1.2 0 2 .8 2 2v2.5C6.5 18 7 19 9 19 M15 3c2 0 2.5 1 2.5 2.5V8c0 1.2.8 2 2 2-1.2 0-2 .8-2 2v2.5c0 1.5-.5 2.5-2.5 2.5"
    :legends "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 17h6 M17 14v6"
    :dxf "M4 7h12 M13 4l3 3-3 3 M20 17H8 M11 14l-3 3 3 3"})
 
@@ -429,13 +432,11 @@
    [design/panel db]
    [port-editor/panel db]
    (when (contains? #{"unit" "stream"} (:kind selected-element)) [provenance/panel db])
-   [:div.inspector-section
-    [:div.inspector-heading "案例信息"]
+   [:details.inspector-section.inspector-collapsible
+    [:summary "案例信息"]
     [:div.property-row [:span "数据来源"] [:code (or (get-in case [:provenance :origin]) "—")]]
     [:div.property-row [:span "模拟状态"] [:code (or (get-in case [:simulation :run_status]) "—")]]
-    [:div.property-row [:span "设备 / 物流"] [:code (str (count (:units case)) " / " (count (:streams case)))]]]
-   [:div.inspector-section
-    [:div.inspector-heading "使用提示"]
+    [:div.property-row [:span "设备 / 物流"] [:code (str (count (:units case)) " / " (count (:streams case)))]]
     [:p.hint "拖动设备调整位置，选中物流后可编辑折点。保存版本后可恢复画布布局。"]]])
 
 (defn- inspector
@@ -578,6 +579,7 @@
                         (reset! inspector-mode :properties)
                         (activate-view! :drawing)
                         (rf/dispatch [:select-element kind id label true]))]]
+       [:div.feature-page {:hidden (not= @active-view :data)} [json-viewer/panel db]]
        [:div.feature-page {:hidden (not= @active-view :legends)} [legend/panel]]
        [:div.feature-page {:hidden (not= @active-view :dxf)} [dxf/panel]]]
       (when @show-inspector? [inspector db])]

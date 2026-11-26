@@ -77,8 +77,8 @@
   (when-let [unit (current-unit db)]
     (let [draft? (same-target? db unit) form (if draft? (:design-form db) (values-for unit))
           branch? (= "0.3.0" (get-in db [:case :schema_version]))]
-      [:div.inspector-section
-       [:div.inspector-heading "设备设计条件"]
+      [:details.inspector-section.inspector-collapsible
+       [:summary "设备设计条件"]
        [:p.hint (if branch? "支路图纸请在绘图依据的支路临时预览中修改设备设计条件。" "设计值由用户提供，与物流操作温压分开；留空为待定。")]
        (for [[field label] fields]
          ^{:key (name field)}

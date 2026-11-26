@@ -52,8 +52,8 @@
           field (or (:field draft) :name) entry (get-in item [:field_provenance field])
           origin (or (:origin draft) (:origin entry) "unknown")
           reference (or (:reference draft) (:source_reference entry) "")]
-      [:div.inspector-section
-       [:div.inspector-heading "字段来源声明"]
+      [:details.inspector-section.inspector-collapsible
+       [:summary "字段来源声明"]
        [:p.hint "人工登记来源及依据，不自动验证真实性；不改变字段值。"]
        [:label.property-field "字段"
         [:select {:value (name field) :on-change #(rf/dispatch-sync [:provenance/select-field (keyword (.. % -target -value))])}

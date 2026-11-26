@@ -94,8 +94,8 @@
      (when (:vector_snapshot form) [:option {:value "customer-vector"} "客户内置矢量图形"])
      [:option {:value "pfd-column-profile"} "参考外轮廓精馏塔（内件待定）"] [:option {:value "pfd-column-tall"} "高细精馏塔（内件待定）"] [:option {:value "pfd-column"} "旧版精馏塔示意"] [:option {:value "pfd-exchanger"} "参考换热器"]
      [:option {:value "pfd-exchanger-vertical"} "立式换热器（示意）"]
-     [:option {:value "pfd-vessel-horizontal"} "卧式容器（示意）"]
-     [:option {:value "pfd-pump-generic"} "离心泵（示意）"]
+     [:option {:value "pfd-vessel-horizontal"} "卧式容器（带集液包）"]
+     [:option {:value "pfd-pump-generic"} "离心泵（客户图例）"]
      [:option {:value "pfd-pump"} "参考离心泵"] [:option {:value "pfd-vessel"} "参考容器"]]]
    (when (= "path" (:shape form))
      [:label.form-field [:span "SVG 路径（坐标范围 144 × 74）"]

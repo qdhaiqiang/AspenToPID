@@ -101,8 +101,8 @@
   (let [selection (:selected-element db)
         unit (first (filter #(= (:id selection) (:id %)) (get-in db [:case :units])))]
     (when (and (= "unit" (:kind selection)) unit)
-      [:div.inspector-section
-       [:div.inspector-heading "设备端口"]
+      [:details.inspector-section.inspector-collapsible
+       [:summary "设备端口"]
        [:p.hint "方位和偏移为图面连接位置；确认后相关折线重置，并标记待工程审核。"]
        (for [port (:ports unit)]
          ^{:key (:id port)} [port-row unit port (get-in db [:port-drafts (:id unit) (:id port)]) (unit-symbol db unit)])])))
