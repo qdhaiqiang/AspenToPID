@@ -16,12 +16,12 @@ const descriptions = {
   PORT_LEAD_MISMATCH: '设备端口与图例引线不一致',
   CONTROL_OFF_PIPE: '阀门未落在关联管线上', CONTROL_LEAD_MISSING: '仪表引线缺失',
   CONTROL_LEAD_OFF_PIPE: '仪表测点未落在关联管线上', CONTROL_SIGNAL_INVALID: '控制关系端点或方向不完整',
-  CONTROL_REVIEW_SCOPE: '控制关系仍需人工核查',
+  CONTROL_SIGNAL_COLLISION: '控制信号与其他图元相交或重叠', CONTROL_CHECK_INCOMPLETE: '控制信号检查未完成',
   PRODUCT_POSITION: '输出边界的位置需要核对', FEED_POSITION: '输入边界的位置需要核对',
   MERGE_WITHOUT_JUNCTION: '管线交汇处缺少明确连接点',
   CROSSING: '管线交叉', LINE_OVERLAP: '管线重叠', DANGLING_END: '管线端点未连接',
   MISSING_TAG: '缺少设备位号', MISSING_STREAM_ID: '缺少物流编号', UNCONNECTED_NODE: '设备未连接',
-  MISSING_FOOTER: '图框说明不在检查范围', MISSING_TITLE: '图框标题不在检查范围', TEXT_TOO_SMALL: '文字可能过小',
+  MISSING_FOOTER: '图签缺少数据来源或审核状态', MISSING_TITLE: '缺少图名', TEXT_TOO_SMALL: '文字可能过小',
   LINE_DIAGONAL: '管线存在斜段', PORT_CROWDED: '端口过密', PORT_AMBIGUOUS: '端口连接不明确',
   WHITESPACE_POCKET: '图面空白较多', WHITESPACE_UNBALANCED: '图面内容分布不均',
   LINE_THROUGH_NODE_BOUNDS: '管线进入其他设备包围框',
@@ -52,7 +52,9 @@ const guidance = {
   PORT_LEAD_MISMATCH: '重新生成图例及端口后检查连接；再结合已确认的图例和工艺数据人工核对。',
   CONTROL_OFF_PIPE: '重新调整阀门位置和物流绑定。', CONTROL_LEAD_MISSING: '检查仪表及其测点引线。',
   CONTROL_LEAD_OFF_PIPE: '检查测点引线与关联物流的位置。', CONTROL_SIGNAL_INVALID: '检查信号关系的起点、终点及方向。',
-  CONTROL_REVIEW_SCOPE: '检查信号线交叉、测点及控制逻辑，并由工程师确认。',
+  CONTROL_SIGNAL_COLLISION: '核对相关信号路径、测点引线、管线和文字位置。',
+  CONTROL_CHECK_INCOMPLETE: '请分幅并重新检查控制线。',
+  MISSING_TITLE: '请在图册中补充图名。', MISSING_FOOTER: '请核对图签中显示的数据来源和审核状态。',
   PRODUCT_POSITION: '核对输出边界和物流方向；项目图面规则可能有所不同。',
   FEED_POSITION: '核对输入边界和物流方向；项目图面规则可能有所不同。',
   MERGE_WITHOUT_JUNCTION: '核对端点，只有明确建立连接点才能表示连接。',
@@ -75,14 +77,12 @@ const pidDescriptions = { BOX_OVERLAP: '对象包围框重叠', BOX_TOUCH: '对�
   LINE_THROUGH_BOX: '线条穿过对象包围框', LINE_THROUGH_NODE_BOUNDS: '线条进入其他对象包围框',
   LINE_OVERLAP: '线条重叠', CROSSING: '线条交叉' };
 const pidGuidance = '检查相关对象的实际轮廓和线条；候选示意线不能仅凭相交判定连接。';
-const outsideScope = new Set(['MISSING_TITLE', 'MISSING_FOOTER']);
+const {readFrame} = require('./review-frame.js');
 
 function summarize(result) {
-  const findings = Array.isArray(result.findings) ? result.findings : [];
-  const visible = findings.filter(f => !outsideScope.has(f.code));
+  const visible = Array.isArray(result.findings) ? result.findings : [];
   return { findings: visible, errors: visible.filter(f => f.severity === 'ERROR').length,
-    warnings: visible.filter(f => f.severity === 'WARN').length,
-    hasFrameNotice: findings.some(f => outsideScope.has(f.code)) };
+    warnings: visible.filter(f => f.severity === 'WARN').length };
 }
 
 function cellLabel(graph, id) {
@@ -292,7 +292,7 @@ function capture(graph, container, options = {}) {
   for (const edge of [...edges, ...annotations, ...controlLeads, ...controlSignals, ...portLeads]) for (const point of edge.points) { point[0] -= minX; point[1] -= minY; }
   const result = { name: '当前画布', kind: pid ? 'pid' : 'pfd', canvas: { width: maxX-minX, height: maxY-minY,
     ...(options.intendedWidthMm !== undefined ? {intended_width_mm:options.intendedWidthMm} : {}),
-    ...(options.intendedHeightMm !== undefined ? {intended_height_mm:options.intendedHeightMm} : {}) }, nodes, edges, annotations, labels, ...(!pid ? {port_leads:portLeads, control_leads:controlLeads, control_signals:controlSignals} : {}) };
+    ...(options.intendedHeightMm !== undefined ? {intended_height_mm:options.intendedHeightMm} : {}) }, nodes, edges, annotations, labels, ...(!pid ? {frame:options.frame || readFrame(container),port_leads:portLeads, control_leads:controlLeads, control_signals:controlSignals} : {}) };
   Object.defineProperty(result, 'labelElements', {value:labelElements});
   return result;
 }
@@ -313,11 +313,12 @@ function mountReview(graph, container, shell, options = {}) {
   button.type = 'button'; button.textContent = '检查当前布局';
   const widthLabel = document.createElement('label'); widthLabel.className = 'review-width';
   widthLabel.append('可用图面内容宽度（mm）');
-  const widthInput = document.createElement('input'); widthInput.type='number'; widthInput.min='10'; widthInput.max='5000'; widthInput.step='1'; widthInput.value='420';
+  const widthInput = document.createElement('input'); widthInput.type='number'; widthInput.min='10'; widthInput.max='5000'; widthInput.step='1'; widthInput.value=options.a1?'752':'420';
   widthLabel.append(widthInput);
   const heightLabel = document.createElement('label'); heightLabel.className = 'review-height';
   heightLabel.append('可用图面内容高度（mm，可留空）');
   const heightInput = document.createElement('input'); heightInput.type='number'; heightInput.min='10'; heightInput.max='5000'; heightInput.step='1'; heightInput.placeholder='不限定';
+  if(options.a1)heightInput.value='465';
   heightLabel.append(heightInput);
   const status = document.createElement('div'); status.setAttribute('role', 'status');
   status.textContent = pid ? '仅检查示意画布的有限几何，不能判断连接关系或工程设计。高度留空时不检查高度限制；尺寸不设置打印纸张。' : '检查设备、物流及文字；高度留空时不检查高度限制，尺寸不设置打印纸张。自由线条检查有限几何接触。';
@@ -361,6 +362,10 @@ function mountReview(graph, container, shell, options = {}) {
   const clearFindings = () => { list.replaceChildren(); pages.replaceChildren(); details.open = false; summary.textContent = '检查结果'; sizeAdvice.textContent = ''; scope.textContent = ''; };
   const changed = () => { revision++; clearHighlight(); if (hasRun) { status.textContent = '画布已变更，请重新检查。'; if (options.onSummary) options.onSummary(null); } clearFindings(); };
   const basisChanged = () => { changed(); if (hasRun) status.textContent = '检查依据已变更，请重新检查。'; };
+  const frameObserver = !pid && new MutationObserver(basisChanged);
+  if(frameObserver)for (const field of container.closest('.drawing-sheet')?.querySelectorAll(
+    '[data-review-title],[data-review-source],[data-review-status]') || [])
+    frameObserver.observe(field,{childList:true,characterData:true,subtree:true});
   widthInput.addEventListener('input', basisChanged); heightInput.addEventListener('input', basisChanged);
   const geometryEvents = ['node:added','node:removed','edge:added','edge:removed',
     'node:change:position','node:change:size','node:change:angle','node:change:data','node:change:ports','node:change:attrs','node:change:visible',
@@ -385,6 +390,10 @@ function mountReview(graph, container, shell, options = {}) {
       if (!pid && (typeof result.metrics?.unit_port_labels_complete !== 'boolean' ||
           (!result.metrics.unit_port_labels_complete && !(result.findings || []).some(f=>f.code==='UNIT_NAME_PORT_CHECK_INCOMPLETE' && f.severity==='ERROR'))))
         throw new Error('当前服务未确认端口引线检查的完整性，请更新服务后重新检查');
+      if (!pid && (result.metrics?.control_signals !== spec.control_signals.length ||
+          (result.metrics?.control_signal_crossings_checked !== true && !result.findings?.some(f=>f.code==='CONTROL_CHECK_INCOMPLETE')) ||
+          typeof result.metrics?.frame_title_present !== 'boolean' || typeof result.metrics?.frame_footer_present !== 'boolean'))
+        throw new Error('未能确认图签与控制信号线检查结果，请更新服务后重试');
       if (height !== undefined) {
         const expected = Math.min(width, height * spec.canvas.width / spec.canvas.height), actual = result.metrics?.effective_content_width_mm;
         if (result.metrics?.requested_content_height_mm !== height || !Number.isFinite(actual) || Math.abs(actual-expected)>Math.max(1e-6,expected*1e-9))
@@ -407,7 +416,7 @@ function mountReview(graph, container, shell, options = {}) {
       details.open = true;
       scope.textContent = (height === undefined
         ? `文字大小按图面内容宽 ${width} mm 估算；未限定高度，请核对实际出图尺寸。`
-        : `按可用内容框 ${width} × ${height} mm 等比缩放，预计图形宽 ${effectiveWidth.toFixed(1)} mm；请核对实际出图尺寸。`) + ' 此处不设置打印纸张。' + (pid ? '仅检查有限的包围框、线段和文字几何；不检查拓扑、仪表回路、端口、线型、流向或图框。候选连线与交叉不代表工程连接；须人工核对。' : (report.hasFrameNotice ? '图签及图框说明未纳入本次检查，需人工核对。' : '') + ' 自由线条检查自身及与对象、文字包围框和其他线条的有限接触；不验证实际轮廓、工艺设计或工程规范。');
+        : `按可用内容框 ${width} × ${height} mm 等比缩放，预计图形宽 ${effectiveWidth.toFixed(1)} mm；请核对实际出图尺寸。`) + ' 此处不设置打印纸张。' + (pid ? '仅检查有限的包围框、线段和文字几何；不检查拓扑、仪表回路、端口、线型、流向或图框。候选连线与交叉不代表工程连接；须人工核对。' : ' 图名、来源、审核状态仅检查是否填写。测点、实际接管和控制逻辑须工程审核。自由线条检查自身及与对象、文字包围框和其他线条的有限接触；不验证实际轮廓、工艺设计或工程规范。');
       const showPage = offset => {
         clearHighlight(); list.replaceChildren(); pages.replaceChildren(); list.start = offset + 1;
         for (const {finding, targets} of notable.slice(offset, offset + 20)) {
@@ -446,7 +455,7 @@ function mountReview(graph, container, shell, options = {}) {
     } catch (error) { if (!disposed) { status.textContent = `未完成布局检查：${error.message}`; if (options.onSummary) options.onSummary(null); } }
     finally { if (!disposed) button.disabled = false; }
   });
-  return () => { disposed = true; cancelAnimationFrame(routeFrame); clearHighlight(); for (const event of geometryEvents) graph.off(event, changed); graph.off('aspen:route-status', scheduleRouteWarning); graph.off('render:done', scheduleRouteWarning); panel.remove(); };
+  return () => { disposed = true; if(frameObserver)frameObserver.disconnect(); cancelAnimationFrame(routeFrame); clearHighlight(); for (const event of geometryEvents) graph.off(event, changed); graph.off('aspen:route-status', scheduleRouteWarning); graph.off('render:done', scheduleRouteWarning); panel.remove(); };
 }
 
 module.exports = { capture, mountReview, summarize, findingTargets, routeCenterline, routingFallbackLabels, portLeadFindings, readableWidthEstimate, paintedBox };

@@ -15,13 +15,12 @@ test('文字可读宽度仅按实际检查依据和字号估算', () => {
     assert.equal(review.readableWidthEstimate(width,font),null);
 });
 
-test('图签不在检查范围的提示单独说明，不计作图面错误', () => {
+test('真实缺失图名和页脚时保留图面警告', () => {
   const result=review.summarize({status:'WARN',findings:[
     {code:'MISSING_TITLE',severity:'WARN'},{code:'MISSING_FOOTER',severity:'WARN'},
     {code:'WHITESPACE_POCKET',severity:'WARN'},{code:'FLOW_DIRECTION',severity:'INFO'}]});
-  assert.equal(result.errors,0);assert.equal(result.warnings,1);
-  assert.deepEqual(result.findings.map(x=>x.code),['WHITESPACE_POCKET','FLOW_DIRECTION']);
-  assert.equal(result.hasFrameNotice,true);
+  assert.equal(result.errors,0);assert.equal(result.warnings,3);
+  assert.deepEqual(result.findings.map(x=>x.code),['MISSING_TITLE','MISSING_FOOTER','WHITESPACE_POCKET','FLOW_DIRECTION']);
 });
 
 test('检查结果标注编号和设备编号映射到对应的图面对象', () => {

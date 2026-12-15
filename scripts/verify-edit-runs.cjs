@@ -66,6 +66,9 @@ fs.mkdirSync(out,{recursive:true});
   await p.waitForFunction(id=>[...document.querySelectorAll('select[aria-label=切换历史会话] option')].some(o=>o.value===id),{},saved.context.drawing_id);
   await p.select('select[aria-label=切换历史会话]',saved.context.drawing_id);await version(3);await sleep(2500);
   const ids=saved.snap.drawing_book.sheets.map(s=>s.id);
+  // Reopening a P&ID must mount it without first switching to a PFD and back.
+  assert.equal(saved.snap.drawing_book.active_id,ids[1]);
+  await p.waitForFunction(()=>document.querySelector('.pid-drawing .x6-node')?.getBoundingClientRect().width>0,{timeout:30000});
   for(const [i,kind] of ['pfd','pid'].entries()){
     await p.select('select[aria-label=当前图页]',ids[i]);await sleep(i?9500:3800);
     const report=await p.evaluate(kind=>{

@@ -63,6 +63,24 @@ def verify(directory):
             assert report['metrics']['crossings'] == 0 and not report['findings'], report['findings']
             verify_bridges(model, captured['edges'])
         if kind == 'pfd':
+            report = json.loads((directory / 'pfd-pfd.json').read_text())
+            assert report['status'] == 'PASS' and not report['waived'], report['findings']
+            assert report['counts']['ERROR'] == report['counts']['WARN'] == 0
+            metrics = report['metrics']
+            assert metrics['frame_title_present'] and metrics['frame_footer_present']
+            assert metrics['unit_port_labels_complete'] and metrics['control_signal_crossings_checked']
+            assert metrics['crossings'] == 0 and metrics['effective_font_pt_min'] >= 5
+            assert metrics['pfd_control_bindings_checked'] == len(captured['controls']) == 18
+            assert metrics['control_signals'] == len(captured['signals']) == 4
+            for key, layer in [('signals', 'SIGNAL'), ('leads', 'LEADER')]:
+                wires = {e.get_xdata('ASPEN_PID_P0')[1].value: list(e.vertices_in_wcs())
+                         for e in model.query('LWPOLYLINE') if e.dxf.layer == 'PFD-CONTROL-' + layer}
+                assert wires.keys() == captured[key].keys()
+                for oid, points in wires.items():
+                    path_xy = re.findall(r'[ML]\s*([-0-9.]+)\s+([-0-9.]+)', captured[key][oid])
+                    assert len(points) == len(path_xy)
+                    assert all(math.dist((p.x, -p.y), (float(x), float(y))) < 1e-5
+                               for p, (x, y) in zip(points, path_xy)), oid
             matches = [e for e in model.query('INSERT') if e.get_attrib_text('NAME', '').startswith('TI-')]
             (item,) = matches
             assert item.get_attrib_text('STREAM') == 'distillate-cooled'

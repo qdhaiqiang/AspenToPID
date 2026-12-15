@@ -1,6 +1,7 @@
 (ns aspen-to-pid.frontend.canvas
   "渲染由输入数据生成的 P0 可编辑流程图。"
-  (:require [aspen-to-pid.frontend.sheet-frame :as frame] [clojure.string :as str]
+  (:require [aspen-to-pid.frontend.layout-reflow :as reflow]
+            [aspen-to-pid.frontend.sheet-frame :as frame] [clojure.string :as str]
             [aspen-to-pid.frontend.pid-drag :as drag-context]
             [aspen-to-pid.frontend.remote :as remote]
             [reagent.hooks :as hooks] [reagent.core :as r]
@@ -26,6 +27,7 @@
       (review/capture graph (.-container graph)))))
 
 (defn capture-plot-routes [db]
+  (when (reflow/preview? db) (throw (js/Error. "请退出历史重排预览后导出原图。")))
   (let [{:keys [graph context]} @cad-graph]
     (when-not (and graph (= (:model context) (:case db))
                    (= (:generation context) (:generation db))
@@ -218,7 +220,7 @@
                                   :move (fn [id anchor context]
                                           (rf/dispatch-sync [(if (.-unit_id anchor) :pfd-control/move-equipment :pfd-control/move) id (js->clj anchor :keywordize-keys true)
                                                              (js->clj context :keywordize-keys true)]))
-                                  :current #(clj->js (:pid @(rf/subscribe [:app])))
+                                  :current #(clj->js (reflow/displayed-pid @(rf/subscribe [:app])))
                                   :error #(rf/dispatch [:pid/error %])
                                   :onSettled (fn [] (when (and @active? (not @control-fitted?) (not @viewport-restored?))
                                                       (reset! control-fitted? true)
@@ -244,7 +246,8 @@
                                                 :cancel #(rf/dispatch-sync [:editor/cancel-mode])})
         dispose-viewport (viewport/install graph container #js {:padding 35 :maxScale 1.5})
         dispose-review (review/mountReview graph container review-host
-                                           #js {:onSummary (fn [summary]
+                                           #js {:a1 (boolean (seq (get-in initial-db [:pid :items])))
+                                                :onSummary (fn [summary]
                                                              (rf/dispatch [:layout/summary (when summary (js->clj summary :keywordize-keys true))]))})
         label-layout (auto-labels/mountAutoPlace graph container
                                                  #(clj->js (:label_offsets @(rf/subscribe [:app])))
@@ -284,7 +287,7 @@
                  (when @active?
                    (.fromJSON graph (adaptive-router/installAdaptiveFallback result routerPresets))
                    (drawing-tools/renderAnnotations graph (clj->js annotations))
-                   (.sync control-controller (clj->js (:pid @(rf/subscribe [:app]))))
+                   (.sync control-controller (clj->js (reflow/displayed-pid @(rf/subscribe [:app]))))
                    (layers/apply graph (clj->js @layer-settings))
                    (.schedule label-layout)
                    (reset! loaded? true)
@@ -326,7 +329,7 @@
      [data symbols mapping generation])
     (hooks/use-effect
      (fn [] (when-let [controller (.-current control-ref)]
-              (.sync controller (clj->js (:pid db)))) js/undefined)
+              (.sync controller (clj->js (reflow/displayed-pid db)))) js/undefined)
      [(:pid db) generation])
     (hooks/use-effect
      (fn [] (when (and (.-current graph-ref) (.-current container))
@@ -402,4 +405,4 @@
        [frame/header drawing-book sheet]
        [:div.sheet-body
         [:div.canvas {:ref container :data-testid "graph" :class (when (:connect-pick db) "is-picking") :title "滚轮缩放；按住滚轮平移；双击滚轮适应画布；Esc 取消绘制"}]]
-       [frame/footer drawing-book sheet]]]]))
+       [frame/footer drawing-book (assoc sheet :snapshot (select-keys db [:case :input_source]))]]]]))

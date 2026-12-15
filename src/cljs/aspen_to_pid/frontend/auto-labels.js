@@ -97,7 +97,7 @@ function choosePositions(spec) {
       if (spec.preferOwner) {
         const center={x:rect.x+rect.w/2,y:rect.y+rect.h/2};
         const own=lineDistance(center,edge);
-        if (own>=12) ambiguous=(spec.lines || edges).some(line=>line.id!==edge.id && lineDistance(center,line)<=Math.min(50,own-12));
+        if (own>=12) ambiguous=(spec.lines || edges).some(line=>!line.control && line.id!==edge.id && lineDistance(center,line)<=Math.min(50,own-12));
       }
       const score=boxes*100000+lines*10000+(ambiguous?5000:0)+Math.abs(candidate.distance-current.distance)*100+Math.abs(candidate.offset-current.offset);
       if(!best || score<best.score)best={position:candidate,rect,score,boxes,lines};
@@ -151,8 +151,8 @@ function chooseUnitLabelOffset(box,lines,obstacles) {
 }
 function placeUnitLabels(graph,container) {
   const viewport=container.querySelector('.x6-graph-svg-viewport');if(!viewport)return false;
-  const nodes=graph.getNodes(),streams=graph.getEdges().filter(e=>e.getData()?.entityKind==='stream');
-  if(nodes.length>100||streams.length>80)return false;
+  const nodes=graph.getNodes(),streams=graph.getEdges().filter(e=>['stream','pfd-signal','pfd-lead'].includes(e.getData()?.entityKind));
+  if(nodes.length>100||streams.length>400)return false;
   const lines=[];
   for(const edge of streams){try{const el=graph.findViewByCell(edge)?.container,path=el?.querySelector('path[pointer-events="none"]');
     const points=path&&samplePath(path,viewport);if(points?.length>=2)lines.push({points});}catch(_) {return false;}}
@@ -225,7 +225,13 @@ function autoPlace(graph,container,manual,onBadges) {
       }
     }catch(error){console.warn('自动标注测量失败',edge.id,error);}
   }
-  const badgeChoices=chooseBadgePositions({edges:badges,lines:edges,obstacles,padding:4});
+  const lines=[...edges];
+  for (const edge of graph.getEdges()) {
+    if (!['pfd-signal','pfd-lead'].includes(edge.getData()?.entityKind)) continue;
+    const path=elements.get(edge.id)?.querySelector('path[pointer-events="none"]');
+    if(path)lines.push({id:edge.id,points:samplePath(path,viewport),control:true});
+  }
+  const badgeChoices=chooseBadgePositions({edges:badges,lines,obstacles,padding:4});
   for(const edge of streams){const next=badgeChoices[edge.id];if(!next)continue;obstacles.push(next.rect);
     const labels=edge.getLabels(),badge=labels[1],above=next.side==='above';
     if(badge && (next.distance!==badge.position.distance || (badge.attrs.body.y<0)!==above)) {
@@ -239,7 +245,7 @@ function autoPlace(graph,container,manual,onBadges) {
     const distance=edge.getLabels()[1]?.position?.distance;
     return Number.isFinite(distance)?[[edge.id,distance]]:[];
   })));
-  const choices=choosePositions({edges,obstacles,preferOwner:true,padding:6});
+  const choices=choosePositions({edges,lines,obstacles,preferOwner:true,padding:6});
   for(const edge of streams){const next=choices[edge.id];if(!next)continue;const labels=edge.getLabels();if(!labels[0])continue;
     if(JSON.stringify(labels[0].position)!==JSON.stringify(next))edge.setLabels([{...labels[0],position:next},...labels.slice(1)]);
   }
@@ -265,7 +271,7 @@ function mountAutoPlace(graph,container,getManual,onPositions) {
     pending=true;
     cancelAnimationFrame(frame);
     clearTimeout(timer);
-    let attempts=0;
+    let attempts=0, moves=0;
     const measure=()=>{
       if(disposed)return;
       if(!streamsRendered(graph,container)){
@@ -274,7 +280,7 @@ function mountAutoPlace(graph,container,getManual,onPositions) {
         return;
       }
       pending=false;
-      try { if(placeUnitLabels(graph,container)){frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(measure);});return;}
+      try { if(moves++<12 && placeUnitLabels(graph,container)){frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(measure);});return;}
         let badges={};const positions=autoPlace(graph,container,getManual(),next=>{badges=next;});onPositions(positions,badges); }
       catch (error) { console.warn('自动标注整理未完成',error); onPositions({}); }
     };

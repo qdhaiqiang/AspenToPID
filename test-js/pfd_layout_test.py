@@ -20,6 +20,35 @@ class LayoutReviewTest(unittest.TestCase):
                        'points': [[200, 200], [300, 200]], 'arrow_end': True}],
             'labels': []}
 
+    def test_frame_fields_are_checked_not_waived(self):
+        def codes():
+            return {f['code'] for f in worker.run(self.drawing)['findings']}
+        self.drawing['frame'] = {'title': '待填写', 'status': '草稿', 'source': '  '}
+        self.assertTrue({'MISSING_TITLE', 'MISSING_FOOTER'} <= codes())
+        self.drawing['frame'].update(title='甲醇水', source='模拟数据')
+        self.assertFalse({'MISSING_TITLE', 'MISSING_FOOTER'} & codes())
+        self.drawing['frame']['status'] = ''
+        self.assertIn('MISSING_FOOTER', codes())
+
+    def test_signal_geometry_detects_detached_and_crossing_segments(self):
+        self.drawing['nodes'].extend([
+            {'id': 'v', 'kind': 'pfd-valve', 'bbox': [262, 182, 36, 36], 'bound_stream': 'S-101'},
+            {'id': 'i', 'kind': 'pfd-instrument', 'bbox': [212, 120, 36, 36], 'bound_stream': 'S-101'}])
+        self.drawing['control_leads'] = [{'id':'l', 'to':'i', 'bound_stream':'S-101', 'points':[[230,200],[230,156]]}]
+        signal = {'id':'s', 'from':'i', 'to':'v', 'points':[[248,138],[280,138],[280,182]], 'arrow_end':True}
+        self.drawing['control_signals'] = [signal]
+        def codes():
+            return {f['code'] for f in worker.run(self.drawing)['findings'] if f['code'].startswith('CONTROL_')}
+        self.assertFalse(codes())
+        signal['points'][0] = [260,138]
+        self.assertIn('CONTROL_SIGNAL_INVALID', codes())
+        signal['points'][0] = [248,138]
+        self.drawing['labels'] = [{'text':'遮挡', 'bbox':[250,130,19,16], 'font_size':12}]
+        self.assertIn('CONTROL_SIGNAL_COLLISION', codes())
+        self.drawing['labels'] = []
+        self.drawing['annotations'] = [{'id':'a', 'points':[[255,100],[255,160]]}]
+        self.assertIn('CONTROL_SIGNAL_COLLISION', codes())
+
     def test_pfd_control_bindings_check_actual_geometry_and_keep_unrelated_crossings(self):
         self.drawing['nodes'].extend([
             {'id': 'pfd-control:v', 'kind': 'pfd-valve', 'bbox': [232, 182, 36, 36], 'bound_stream': 'S-101'},
@@ -30,7 +59,8 @@ class LayoutReviewTest(unittest.TestCase):
                                            'points': [[250, 156], [250, 182]], 'arrow_end': True}]
         result = worker.run(self.drawing)
         self.assertEqual(2, result['metrics']['pfd_control_bindings_checked'])
-        self.assertFalse(result['metrics']['control_signal_crossings_checked'])
+        self.assertTrue(result['metrics']['control_signal_crossings_checked'])
+        self.assertIn('CONTROL_SIGNAL_COLLISION', {f['code'] for f in result['findings']})
 
         self.assertFalse(any(f['code'] in ('CONTROL_OFF_PIPE', 'CONTROL_LEAD_OFF_PIPE', 'CONTROL_SIGNAL_INVALID')
                              for f in result['findings']))

@@ -14,6 +14,10 @@ function badgeLeader(view,position,attrs) {
   return {...attrs.leader,x1:x,y1:y,x2:Math.max(left,Math.min(right,x)),y2:Math.max(top,Math.min(bottom,y))};
 }
 
+// X6 may draw the same graph in several batches. Always score automatic
+// positions from the original anchor, not a move made on a partial render.
+const initialPositions = new WeakMap();
+
 function placeBranchPidLabels(graph, container, manual = {}) {
   manual = manual || {};
   const viewport = container.querySelector('.x6-graph-svg-viewport');
@@ -80,8 +84,10 @@ function placeBranchPidLabels(graph, container, manual = {}) {
         }
         else if(actual.w&&actual.h){obstacles.push(actual);badgeUnresolved.push(edge.id);}
       }
-      edges.push({id:edge.id,points,width:box.w,height:box.h,position,rectForPosition,
-                  pinned:Object.hasOwn(manual,edge.id) || Object.hasOwn(manual,`stream:${data.entityId}`)});
+      const pinned=Object.hasOwn(manual,edge.id) || Object.hasOwn(manual,`stream:${data.entityId}`);
+      if (!initialPositions.has(edge)) initialPositions.set(edge,{...position});
+      edges.push({id:edge.id,points,width:box.w,height:box.h,rectForPosition,pinned,
+                  position:pinned ? position : initialPositions.get(edge)});
     }
     if (edges.length>30 || lines.reduce((n,line)=>n+line.points.length-1,0)>3000)
       return {complete:false, reason:'标注计算达到规模上限'};

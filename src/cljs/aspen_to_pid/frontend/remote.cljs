@@ -270,7 +270,12 @@
 (rf/reg-event-fx :remote/drawing-opened
   (fn [{:keys [db]} [_ before result]]
     (if (= before (drawing-snapshot db))
-      {:db (apply-drawing db result) :dispatch-n [[:remote/load-drawings] [:remote/drawing-history]]}
+      (let [opened (apply-drawing db result)]
+        ;; A newly opened session starts on the drawing workspace. Mount the
+        ;; saved P&ID before export, even if the picker already has that value.
+        (cond-> {:db opened :dispatch-n [[:remote/load-drawings] [:remote/drawing-history]]}
+          (and (:session db) (nil? (:case db)) (= "pid" (:kind (book/current-sheet opened))))
+          (assoc :workspace/activate :pid)))
       {:db (-> db (assoc-in [:remote :drawing-busy?] false)
                (assoc-in [:remote :drawing-message] "服务器操作已完成，但画布期间发生变化；未覆盖当前画布，请重新打开"))
        :dispatch-n [[:remote/load-drawings] [:remote/drawing-history]]})))

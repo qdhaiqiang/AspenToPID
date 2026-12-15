@@ -51,10 +51,11 @@ try{
  await page.send('Input.dispatchMouseEvent',{type:'mouseMoved',...blank});await page.send('Input.dispatchMouseEvent',{type:'mousePressed',...blank,button:'left',buttons:1,clickCount:1});await page.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:blank.x+50,y:blank.y+20,button:'left',buttons:1});await page.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:blank.x+50,y:blank.y+20,button:'left',buttons:0,clickCount:1});await sleep(1000);
  const hAfter=await evaluate("document.querySelectorAll('[data-testid=graph] [data-cell-id^=\"annotation:\"]').length");console.log('HISTORICAL_ANNOTATIONS',hBefore,hAfter);assert.equal(hAfter,hBefore,'历史版本仍可添加图面标注');
  const historyRoute=await evaluate("document.querySelector('[data-cell-id=\"stream:feed\"] path[pointer-events=\"none\"]').getAttribute('d')");
- await click('重新布局');await waitFor(()=>evaluate("document.querySelector('.editor-message')?.textContent.includes('当前查看历史版本')"),10000);
+ await click('一键重新排版');await waitFor(()=>evaluate("document.body.innerText.includes('退出重排预览')"),10000);
  await waitFor(()=>evaluate("!!document.querySelector('[data-cell-id=\"stream:feed\"] path[pointer-events=\"none\"]')"));await sleep(800);
  assert.equal(await evaluate("document.querySelector('[data-cell-id=\"stream:feed\"] path[pointer-events=\"none\"]').getAttribute('d')"),historyRoute,'历史重新布局改变了已有折点');
  assert.deepEqual((await api(`/api/assets/drawing/${row.id}/versions/2`)).snapshot,v2.snapshot);
+ await click('退出重排预览');await sleep(900);
  const pagesBefore=await evaluate("document.querySelector('select[aria-label=\"当前图页\"]').options.length");
  await evaluate("document.querySelector('summary[aria-label=\"新建图页\"]').click()");await click('新建 PFD 图页');
  await waitFor(()=>evaluate("[...document.querySelectorAll('.sheet-help')].some(e=>e.textContent.includes('当前查看历史版本'))"));

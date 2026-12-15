@@ -1,6 +1,7 @@
 (ns aspen-to-pid.frontend.app
   "P0 工业工作站、图纸版本和图例管理入口。"
-  (:require [aspen-to-pid.frontend.journal]
+  (:require [aspen-to-pid.frontend.layout-reflow :as reflow]
+            [aspen-to-pid.frontend.journal]
             [aspen-to-pid.frontend.draft-recovery :as recovery]
             [aspen-to-pid.frontend.book-ui :as book-ui]
             [aspen-to-pid.frontend.sheet-book :as book]
@@ -155,18 +156,6 @@
   (some #(str/ends-with? (str (:name %)) "（候选）")
         (concat (:units case) (:streams case))))
 
-(defn- reset-layout!
-  "清空手工调整前向用户说明后果，防止误触丢失修改。"
-  [_event]
-  (let [db @(rf/subscribe [:app])
-        manual? (or (seq (:positions db)) (seq (:routes db)) (seq (:pid_routes db)) (seq (:label_offsets db)))]
-    (when (or (not manual?)
-              (js/confirm (str "重新布局将清空所有手工调整（设备位置、物流折线、标注偏移），并重新自动排布和布线。\n"
-                               "本次操作在当前会话中可撤销，但保存或刷新页面后手工调整无法恢复。\n"
-                               "如需保留当前图面，请取消并先保存图纸版本。\n\n确定要重新布局吗？")))
-      (reset! active-view :drawing)
-      (rf/dispatch [:reset-layout]))))
-
 (defn- more-menu
   "低频入口收进“更多”菜单，保持命令栏只呈现主流程。"
   [db]
@@ -221,9 +210,12 @@
       [:div.toolbar-actions
        [panels/toolbar-toggle :menu]
        [panels/toolbar-toggle :chat]
-       [:button {:disabled (nil? case)
-                 :title "清空所有手工位置、折线和标注偏移，重新自动布局"
-                 :on-click reset-layout!} "重新布局"]]]
+       [:button {:disabled (or (nil? case) (get-in db [:remote :drawing-busy?]))
+                 :title (cond (reflow/preview? db) "退出预览，返回原版本"
+                              (drag/editable-version? db) "重排当前图页，保留手工位置、折线、测点和标注"
+                              :else "只预览当前历史图页的重排效果，保留原版本")
+                 :on-click #(rf/dispatch [:reset-layout])}
+        (if (reflow/preview? db) "退出重排预览" "一键重新排版")]]]
      [:div.toolbar-separator]
      [:div.toolbar-section
       [:span.toolbar-caption "核对与审核"]

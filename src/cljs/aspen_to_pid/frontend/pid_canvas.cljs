@@ -1,6 +1,7 @@
 (ns aspen-to-pid.frontend.pid-canvas
   "绘制并编辑 P0 P&ID 候选示意图。"
-  (:require [aspen-to-pid.frontend.sheet-frame :as frame]
+  (:require [aspen-to-pid.frontend.layout-reflow :as reflow]
+            [aspen-to-pid.frontend.sheet-frame :as frame]
             [aspen-to-pid.frontend.pid-label-placement :as label-placement]
             [aspen-to-pid.frontend.canvas :as shared]
             [aspen-to-pid.frontend.remote :as remote]
@@ -29,6 +30,7 @@
       (review/capture graph (.-container graph) #js {:kind "pid"}))))
 
 (defn capture-plot-routes [db]
+  (when (reflow/preview? db) (throw (js/Error. "请退出历史重排预览后导出原图。")))
   (let [{:keys [graph context]} @live-canvas]
     (when-not (and graph (= (:model context) (:case db))
                    (= (:generation context) (:generation db))
@@ -38,6 +40,7 @@
     (cad-route-capture/capturePid graph)))
 
 (defn capture-cad-routes [db]
+  (when (reflow/preview? db) (throw (js/Error. "请退出历史重排预览后导出原图。")))
   (let [{:keys [snapshot geometry error]} @pid-cad-cache]
     (when-not (and (= snapshot (remote/drawing-snapshot db)) (remote/saved-view? snapshot (get-in db [:remote :drawing-saved])) geometry)
       (throw (js/Error. (or error "请打开已保存的 P&ID，等待绘图完成后再进入 DXF 交换。"))))
@@ -60,7 +63,7 @@
         active? (atom true) label-timer (atom nil) cache-timer (atom nil) drag-start (atom nil) inline-controller (atom nil) relief-dispose (atom nil)
         cache-geometry! (fn []
                           (let [db @(rf/subscribe [:app]) snapshot (remote/drawing-snapshot db)]
-                            (when (and @active? (= data (:case db)) (remote/saved-view? snapshot (get-in db [:remote :drawing-saved])))
+                            (when (and @active? (not (reflow/preview? initial-db)) (= data (:case db)) (remote/saved-view? snapshot (get-in db [:remote :drawing-saved])))
                               (try (reset! pid-cad-cache {:snapshot snapshot :geometry (js->clj (cad-route-capture/capturePid graph))})
                                    (catch :default error
                                      (when-not (and (= snapshot (:snapshot @pid-cad-cache)) (:geometry @pid-cad-cache))
@@ -177,7 +180,7 @@
                                   (preview/show graph container (clj->js (:proposal db)) (clj->js (:case db)) (clj->js (or (:pid_routes db) (:routes db))) (clj->js (:pid db)) diagram/pfdToPidScale))))))))
         (.catch (fn [error] (when @active? (rf/dispatch [:pid/error (str "P&ID 示意图布局失败：" (or (.-message error) "请检查图例和测点"))])))))
     (fn [] (let [db @(rf/subscribe [:app]) snapshot (remote/drawing-snapshot db)]
-             (when (and (= data (:case db)) (remote/saved-view? snapshot (get-in db [:remote :drawing-saved])))
+             (when (and (not (reflow/preview? initial-db)) (= data (:case db)) (remote/saved-view? snapshot (get-in db [:remote :drawing-saved])))
                (try (reset! pid-cad-cache {:snapshot snapshot :geometry (js->clj (cad-route-capture/capturePid graph))})
                     (catch :default error
                       (when-not (and (= snapshot (:snapshot @pid-cad-cache)) (:geometry @pid-cad-cache))
@@ -193,7 +196,7 @@
     (set! (.-current mode-ref) mode)
     (set! (.-current label-offsets-ref) (:label_offsets db))
     (hooks/use-effect (fn [] (when (and (.-current container) (.-current review-ref))
-                               (mount! (.-current container) (.-current review-ref) graph-ref data symbols mapping positions routes pid (:annotations db) label-offsets-ref mode-ref)))
+                               (mount! (.-current container) (.-current review-ref) graph-ref data symbols mapping positions routes (if (reflow/preview? db) (reflow/displayed-pid db) pid) (:annotations db) label-offsets-ref mode-ref)))
                       [data symbols mapping generation revision])
     (hooks/use-effect (fn []
                         (when-let [g (.-current graph-ref)]

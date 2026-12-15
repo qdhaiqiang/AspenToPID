@@ -54,6 +54,23 @@
 
 (defn main []
   (try
+    (let [model (js->clj (js/JSON.parse (.readFileSync fs "fixtures/synthetic/methanol-water-30-99-simulation.json" "utf8")) :keywordize-keys true)
+          old {:unit_id "column-01" :side "left" :fraction 0.85 :dx -130 :dy 20}
+          item {:id "bottom-lic" :equipment_anchor old :note "用户授权的典型连续精馏候选"
+                :kind "instrument" :symbol_code "LIC" :stream_id "bottoms" :status "proposed"}
+          db {:case (assoc-in model [:drawing_rules :cad_route_streams] ["feed"])
+              :pid {:items [item]} :positions {"unit:column-01" {:x 555 :y 123}}
+              :routes {"stream:feed" [{:x 40 :y 50}]} :pid_routes {"stream:feed" [{:x 90 :y 90}]}
+              :label_offsets {"stream:feed" {:distance 0.25 :offset 30 :badge_distance 0.4}}
+              :annotations [{:id "pin" :kind "text" :text "保留"}] :generation 1}]
+      (doseq [manual [(assoc-in db [:pid :items 0 :equipment_anchor :dx] -125)
+                      (assoc-in db [:pid :items 0 :status] "confirmed")
+                      (assoc db :edit_journal [{:changes [{:path ["pid" "items" 0 "equipment_anchor" "side"]}]}])
+                      (assoc db :edit_journal [{:event ":journal/checkpoint"}])]]
+        (reset! rf-db/app-db manual)
+        (rf/dispatch-sync [:reset-layout])
+        (assert! (= (assoc manual :generation 2) (dissoc @rf-db/app-db :editor-message))
+                 "重排改写了固定点、已审核仪表、手工测点或 CAD 折线")))
     (let [base (fixture)
           bad [(assoc base :schema_version "0.3.0")
                (assoc base :schema_version "0.3.0" :junctions [])
@@ -104,7 +121,8 @@
         (rf/dispatch-sync [:pid/move-route context "stream:feed" [{:x 40 :y 50}]])
         (assert! (= ["cooled"] (get-in @rf-db/app-db [:case :drawing_rules :pid_cad_route_streams])) "手工修改后未清除该 CAD 精确路线标记")
         (rf/dispatch-sync [:reset-layout])
-        (assert! (nil? (get-in @rf-db/app-db [:case :drawing_rules :pid_cad_route_streams])) "重置布局后 CAD 精确路线标记残留"))
+        (assert! (= ["cooled"] (get-in @rf-db/app-db [:case :drawing_rules :pid_cad_route_streams])) "重排丢失 CAD 精确路线标记")
+        (assert! (= [{:x 40 :y 50}] (get-in @rf-db/app-db [:pid_routes "stream:feed"])) "重排丢失手工折点"))
       (let [original {"stream:feed" [{:x 12 :y 34}] "stream:cooled" [{:x 56 :y 78}]}
             state (-> (state-for base :stream)
                       (assoc :drawing_book {:active_id "s1"} :routes original :editor-server-features {:pid_independent_routes true})

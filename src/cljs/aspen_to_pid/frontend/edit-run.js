@@ -1,3 +1,4 @@
+const {sheetInfo}=require('./review-frame.js');
 const {Graph,routerPresets}=require('@antv/x6');
 const {layoutBranchPreview}=require('./branch-diagram.js');
 const {layoutBranchPid}=require('./branch-pid-diagram.js');
@@ -84,7 +85,7 @@ async function trial(s,rows){
   host.style.cssText='position:fixed;left:-10000px;top:0;width:1800px;height:1100px;opacity:0;pointer-events:none';
   document.body.append(host);
   const graph=new Graph({container:host,width:1800,height:1100,interacting:false});
-  let controller,labels,relief;
+  let controller,labels,relief,controlsReady=false,labelsReady=false;
   try{
     await document.fonts.ready;
     const branch=s.case.schema_version==='0.3.0';
@@ -102,14 +103,25 @@ async function trial(s,rows){
         .map(([key,point])=>[key.slice(9),point]));
       const diagram=branch?await layoutBranchPreview(s.case,s.symbols,s.mapping,s.positions,s.routes,s.label_offsets,junctions):
         await layoutDiagram(s.case,s.symbols,s.mapping,s.positions,s.routes,s.label_offsets);
-      controller=controls.install(graph);
-      labels=mountAutoPlace(graph,host,()=>s.label_offsets,()=>{});
+      controller=controls.install(graph,{onSettled:()=>{
+        controlsReady=true;
+        labelsReady=false;
+        labels.schedule();
+      }});
+      labels=mountAutoPlace(graph,host,()=>s.label_offsets,(_,badges)=>{
+        labelsReady=controlsReady && badges!==undefined;
+      });
       graph.fromJSON(installAdaptiveFallback(diagram,routerPresets));
       renderAnnotations(graph,s.annotations);
-      controller.sync(s.pid);labels.schedule();
+      controller.sync(s.pid);
+      // X6 routes first, then positions the inline objects, then places labels.
+      // A fixed delay could capture the unplaced labels on a busy browser.
+      const until=performance.now()+8000;
+      while(!labelsReady && performance.now()<until)await sleep(50);
+      if(!labelsReady)throw Error('设备与标注尚未完成排版，请稍后重试。');
     }
-    await sleep(450);
     if(pid){
+      await sleep(450);
       // X6 can reroute signals as inline controls settle. Re-measure until
       // no labels moved on the last pass, with the same bound as the canvas.
       for(let attempt=0;attempt<=10;attempt++){
@@ -120,7 +132,8 @@ async function trial(s,rows){
       }
     }
     await sleep(280);
-    const geometry=capture(graph,host,{kind:pid?'pid':'pfd'});
+    const geometry=capture(graph,host,{kind:pid?'pid':'pfd',
+      frame:sheetInfo(s.drawing_book?.sheets?.find(x=>x.id===s.drawing_book.active_id),s.case,s.input_source)});
     const focus=rows.flatMap(r=>r.op==='bind'?['stream:'+r.stream]:r.id?[(r.kind==='stream'||r.kind==='junction'?r.kind:'unit')+':'+r.id]:[]);
     const cells=focus.map(id=>graph.getCellById(id)).filter(Boolean);
     const bounds=cells.length?graph.getCellsBBox(cells):graph.getContentBBox();

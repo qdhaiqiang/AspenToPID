@@ -113,6 +113,16 @@ function install(graph,options={}) {
         if(Math.abs(p.x-x)>0.05||Math.abs(p.y-y)>0.05)node.position(x,y,{pfdControlSync:true});}
       if(item.kind==='valve')valveOrientation(graph,node,at.angle);
       const lead=graph.getCellById(`pfd-lead:${item.id}`);
+      // Leave a pipe instrument perpendicular to its measurement lead.
+      if(lead && item.pfd_anchor){
+        const directions=Math.abs(Math.sin(at.angle*Math.PI/180))>Math.SQRT1_2?['top','bottom']:['left','right'];
+        for(const signal of graph.getOutgoingEdges(node)||[]){
+          if(signal.getData()?.entityKind!=='pfd-signal')continue;
+          const router=signal.getRouter();
+          if(router?.name==='manhattan' && router.args.startDirections?.[0]!==directions[0])
+            signal.setRouter({...router,args:{...router.args,startDirections:directions}});
+        }
+      }
       if(lead){const source=lead.getSource();if(Math.abs((source.x??Infinity)-at.base.x)>0.05||Math.abs((source.y??Infinity)-at.base.y)>0.05)
         lead.setSource(at.base,{pfdControlSync:true});}
     }

@@ -265,15 +265,80 @@ def flag_control_geometry(report, clean):
                       for a, b in zip(edge['points'], edge['points'][1:])), default=float('inf')) > 1.5:
                 report.add('CONTROL_LEAD_OFF_PIPE', 'ERROR', '仪表测点引线未接触关联管线',
                            '重新调整仪表和关联物流。', [node['id'], edge['id'], leads[0]['id']])
+    for lead in clean['control_leads']:
+        target = nodes.get(lead.get('to'))
+        if not target or target['kind'] != 'pfd-instrument' or not touches(lead['points'][-1], target):
+            report.add('CONTROL_LEAD_MISSING', 'ERROR', '测点引线未接到仪表',
+                       '请检查引线终点。', [lead['id']])
     for signal in clean['control_signals']:
         source, target = nodes.get(signal.get('from')), nodes.get(signal.get('to'))
-        if not source or not target or source not in controls or target not in controls or not signal.get('arrow_end'):
+        points = signal['points']
+        if (not source or source['kind'] != 'pfd-instrument' or target not in controls or target['kind'] != 'pfd-valve' or
+                source is target or signal.get('arrow_end') is not True or
+                not touches(points[0], source) or not touches(points[-1], target) or
+                not any(math.dist(a, b) > 0.1 for a, b in zip(points, points[1:]))):
             report.add('CONTROL_SIGNAL_INVALID', 'ERROR', '控制关系的起点、终点或方向不明确',
                        '检查控制关系起止对象及信号方向。', [signal['id']])
-    if controls:
-        report.add('CONTROL_REVIEW_SCOPE', 'WARN', '控制对象已做有限的管线或设备绑定几何检查；设备实际接管、信号线交叉与控制逻辑尚需核查',
-                   '核对测点、信号走向和控制关系；候选须工程确认。', [n['id'] for n in controls[:6]])
     return len(controls)
+
+
+def touches(point, node):
+    # X6 clips to the rectangular hit box, including stroke, even for a round dial.
+    left, top, width, height = node['bbox']
+    dx, dy = abs(point[0]-left-width/2), abs(point[1]-top-height/2)
+    return abs(max(dx-width/2, dy-height/2)) <= 2
+
+
+def signal_contacts(report, clean):
+    """Check the rendered polylines. Never infer a connection from a crossing."""
+    obstacles = clean['edges'] + clean['control_leads'] + clean['port_leads'] + clean['annotations']
+    boxes = clean['nodes'] + clean['labels']
+    comparisons = 0
+    for signal in clean['control_signals']:
+        segments = list(zip(signal['points'], signal['points'][1:]))
+        comparisons += len(segments) * (len(boxes) + sum(len(e['points'])-1 for e in obstacles))
+        if comparisons > 1000000:
+            report.add('CONTROL_CHECK_INCOMPLETE', 'ERROR', '控制信号几何检查超出上限',
+                       '分幅后重新检查。', [signal['id']])
+            return False
+        ends = (signal.get('from'), signal.get('to'))
+        hits = set()
+        for box in boxes:
+            if box.get('id') in ends and 'id' in box:
+                continue
+            if any(seg_inside_rect_len(a, b, box['bbox']) > 0.1 for a, b in segments):
+                hits.add(box.get('id') or box.get('owner') or box.get('edge_owner') or '文字')
+        for other in obstacles:
+            for a, b in segments:
+                for c, d in zip(other['points'], other['points'][1:]):
+                    if seg_intersection(a, b, c, d):
+                        hits.add(other.get('id') or other['owner'])
+                        break
+                    # Only a shared terminal point is allowed. An overlap also
+                    # touches the interior of at least one of the two paths.
+                    contacts = [p for p, x, y in ((a,c,d),(b,c,d),(c,a,b),(d,a,b))
+                                if point_seg_dist(p, x, y)[0] < 0.1]
+                    if not contacts:
+                        continue
+                    shared = [signal['points'][i] for i, eid in zip((0,-1), ends) if eid and
+                              any(eid == other.get(key) and signal['points'][i] == other['points'][j]
+                                  for j, key in ((0,'from'),(-1,'to')))]
+                    if any(p not in shared for p in contacts):
+                        hits.add(other.get('id') or other['owner'])
+                        break
+        if hits:
+            report.add('CONTROL_SIGNAL_COLLISION', 'WARN', '控制信号与线条、文字或图形重叠或相交',
+                       '调整信号路径及相邻标注。', [signal['id'], *sorted(hits)[:8]])
+        obstacles.append(signal)
+    return True
+
+
+def frame_text(frame, field):
+    value = frame.get(field, '')
+    if not isinstance(value, str) or len(value) > 500:
+        raise ValueError('图签字段无效')
+    text = value.strip()
+    return '' if text in ('待填写', '待定', '待补充', '-', '未知') else text
 
 
 def flag_annotation_contacts(report, clean):
@@ -560,6 +625,13 @@ def run(spec):
                               for edge in spec.get('control_leads', [])]
     clean['control_signals'] = [{k: edge[k] for k in ('id', 'from', 'to', 'points', 'arrow_end') if k in edge}
                                 for edge in spec.get('control_signals', [])]
+    if kind == 'pfd':
+        frame = spec.get('frame', {})
+        if not isinstance(frame, dict):
+            raise ValueError('图签无效')
+        clean['title'] = frame_text(frame, 'title')
+        source, status = frame_text(frame, 'source'), frame_text(frame, 'status')
+        clean['footer'] = f'{source} · {status}' if source and status else ''
     report = check_spec(clean)
     if kind == 'pid':
         # These schematic edges include annotations. Do not treat their style or
@@ -591,13 +663,17 @@ def run(spec):
     flag_ambiguous_stream_labels(report, clean)
     unit_port_complete = flag_unit_name_port_contacts(report, clean)
     control_count = flag_control_geometry(report, clean)
+    checked = signal_contacts(report, clean)
     result = report.to_dict()
     result['metrics'].update(requested_content_width_mm=requested_width, requested_content_height_mm=requested_height,
                              effective_content_width_mm=effective_width, label_association_checked=True,
                              unit_port_labels_checked='port_leads' in spec,
                              unit_port_labels_complete='port_leads' in spec and unit_port_complete,
                              pfd_control_bindings_checked=control_count,
-                             control_signal_crossings_checked=False if control_count else None)
+                             frame_title_present=bool(clean['title']), frame_footer_present=bool(clean['footer']),
+                             control_signals=len(clean['control_signals']),
+                             control_signal_crossings_checked=checked)
+    result['scope'] = '检查图签字段是否填写、控制对象绑定及信号线几何。实际接管、测点与控制逻辑须工程审核。'
     return result
 
 

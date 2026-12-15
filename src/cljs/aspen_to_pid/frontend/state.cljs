@@ -1,6 +1,7 @@
 (ns aspen-to-pid.frontend.state
   "管理流程模型、图例和浏览器本地图例库。"
-  (:require [aspen-to-pid.frontend.sheet-book :as book]
+  (:require [aspen-to-pid.frontend.layout-reflow :as reflow]
+            [aspen-to-pid.frontend.sheet-book :as book]
             [aspen-to-pid.frontend.pid-drag :as pid-drag]
             [clojure.string :as str]
             [re-frame.core :as rf]
@@ -689,12 +690,7 @@
                        (-> db (update-in [:label_offsets key] dissoc :badge_distance) (update :generation inc))
                        db))))
 
-(rf/reg-event-db :reset-layout
-                 (fn [db _] (-> db (assoc :positions {} :routes {} :pid_routes nil :label_offsets {})
-                                (cond-> (or (get-in db [:case :drawing_rules :cad_route_streams])
-                                            (get-in db [:case :drawing_rules :pid_cad_route_streams]))
-                                  (update-in [:case :drawing_rules] dissoc :cad_route_streams :pid_cad_route_streams))
-                                (update :generation inc))))
+(rf/reg-event-db :reset-layout reflow/reflow)
 (rf/reg-event-db :layout/summary
                  (fn [db [_ summary]] (if (= (:layout-summary db) summary) db (assoc db :layout-summary summary))))
 (rf/reg-event-fx :download-case (fn [{:keys [db]} _] {:download-json (:case db)}))
