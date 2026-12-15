@@ -231,7 +231,7 @@ test('P&ID 自动编号避开候选，保留固定编号并标记无法避让的
  }
  try {
   const signal=fixture({x:130,y:20,w:40,h:30},false,'pid-signal');const signalResult=module.placeBranchPidLabels(signal.graph,signal.container,{});
-  assert.equal(signalResult.complete,true);assert.notDeepEqual(signal.getLabels()[0].position,{distance:0.5,offset:35});assert.deepEqual(signalResult.unresolved,[]);
+  assert.equal(signalResult.complete,true);assert.equal(signalResult.changed,true);assert.notDeepEqual(signal.getLabels()[0].position,{distance:0.5,offset:35});assert.deepEqual(signalResult.unresolved,[]);
   const notRendered=fixture({x:130,y:-30,w:40,h:40},false);assert.equal(module.placeBranchPidLabels(notRendered.graph,notRendered.container,{}).reason,'部分编号尚未渲染');
   const free=fixture({x:130,y:-30,w:40,h:40});const moved=module.placeBranchPidLabels(free.graph,free.container,{});
   assert.equal(moved.complete,true);assert.ok(free.getLabels()[1].position.distance!==0.5 || free.getLabels()[1].position.offset!==0);
@@ -260,4 +260,13 @@ test('P&ID 编号粗搜索受阻时细搜狭窄空隙，找到空位才移动',(
  const result=labels.chooseBadgePositions({edges:[edge],lines:[],obstacles,keepOnConflict:true});
  assert.equal(calls,1);assert.equal(result.feed.distance,0.18);assert.ok(!result.feed.unresolved);
  calls=0;labels.chooseBadgePositions({edges:[edge],lines:[],obstacles:[],keepOnConflict:true});assert.equal(calls,0);
+});
+
+test('编号引线避开公用工程框，即使编号文字本身已经避开',async()=>{
+  const {chooseBadgePositions}=await import('../src/cljs/aspen_to_pid/frontend/auto-labels.js');
+  const candidates=[50,100].map(x=>({distance:x/200,rect:{x:x-15,y:0,w:30,h:15},
+    leader:[{x,y:80},{x,y:15}]}));
+  const result=chooseBadgePositions({obstacles:[{x:30,y:35,w:40,h:25}],lines:[],
+    edges:[{id:'b',distance:.25,candidates}]});
+  assert.equal(result.b.distance,.5);
 });

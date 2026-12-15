@@ -4,7 +4,7 @@ const legacy=require('./change-proposal.js');
 const bulk=require('./bulk-proposal.js');
 const {names}=require('./instrument-edit.js');
 const label=x=>[x.tag,x.name||x.function].filter(Boolean).join(' · ')||x.id;
-const titles={move:'移动设备','move-boundary':'移动界外连接符','set-tag':'更改位号',
+const titles={'move-junction':'移动连接点',move:'移动设备','move-boundary':'移动界外连接符','set-tag':'更改位号',
   'route-vertices':'调整折点','route-reset':'恢复自动走线','label-offset':'调整标注',
   'set-condition':'修改物流工况','move-text':'移动文字','edit-text':'修改文字',
   'move-annotation':'移动线条',draw:'绘制图面线条',add:'新增对象',delete:'移除对象',
@@ -79,7 +79,7 @@ function extra(text,ctx,last,matches){
     return {op:plan.operation,id:plan.id,kind:plan.kind,title:titles[plan.operation],target:label(ctx.model.streams.find(s=>s.id===plan.id)),
        before:plan.before==null?'待定':plan.before+' '+units[plan.field],after:plan.after==null?'待定':plan.after+' '+units[plan.field],payload:plan};
   }
-  const entity=(plan.kind==='stream'?ctx.model.streams:ctx.model.units).find(x=>x.id===plan.id);
+  const entity=(plan.kind==='junction'?ctx.model.junctions:plan.kind==='stream'?ctx.model.streams:ctx.model.units).find(x=>x.id===plan.id);
   return {op:plan.operation,id:plan.id,kind:plan.kind,title:titles[plan.operation],target:entity?label(entity):plan.id||plan.ids?.join('、')||'当前页',
     before:plan.before==null?'':display(plan.before),after:display(plan.after),payload:plan};
 }

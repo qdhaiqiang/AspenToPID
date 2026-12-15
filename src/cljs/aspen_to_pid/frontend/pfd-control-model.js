@@ -102,7 +102,7 @@ function addTypicalUtilities(pid, bindings) {
   const level = bottom && bindings.column && {id:'bottom-lic',kind:'instrument',stream_id:bottom,
     function:'塔釜液位控制候选',symbol_code:'LIC',tag:null,status:'proposed',reviewer:null,
     note:`${basis}；塔釜液位测点和产品阀控制关系均待核对`,position:null,
-    equipment_anchor:{unit_id:bindings.column,side:'left',fraction:0.85,dx:-130,dy:bindings.bottomLevelDy ?? 20}};
+    equipment_anchor:{unit_id:bindings.column,side:bindings.levelOutsideLoop?'right':'left',fraction:0.85,dx:bindings.levelOutsideLoop?292:-130,dy:bindings.bottomLevelDy ?? (bindings.levelOutsideLoop?-42:20)}};
   const relation=(id,source_id,target_id)=>({id,source_id,target_id,basis,state:'draft',withdrawal_basis:null});
   const result = {...pid,schema_version:'0.4.0',lines:[],
     items:[...pid.items,...utilityItems,...(temperature?[temperature]:[]),...(level?[level]:[])],

@@ -338,6 +338,7 @@ function syntheticControls(model) {
   const tags=[...model.units,...model.streams].map(object=>object.tag);
   const reboiler=boilup.from.unit_id, drum=distillate.from.unit_id;
   const utilities=controlModel.addTypicalUtilities(pid,{condenser,reboiler,column,drum,exchangers,
+    levelOutsideLoop:methanolStudy && positions["unit:"+reboiler]?.x<positions["unit:"+column]?.x,
     steamFlowCascade:methanolStudy,reservedTags:tags});
   for (const u of utilities.utilities) {
     if(u.kind==='relief') u.destination='RL-01 密闭泄放界区';

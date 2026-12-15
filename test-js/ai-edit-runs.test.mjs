@@ -100,3 +100,39 @@ test('colloquial instruments and constraints work at either end of a command',()
  }
  assert.notEqual(engine.localKind('给设备加个表格'),'instrument');
 });
+
+test('shared branch instructions preserve the selected leg, port and junction position',()=>{
+  const ctx=fixture();
+  const tap={junction_id:'junction-a',port_id:'out-b'};
+  ctx.model.schema_version='0.3.0';
+  ctx.model.junctions=[{id:'junction-a',name:'分流点',ports:[{id:'out-b',direction:'out'}]}];
+  ctx.model.streams.push({id:'branch-b',name:'支路出口',from:tap,to:null});
+  ctx.layout.edges.push({id:'stream:branch-b',points:[[215,833],[215,1200],[295,1200]]});
+  ctx.positions['junction:junction-a']={x:209,y:827};
+  const {rows,questions}=run('将设备 E-104 名称改为甲醇冷却器，同时在 branch-b 上加一个截止阀，连接点 junction-a 向右移动 20',ctx);
+  assert.deepEqual(questions,[]);
+  assert.deepEqual(rows.map(r=>r.op),['rename','valve','bind','move-junction']);
+  assert.equal(rows[2].from,'junction-a');
+  assert.equal(rows[2].stream,'branch-b');
+  assert.match(rows[2].connection,/junction-a\/out-b/);
+  assert.deepEqual(rows[3].payload.after,{x:229,y:827});
+  assert.deepEqual(ctx.positions['junction:junction-a'],{x:209,y:827});
+});
+
+test('valve trial may reflow only an automatic caption on its own stream',()=>{
+  const ctx=fixture(),name='stream:reflux';
+  ctx.manualLabels={};
+  const route=ctx.layout.edges.find(e=>e.id===name);
+  route.points=[[0,100],[190,100]];
+  ctx.layout.labels=[{edge_owner:name,bbox:[0,120,190,32]}];
+  const plan=()=>run('在回流泵出口加一个调节阀',ctx);
+  assert.deepEqual(plan().rows.map(r=>r.op),['valve','bind']);
+  ctx.manualLabels[name]={offset:-25};
+  assert.equal(plan().questions[0].field,'placement');
+  ctx.manualLabels={};
+  ctx.layout.labels[0].edge_owner='stream:another';
+  assert.equal(plan().questions[0].field,'placement');
+  ctx.layout.labels[0].edge_owner=name;
+  ctx.layout.nodes=[{id:'unit:fixed',bbox:[0,70,190,60]}];
+  assert.equal(plan().questions[0].field,'placement');
+});

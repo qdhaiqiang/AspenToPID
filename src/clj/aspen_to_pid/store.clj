@@ -806,7 +806,10 @@
                                                       :draft_json (json/write-str next-draft) :created_at time})))))
       (get-version db "drawing" id (inc expected)))))
 
-(defn- branch-geometry-basis [snapshot]
+(defn branch-edit-transition-error [before after expected]
+  (drawing-transition-error* before after expected true))
+
+(defn branch-geometry-basis [snapshot]
   (let [strip (fn [content] (apply dissoc content ["positions" "routes" "pid_routes" "label_offsets" "annotations" "edit_journal" "pid"]))
         book (get snapshot "drawing_book")]
     (if book
@@ -850,7 +853,9 @@
             _ (when-not row (fail! :not-found "图纸基线不存在"))
             before (json/read-str (:snapshot_json row)) time (now)]
         (advance! tx "drawing" id expected time)
-        (when-not (and (branch-snapshot? before) (branch-geometry-compatible? before snapshot))
+        (when-not (and (branch-snapshot? before)
+                       (or (branch-geometry-compatible? before snapshot)
+                           (edit-audit/approved-branch? id expected before snapshot branch-geometry-basis)))
           (fail! :invalid "只能修改支路图纸的图面几何和 P&ID 草稿，工艺、图例和其他资料不能通过此入口修改"))
         (when-let [error (drawing-transition-error* before snapshot expected true)] (fail! :invalid error))
         (assert-signal-history! tx id before snapshot)

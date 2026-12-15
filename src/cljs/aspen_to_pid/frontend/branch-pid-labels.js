@@ -59,14 +59,22 @@ function placeBranchPidLabels(graph, container, manual = {}) {
         try {
           const view=graph.findViewByCell(edge);
           if(Number.isFinite(distance) && width>0 && height>0 && view?.getLabelTransformationMatrix) {
-            makeCandidate=(d,o=offset)=>({distance:d,offset:o,rect:badgeBox(view.getLabelTransformationMatrix({...badgePosition,distance:d,offset:o}),width,height)});
+            makeCandidate=(d,o=offset)=>{
+              const base=view.getLabelTransformationMatrix({...badgePosition,distance:d,offset:0});
+              const rect=badgeBox(view.getLabelTransformationMatrix({...badgePosition,distance:d,offset:o}),width,height);
+              // Check the leader from the route to the nearest edge of the horizontal badge.
+              const leader=rect && [{x:base.e,y:base.f},{
+                x:Math.max(rect.x,Math.min(base.e,rect.x+rect.w)),
+                y:Math.max(rect.y,Math.min(base.f,rect.y+rect.h))}];
+              return {distance:d,offset:o,rect,leader};
+            };
             candidates=[distance,0.4,0.6,0.3,0.7,0.2,0.8,0.1,0.9].flatMap(d=>[offset,0,-55,55,-90,90].map(o=>makeCandidate(d,o)));
           }
         } catch (_) { /* Keep the current badge when it cannot be measured. */ }
         const expected=candidates[0]?.rect;
         if (Number.isFinite(manualEntry?.badge_distance) && actual.w&&actual.h){obstacles.push(actual);fixedBadges.push({id:edge.id,rect:actual});}
         else if(expected && ['x','y','w','h'].every(k=>Math.abs(expected[k]-actual[k])<2)) {
-          const padded=({distance,offset,rect})=>({distance,offset,rect:rect&&{x:rect.x-6,y:rect.y-6,w:rect.w+12,h:rect.h+12}});
+          const padded=({distance,offset,rect,leader})=>({distance,offset,leader,rect:rect&&{x:rect.x-6,y:rect.y-6,w:rect.w+12,h:rect.h+12}});
           badges.push({id:edge.id,distance,offset,candidates:candidates.map(padded),
             refine:()=>{try{return Array.from({length:99},(_,i)=>[offset,0,-55,55,-90,90].map(o=>padded(makeCandidate((i+1)/100,o)))).flat();}catch(_){return [];}}});
         }
@@ -84,6 +92,7 @@ function placeBranchPidLabels(graph, container, manual = {}) {
       const line=lines.some(edge=>edge.points.slice(1).some((point,index)=>segmentHits(edge.points[index],point,fixed.rect)));
       if(boxes || otherBadge || line)badgeUnresolved.push(fixed.id);
     }
+    let changed=false;
     const badgeChoices=chooseBadgePositions({edges:badges,lines,obstacles,keepOnConflict:true});
     for (const edge of graphEdges) {
       const next=badgeChoices[edge.id];if(!next)continue;
@@ -98,6 +107,7 @@ function placeBranchPidLabels(graph, container, manual = {}) {
       if(labels[1] && (next.distance!==labels[1].position.distance || next.offset!==labels[1].position.offset)) {
         const position={...labels[1].position,distance:next.distance,offset:next.offset}, view=graph.findViewByCell(edge);
         const attrs=labels[1].attrs ? {...labels[1].attrs,leader:badgeLeader(view,position,labels[1].attrs)} : labels[1].attrs;
+        changed=true;
         edge.setLabels([labels[0],{...labels[1],position,attrs},...labels.slice(2)]);
       }
     }
@@ -105,10 +115,12 @@ function placeBranchPidLabels(graph, container, manual = {}) {
     const report=[], choices=choosePositions({edges,obstacles,lines,report,offsets,padding:8});
     for (const edge of graphEdges) {
       const next=choices[edge.id];if(!next)continue;
-      const labels=edge.getLabels();if(labels[0] && JSON.stringify(labels[0].position)!==JSON.stringify(next))
+      const labels=edge.getLabels();if(labels[0] && JSON.stringify(labels[0].position)!==JSON.stringify(next)) {
+        changed=true;
         edge.setLabels([{...labels[0],position:next},...labels.slice(1)]);
+      }
     }
-    return {complete:true, unresolved:[...new Set([...badgeUnresolved,...report.filter(r=>r.boxes || r.lines).map(r=>r.id)])], checked:report.length};
+    return {complete:true, changed, unresolved:[...new Set([...badgeUnresolved,...report.filter(r=>r.boxes || r.lines).map(r=>r.id)])], checked:report.length};
   } catch (error) { return {complete:false, reason:`标注测量失败：${error.message}`}; }
 }
 module.exports={placeBranchPidLabels,badgeLeader};

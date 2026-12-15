@@ -275,7 +275,7 @@ function makePlan(clauses,kinds,answers,ctx) {
         before:'',after:description+'（候选，待审核）',existing});
       rows.push({op:'bind',key:i,title:anchor?'绑定设备测点':'绑定管线',target:tag||code,stream:stream.id,
         distance:pos.distance,offset:pos.offset,anchor,after:caption(stream),connection:unit?caption(unit):caption(stream),
-        from:stream.from?.unit_id,to:stream.to?.unit_id});
+        from:stream.from?.unit_id||stream.from?.junction_id,to:stream.to?.unit_id||stream.to?.junction_id});
     }else if(kind==='rename'||kind==='symbol'){
       const scope=kind==='symbol'||/^(?:请)?(?:把|将)?\s*设备/.test(clause)?'unit':
         /^(?:请)?(?:把|将)?\s*物流/.test(clause)?'stream':null;
@@ -313,7 +313,15 @@ function makePlan(clauses,kinds,answers,ctx) {
       if(rows.some(x=>x.op==='bind'&&x.stream===stream.id&&x.target===type)){
         question(ask('clause','本次已在这条管线上增加同类阀门，请核对是否重复。'));continue;
       }
-      const location=ctx.layout && valvePlacement(ctx.layout,stream.id,type,reserved);
+      let location=ctx.layout && valvePlacement(ctx.layout,stream.id,type,reserved);
+      // Only the measured trial can reposition the stream's own automatic
+      // caption. Keep pinned captions, badges, other labels and lines fixed.
+      if(!location && ctx.layout && ctx.manualLabels &&
+         !Object.hasOwn(ctx.manualLabels,'stream:'+stream.id) && !Object.hasOwn(ctx.manualLabels,stream.id)){
+        const labels=ctx.layout.labels.filter(l=>l.edge_owner!=='stream:'+stream.id);
+        if(labels.length!==ctx.layout.labels.length)
+          location=valvePlacement({...ctx.layout,labels},stream.id,type,reserved);
+      }
       if(!location){
         const prompt=ctx.layout ? '这条管线没有足够空间同时放下阀门和名称。请展开管线的直线段后重新预览。' :
           '请打开编辑总图，显示工艺管线和设备后重新检查阀位。';
@@ -324,8 +332,12 @@ function makePlan(clauses,kinds,answers,ctx) {
       const distance=location.distance;
       reserved.push(...location.boxes);
       rows.push({op:'valve',key:i,title:'新增阀门',target:type,before:'',after:type+'（待审核）',valveType:type});
-      const endpoint=ref=>{const u=ctx.model.units.find(x=>x.id===ref?.unit_id);return u ? (u.tag||u.name) : '图外边界';};
-      rows.push({op:'bind',connection:endpoint(stream.from)+' → '+endpoint(stream.to),key:i,title:'绑定管线',target:type,stream:stream.id,distance,before:'',after:caption(stream),from:stream.from?.unit_id,to:stream.to?.unit_id});
+      const endpoint=ref=>{
+        if(ref?.junction_id)return '连接点 '+ref.junction_id+'/'+ref.port_id;
+        const u=ctx.model.units.find(x=>x.id===ref?.unit_id);
+        return u ? (u.tag||u.name) : '图外边界';
+      };
+      rows.push({op:'bind',connection:endpoint(stream.from)+' → '+endpoint(stream.to),key:i,title:'绑定管线',target:type,stream:stream.id,distance,before:'',after:caption(stream),from:stream.from?.unit_id||stream.from?.junction_id,to:stream.to?.unit_id||stream.to?.junction_id});
       if(bind)i++;
     }else{question(ask('clause',kind==='bind'?'要绑定哪个新阀门？请写明阀门和目标管线。':'这部分希望修改什么？请补充对象和具体动作。'));}
   }

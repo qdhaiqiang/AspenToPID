@@ -54,7 +54,8 @@
         id (:id unit)]
     (cond
       (or (nil? unit)
-          (not (legacy/supportsLegacyModel (clj->js (:case db)))) (not (drag/editable-version? db))
+          (not (or (legacy/supportsLegacyModel (clj->js (:case db)))
+                   (and (:branch-ai-trial? db) (drag/supported? db)))) (not (drag/editable-version? db))
           (not (true? (get-in db [:editor-server-features :unit_symbol_binding]))))
       (assoc db :unit-symbol-message "设备、图页或图例已变化，请重新选择。")
       (or (str/blank? reason) (> (count reason) 200))

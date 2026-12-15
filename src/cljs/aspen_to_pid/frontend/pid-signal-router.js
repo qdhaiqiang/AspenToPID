@@ -21,7 +21,7 @@ function hitsBox(a,b,box) {
   return true;
 }
 function chooseSignalRoute(a,b,lines,boxes,tolerance=12,cascade=false) {
-  const offsets=[60,120,180,260,360,500,700];
+  const offsets=[60,120,180,260,360,500,700,920,1120];
   const ys=[...offsets.map(v=>Math.min(a.y,b.y)-v),...offsets.map(v=>Math.max(a.y,b.y)+v)];
   const xs=[...offsets.map(v=>Math.min(a.x,b.x)-v),...offsets.map(v=>Math.max(a.x,b.x)+v)];
   const choices=[];
@@ -46,7 +46,7 @@ function chooseSignalRoute(a,b,lines,boxes,tolerance=12,cascade=false) {
       for(const [c,d] of lines) {
         const amount=overlap(p,q,c,d,tolerance);
         if(amount>2)score+=100000+amount*100;
-        else if(crossing(p,q,c,d))score+=1000;
+        else if(crossing(p,q,c,d))score+=8000;
       }
       for(const box of boxes)if(hitsBox(p,q,box))score+=100000;
     }

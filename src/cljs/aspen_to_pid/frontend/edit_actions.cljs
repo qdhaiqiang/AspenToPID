@@ -78,7 +78,7 @@
         :else
         (send! db (assoc plan :run? true) "start"
           {:request_id (:token plan) :snapshot snap :selection (:selection plan) :geometry geometry
-           :clauses (:clauses plan) :mode (name (:mode plan)) :positions (:measured-positions db)
+           :clauses (:clauses plan) :mode (name (:mode plan)) :positions (merge (:measured-positions db) (:positions db))
            :bulk (vec (:bulk-selection db)) :dimensions (:measured-sizes db) :labels (:auto-label-positions db)
            :drawing_id (get-in db [:remote :drawing-id]) :base_version (get-in db [:remote :drawing-base])
            :sheet_id (get-in db [:drawing_book :active_id])
@@ -101,7 +101,9 @@
     (cond
       (or (:unclosed parts) (empty? (:clauses parts)) (> (count (:clauses parts)) 10) (> (count text) 300))
       {:db (history clean "assistant" "请补全引号，并在 300 字、10 个动作以内描述修改。")}
-      (or (not (legacy/supportsLegacyModel (clj->js (:case db)))) (not (drag/editable-version? db)))
+      (or (not (or (legacy/supportsLegacyModel (clj->js (:case db)))
+                       (and (pilot? db) (#{:pi :local :direct} mode) (drag/supported? db))))
+          (not (drag/editable-version? db)))
       {:db (history clean "assistant" "当前模型页不支持这组编辑，请打开可编辑的工艺模型页。")}
       :else
       (classify clean {:token (str (random-uuid)) :mode mode :base (context db) :selection (:selected-element db)
@@ -174,9 +176,10 @@
         unit (first (filter #(= id (:id %)) (get-in db [:case :units])))
         request (str "用户改图指令：" (subs (:text plan) 0 (min 175 (count (:text plan)))))]
     (case op
+      "move-junction" (state/place-node db (str "junction:" id) value)
       "set-tag"
       (let [x (if (= "unit" kind) unit pipe)
-            result (state/apply-label-values db kind id (:name x) (or value "") request)]
+            result (state/apply-label-values (assoc db :branch-ai-trial? (:run? plan)) kind id (:name x) (or value "") request)]
         (check! (get-in result [:label-feedback :ok?]) "位号修改未通过校验。") result)
       ("move" "move-boundary")
       (let [ref (:relative data)]
@@ -226,10 +229,10 @@
         result)
       "rename"
       (let [item (if (= kind "unit") unit (first (filter #(= id (:id %)) (get-in db [:case :streams]))))
-            result (state/apply-label-values db kind id after (or (:tag item) "") request)]
+            result (state/apply-label-values (assoc db :branch-ai-trial? (:run? plan)) kind id after (or (:tag item) "") request)]
         (check! (and item (get-in result [:label-feedback :ok?])) "名称变更未通过当前模型校验。") result)
       "symbol"
-      (let [result (unit-symbol/apply-choice db unit symbol request)]
+      (let [result (unit-symbol/apply-choice (assoc db :branch-ai-trial? (:run? plan)) unit symbol request)]
         (check! (and unit (not= (:generation db) (:generation result))) (:unit-symbol-message result)) result)
       ("instrument" "valve") db
       "bind"

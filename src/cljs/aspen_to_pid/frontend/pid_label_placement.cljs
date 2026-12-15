@@ -10,8 +10,8 @@
                                                                    (clj->js (or (:label_offsets content) {})))
                                     :keywordize-keys true)]
                 (cond
-                  (and settle? (:complete result))
-                  (reset! timer (js/setTimeout #(attempt remaining false) 250))
+                  (and (pos? remaining) (:complete result) (or settle? (:changed result)))
+                  (reset! timer (js/setTimeout #(attempt (dec remaining) false) 200))
                   (and (not (:complete result)) (pos? remaining)
                          (contains? #{"画布尚未完成渲染" "部分线路未能测量" "部分标注尚未渲染" "部分标注未能测量" "部分编号尚未渲染"}
                                     (:reason result)))

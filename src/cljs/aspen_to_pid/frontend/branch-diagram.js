@@ -107,10 +107,16 @@ async function layoutBranchPreview(model, symbols, mapping, positions = {}, rout
                                              y+boundary.height+25<=n.y || n.y+n.height+25<=y);
     let position=null;
     for(let row=0;row<40 && !position;row++) for(const column of [0,1,-1,2,-2,3,-3]) {
-      const x=junction.x+6-boundary.width/2+column*(boundary.width+45), y=junction.y+120+row*80;
+      // Reserve a clear vertical leg for an inline valve and its caption.
+      const x=junction.x+86+column*(boundary.width+45), y=junction.y+350+row*80;
       if(free(x,y)){position={x,y};break;}
     }
-    if(position) Object.assign(boundary,position);
+    if(position) {
+      Object.assign(boundary,position);
+      const branch=drawing.edges.find(e=>e.id==='stream:'+stream.id);
+      if(branch?.router?.args && !branch.vertices?.length)
+        branch.router.args.startDirections=['bottom'];
+    }
   }
   return drawing;
 }

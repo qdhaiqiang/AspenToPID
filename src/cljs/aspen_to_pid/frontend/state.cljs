@@ -387,7 +387,8 @@
 
 (defn apply-label-values [db kind id value tag reason]
   (let [path (case kind "unit" :units "stream" :streams nil)
-        editable? (legacy/supportsLegacyModel (clj->js (:case db)))
+        branch? (and (:branch-ai-trial? db) (pid-drag/supported? db) (= "0.3.0" (get-in db [:case :schema_version])))
+        editable? (or branch? (legacy/supportsLegacyModel (clj->js (:case db))))
         items (get-in db [:case path])
         duplicate? (and (not (str/blank? tag))
                         (some #(and (not= id (:id %)) (:tag %)
@@ -399,7 +400,7 @@
                                              (set-manual-fields item {:name value :tag (not-empty tag)} reason)
                                              item)) %))
           (assoc-in [:case :provenance :review_status] "unreviewed")
-          (assoc-in [:case :schema_version] "0.2.0")
+          (cond-> (not branch?) (assoc-in [:case :schema_version] "0.2.0"))
           (cond-> (:pid db)
             (update-in [:pid :items] #(mapv (fn [item]
                                               (if (contains? #{"confirmed" "rejected"} (:status item))

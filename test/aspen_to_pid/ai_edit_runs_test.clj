@@ -1,5 +1,8 @@
 (ns aspen-to-pid.ai-edit-runs-test
   (:require [aspen-to-pid.ai-edit.audit :as audit]
+            [aspen-to-pid.ai-edit.access :as access]
+            [aspen-to-pid.evidence :as evidence]
+            [clojure.data.json :as json]
             [aspen-to-pid.ai-edit.runs :as runs]
             [aspen-to-pid.ai-edit.gateway :as gateway]
             [aspen-to-pid.ai-edit.tools :as tools]
@@ -153,3 +156,51 @@
         (is (not (runs/online? (assoc request :remote-addr "192.0.2.2"))))
         (is (not (runs/online? (assoc-in request [:headers "x-forwarded-for"] "192.0.2.2"))))
         (is (not (runs/online? (assoc-in request [:headers "host"] "public:3218"))))))))
+
+(deftest isolated-browser-access
+  (with-redefs [access/config (constantly {:host "draw.test" :clients #{"192.0.2.3"}})
+                runs/deployment (constantly "isolated") gateway/configured? (constantly true)]
+    (let [visit {:remote-addr "192.0.2.4" :headers {"host" "draw.test" "content-type" "application/json"
+                                                  "origin" "http://draw.test"}}
+          manager (assoc visit :remote-addr "192.0.2.3")
+          post (fn [req data] (runs/pair (assoc req :body (java.io.ByteArrayInputStream.
+                                                            (.getBytes (json/write-str data) "UTF-8")))))
+          reply (post visit {:action "request"})
+          member (assoc-in visit [:headers "cookie"] (get-in reply [:headers "Set-Cookie"]))
+          approve {:action "approve" :code (get (json/read-str (:body reply)) "code")}]
+      (is (= 200 (:status reply)))
+      (is (runs/online? manager))
+      (is (not (runs/online? member)))
+      (is (= 403 (:status (post member approve))))
+      (is (= 200 (:status (post manager approve))))
+      (is (= 400 (:status (post manager approve))))
+      (is (runs/online? member))
+      (is (= "member" (runs/access-role member)))
+      (doseq [denied [visit (assoc member :remote-addr "192.0.2.9")
+                      (assoc-in member [:headers "x-real-ip"] "192.0.2.3")
+                      (assoc-in manager [:headers "origin"] "https://wrong.test")
+                      (assoc manager :headers {"host" "localhost"})]]
+        (is (not (runs/online? denied))))
+      (let [client {:remote-addr (str (random-uuid))}]
+        (dotimes [_ 20] (access/consume! client))
+        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"本分钟" (access/consume! client)))))))
+
+(deftest branch-proof-is-bound-to-drawing-version-page-and-model
+  (let [receipt (str (random-uuid))
+        page (fn [name journal] {"drawing_book" {"active_id" "a" "sheets"
+                                                  [{"id" "a" "snapshot" {"case" {"name" name}
+                                                                          "edit_journal" journal}}]}})
+        start (page "old" [])
+        result (page "new" [{"event" ":edit-actions/apply" "reason" (str "AI " receipt " · rename")}])
+        basis store/branch-geometry-basis
+        approved? #(audit/approved-branch? %1 %2 start %3 basis)]
+    (is (not (approved? "drawing" 2 result)))
+    (audit/register! {:receipt receipt :base_version 2 :drawing_id "drawing" :snapshot start
+                      :expected_fields {"case" "digest"} :expires_at (+ 60000 (System/currentTimeMillis))
+                      :branch_step (mapv (comp evidence/sha256 basis) [start result])})
+    (is (approved? "drawing" 2 result))
+    (is (not (approved? "other" 2 result)))
+    (is (not (approved? "drawing" 3 result)))
+    (is (not (approved? "drawing" 2 (page "new" []))))
+    (is (not (approved? "drawing" 2 (assoc-in result ["drawing_book" "sheets" 0 "id"] "b"))))
+    (is (not (approved? "drawing" 2 (assoc-in result ["drawing_book" "sheets" 0 "snapshot" "case" "name"] "other"))))))

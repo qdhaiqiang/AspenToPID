@@ -55,7 +55,8 @@ function chooseBadgePositions(spec){
       const clearance={x:rect.x-padding,y:rect.y-padding,w:rect.w+2*padding,h:rect.h+2*padding};
       const boxes=occupied.reduce((n,b)=>n+(intersects(clearance,b)?1:0),0);
       const lines=segments.reduce((n,[a,b])=>n+(segmentHits(a,b,rect)?1:0),0);
-      const score=boxes*100000+lines*10000+(candidate.side && candidate.side!==edge.side?1:0)+Math.abs(distance-edge.distance)*100;
+      const leaderHit=candidate.leader && occupied.some(box=>segmentHits(...candidate.leader,box));
+      const score=boxes*100000+lines*10000+(leaderHit?1500:0)+(candidate.side && candidate.side!==edge.side?1:0)+Math.abs(distance-edge.distance)*100;
       if(!best||score<best.score)best={distance,rect,score,...(candidate.side?{side:candidate.side}:{}),
         ...(Number.isFinite(candidate.offset)?{offset:candidate.offset}:{})};
     };

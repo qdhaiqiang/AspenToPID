@@ -45,11 +45,31 @@
         allowed (cond-> #{"drawing_book" "pid"}
                   (some ops model-ops) (conj "case")
                   (ops "symbol") (conj "symbols")
-                  (some ops ["move" "move-boundary" "arrange" "delete" "reconnect"]) (conj "positions")
+                  (some ops ["move" "move-junction" "move-boundary" "arrange" "delete" "reconnect"]) (conj "positions")
                   (some ops ["delete" "reconnect" "route-reset" "route-vertices"]) (conj "routes" "pid_routes")
-                  (some ops ["move" "move-boundary" "arrange"]) (conj "pid_routes")
+                  (some ops ["move" "move-junction" "move-boundary" "arrange"]) (conj "pid_routes")
                   (some ops ["label-offset" "delete"]) (conj "label_offsets")
                   (some ops ["draw" "move-annotation" "move-text" "edit-text" "delete"]) (conj "annotations"))]
+    (when (= "0.3.0" (get a "schema_version"))
+      (let [target-ids (set (map :id (filter #(= "symbol" (:op %)) rows)))
+            bindings #(get-in % ["drawing_rules" "unit_symbols"] {})
+            old-symbols (get before "symbols" [])
+            new-symbols (get after "symbols" [])
+            selected (set (map #(get-in (bindings b) [% "symbol_id"]) target-ids))]
+        (check (and (every? target-ids (changes (bindings a) (bindings b)))
+                    (= old-symbols (vec (take (count old-symbols) new-symbols)))
+                    (every? #(selected (get % "id")) (drop (count old-symbols) new-symbols)))
+               "支路图册只能更换预览中指定设备的图例。"))
+      (check (and (= "0.3.0" (get b "schema_version"))
+                  (= (dissoc (get a "provenance") "review_status")
+                     (dissoc (get b "provenance") "review_status"))
+                  (or (= (get a "provenance") (get b "provenance"))
+                      (= "unreviewed" (get-in b ["provenance" "review_status"])))
+                  (not-any? ops ["reconnect" "set-condition" "add" "delete"])
+                  (= (get a "junctions") (get b "junctions"))
+                  (= (dissoc (get a "drawing_rules" {}) "unit_symbols")
+                     (dissoc (get b "drawing_rules" {}) "unit_symbols")))
+             "支路图册的结构变动需要经过支路拓扑预览。"))
     (check (= (book-shell before) (book-shell after)) "图册或非目标图页发生了变化。")
     (check (every? allowed (changes before after)) "候选包含提案外的数据变化。")
     (when-not (ops "symbol")
@@ -60,6 +80,8 @@
                               (get-in before ["drawing_book" "sheets"]))
                   routes (if (= "pid" (get sheet "kind")) "pid_routes" "routes")]]
       (check (case op
+               "move-junction" (and (some #(= id (get % "id")) (get a "junctions"))
+                                    (= point (get-in after ["positions" (str "junction:" id)])))
                "move" (= point (get-in after ["positions" (str "unit:" id)]))
                "move-boundary" (= point (get-in after ["positions" (str "boundary:" (:side payload) ":" id)]))
                "route-vertices" (= point (get-in after [routes stream]))
@@ -82,6 +104,10 @@
                                         "reconnect" ["from" "to"]
                                         "set-condition" [(get-in % [:payload :field])]
                                         [])) requests)]
+            (when (= "0.3.0" (get a "schema_version"))
+              (check (every? (disj fields "field_provenance")
+                             (changes (get (x id) "field_provenance") (get (y id) "field_provenance")))
+                     "支路图册中未修改字段的来源必须保留。"))
             (check (every? fields (changes (x id) (y id))) "设备或物流的其他字段发生了变化。")))
         (doseq [{:keys [op id payload after]} requested]
           (let [obj (get y id) v (plain (:after payload))]

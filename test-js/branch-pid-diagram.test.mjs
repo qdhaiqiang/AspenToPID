@@ -65,3 +65,22 @@ test('候选位置取明确端口的中点，而不是高设备的中心',async(
  const graph=await layoutPid({},[],{}, {}, {},{items:[{id:'v',kind:'valve',stream_id:'s',status:'proposed'}]},base,{usePortMidpoint:true});
  const valve=graph.nodes.find(n=>n.id==='pid:v');assert.deepEqual({x:valve.x,y:valve.y},{x:2,y:184});
 });
+
+test('支路图加宽后自动出口与分流点对齐，保留手动出口',async()=>{
+ const model=structuredClone(fixture);
+ model.schema_version='0.3.0';
+ model.junctions=[{id:'split',name:'分流点',ports:[{id:'in',direction:'in'},
+   {id:'out',direction:'out'},{id:'side',direction:'out'}]}];
+ const feed=model.streams.find(s=>s.id==='feed'),target=feed.to;
+ feed.to={junction_id:'split',port_id:'in'};
+ model.streams.push({...feed,id:'through',from:{junction_id:'split',port_id:'out'},to:target},
+                    {...feed,id:'side',from:{junction_id:'split',port_id:'side'},to:null});
+ const position={'junction:split':{x:200,y:5000}};
+ const draw=async p=>(await layoutBranchPid(model,symbols,mapping,p,{}, {},{items:[]})).nodes;
+ const nodes=await draw(position);
+ const mid=id=>{const n=nodes.find(n=>n.id===id);return n.x+n.width/2;};
+ assert.ok(Math.abs(mid('junction:split')-mid('boundary:out:side'))<1e-6);
+ const pinned=(await draw({...position,'boundary:out:side':{x:400,y:5375}})).find(n=>n.id==='boundary:out:side');
+ assert.equal(pinned.x,680);
+ assert.equal(pinned.y,5375);
+});

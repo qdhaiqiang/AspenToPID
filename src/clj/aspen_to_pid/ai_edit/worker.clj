@@ -77,6 +77,6 @@
      :context {:model (get snapshot "case") :pid (get snapshot "pid") :mapping (get snapshot "mapping")
                :symbols catalog :selected selection :layout geometry :positions positions :dimensions dimensions :bulk bulk
                :routes (or (when (= "pid" (get geometry "kind")) (get snapshot "pid_routes")) (get snapshot "routes")) :labels (merge labels (get snapshot "label_offsets"))
-               :annotations (get snapshot "annotations")}}
+               :manualLabels (or (get snapshot "label_offsets") {}) :annotations (get snapshot "annotations")}}
     (fn [in _] (if-let [line (.readLine in)] (json/read-str line :key-fn keyword)
                    (throw (ex-info "无法计算图纸动作。" {:status 422}))))))

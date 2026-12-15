@@ -29,7 +29,8 @@
                       "reconnect" shared/reconnect-model-draft
                       "add" shared/add-unit-model-draft
                       "delete" shared/remove-unit-model-draft
-                      shared/update-model-draft)
+                      (if (= "0.3.0" (get model "schema_version"))
+                        shared/update-branch-labels shared/update-model-draft))
             {:keys [draft affected_pages]} (updater base model-id model)
             synchronized (shared/restore-snapshot draft)
             peers (filterv #(and change? (not= active (get % "id"))
@@ -40,7 +41,8 @@
             impact (if change? affected_pages [{:sheet_id active :decisions_needing_review 0}])]
         (when-not (seq structural)
           (shared/assert-compatible-transition! base (shared/build-draft full assignments)))
-        (when-let [problem (store/drawing-transition-error saved full base_version)]
+        (when-let [problem ((if (store/branch-snapshot? saved) store/branch-edit-transition-error store/drawing-transition-error)
+                            saved full base_version)]
           (check! false problem))
         {:model_id model-id :active active :structural (boolean (seq structural))
          :pages impact :peers peers}))))

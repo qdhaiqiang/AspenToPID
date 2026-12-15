@@ -272,7 +272,31 @@ async function layoutPid(data, symbols, mapping, positions, routes, pid, baseOve
     const distance=utility.direction ? 180+Math.max(0,fittingCount-1)*105 : 56;
     const preferredX=leftSide ? unitNode.x-size.width-distance : unitNode.x+unitNode.width+distance;
     const candidateTap=utility.direction && utility.tap ? equipmentAnchor.outlinePoint(unitNode,utility.tap) : null;
-    const spot = utility.position || findSpace(preferredX, candidateTap ? candidateTap.y-size.height/2 : unitNode.y-8, size.width, size.height,
+    // Reserve the inside of a U-shaped process loop for its service flag.
+    // On the low product cooler take the supply below the incoming elbow.
+    let lane, turns;
+    if (!utility.position && candidateTap && options.inlineAnchors) {
+      const {x,y}=candidateTap;
+      const process=edges.filter(e=>e.data?.entityKind==='stream');
+      const incoming=process.find(e=>e.target.cell===unitNode.id);
+      const inlet=incoming && portPoint(nodeById.get(incoming.target.cell),incoming.target);
+      const upstream=incoming && portPoint(nodeById.get(incoming.source.cell),incoming.source);
+      const outlet=process.find(e=>e.source.cell===unitNode.id);
+      const next=outlet && nodeById.get(outlet.target.cell);
+      if (leftSide && utility.direction==='return' && inlet && inlet.y<y && upstream?.y>y && x-upstream.x>265) {
+        lane={x:x-281,y:y+42};
+        turns=[{x:x-162,y},{x:x-162,y:lane.y+size.height/2}];
+      } else if (!leftSide && utility.direction==='return' && inlet && upstream?.x>x+370 && inlet.y>y) {
+        lane={x:x+149,y:y-186};
+        turns=[{x:x+326,y},{x:x+326,y:lane.y+size.height/2}];
+      } else if (leftSide && utility.direction==='supply' && inlet && upstream?.y>inlet.y && inlet.y<y && upstream.x<x-700) {
+        lane={x:preferredX-282,y:upstream.y+138-size.height/2};
+        turns=[{x:unitNode.x-12,y:lane.y+size.height/2},{x:unitNode.x-12,y}];
+      } else if (!leftSide && utility.direction==='return' && next?.data?.entityKind==='unit' && next.x-x>380 && inlet && y<inlet.y) {
+        lane={x:x+210,y:y-size.height/2};
+      }
+    }
+    const spot = utility.position || lane || findSpace(preferredX, candidateTap ? candidateTap.y-size.height/2 : unitNode.y-8, size.width, size.height,
       `utility:${utility.id}`, lineObstacles, gap, minX, maxX);
     const unresolved=Boolean(utility.direction && utility.tap && !candidateTap);
     nodes.push({id:`pid-util:${utility.id}`, x:spot.x, y:spot.y, width:size.width, height:size.height, shape:'rect',
@@ -292,8 +316,8 @@ async function layoutPid(data, symbols, mapping, positions, routes, pid, baseOve
         dy:point.y-unitNode.y-unitNode.height/2}},connectionPoint:{name:'anchor'}};
       edges.push({id:`pid-util-pipe:${utility.id}`,
         source:utility.direction==='supply'?boundary:tap,target:utility.direction==='supply'?tap:boundary,zIndex:1,
-        router:{name:'manhattan',args:utility.direction==='supply' ? {step:50,endDirections:[utility.tap.side],excludeNodes:inlineIds}
-                                                                        : {step:50,startDirections:[utility.tap.side],excludeNodes:inlineIds}},
+        ...(turns ? {vertices:turns,router:{name:'normal'}} : {router:{name:'manhattan',args:utility.direction==='supply' ? {step:50,endDirections:[utility.tap.side],excludeNodes:inlineIds}
+                                                                        : {step:50,startDirections:[utility.tap.side],excludeNodes:inlineIds}}}),
         connector:{name:'jumpover',args:{size:6,type:'arc'}},
         attrs:{line:{stroke:color,strokeWidth:1.5,
           sourceMarker:null,targetMarker:{name:'classic',size:7}}},

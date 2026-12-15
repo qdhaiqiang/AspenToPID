@@ -60,7 +60,7 @@ def verify(directory):
             report = json.loads((directory / 'pid-pfd.json').read_text())
             assert report['counts']['ERROR'] == 0
             assert report['metrics']['effective_font_pt_min'] >= 5
-            assert all(x['code'] == 'CROSSING' for x in report['findings']), report['findings']
+            assert report['metrics']['crossings'] == 0 and not report['findings'], report['findings']
             verify_bridges(model, captured['edges'])
         if kind == 'pfd':
             matches = [e for e in model.query('INSERT') if e.get_attrib_text('NAME', '').startswith('TI-')]

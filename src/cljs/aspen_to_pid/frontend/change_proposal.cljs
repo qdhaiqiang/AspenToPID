@@ -418,9 +418,43 @@
 
 (rf/reg-event-db :proposal/mode (fn [db [_ mode]] (assoc db :chat-mode mode)))
 
+(rf/reg-event-fx :pi/access
+  (fn [{:keys [db]} [_ code]]
+    {:db (assoc db :pi-access-pending? true)
+     :http {:url "/api/ai/pi-access" :method "POST"
+            :body (if code {:action "approve" :code (str/upper-case (str/trim code))} {:action "request"})
+            :success [:pi/access-result] :failure [:pi/access-result]}}))
+
+(rf/reg-event-db :pi/access-result
+  (fn [db [_ result]]
+    (assoc db :pi-access-pending? false :pi-access-feedback
+           (if-let [code (:code result)]
+             (str "申请码 " code "，5 分钟内交给管理员。获准后刷新页面。")
+             (or (:message result) "授权失败，请检查申请码或稍后再试。")))))
+
+(defn- access-panel [db]
+  (let [role (get-in db [:editor-server-features :ai_edit_access])
+        manager? (= "manager" role)]
+    (when (contains? #{"visitor" "manager"} role)
+      [:details.chat-materials
+       [:summary (if manager? "Pi 浏览器授权" "申请使用 Pi + Kimi")]
+       (if manager?
+         [:form.form-actions {:on-submit (fn [event]
+                          (.preventDefault event)
+                          (rf/dispatch [:pi/access (.. event -target -elements -code -value)]))}
+          [:input {:name "code" :aria-label "Pi 申请码" :required true :pattern "[0-9a-fA-F]{10}"
+                   :placeholder "对方的 10 位申请码" :max-length 10}]
+          [:button {:type "submit" :disabled (:pi-access-pending? db)} "授权 8 小时"]]
+         [:button {:type "button" :disabled (:pi-access-pending? db)
+                   :on-click #(rf/dispatch [:pi/access nil])} "获取申请码"])
+       (when-let [message (:pi-access-feedback db)] [:p.hint {:role "status"} message])])))
+
 (defn- command-mode [db]
   (cond
-    (and (get-in db [:editor-server-features :ai_edit_online]) (= "pi" (:chat-mode db))) :pi
+    (and (get-in db [:editor-server-features :ai_edit_online])
+         (or (= "pi" (:chat-mode db))
+             (and (:case db) (nil? (:chat-mode db))
+                  (#{"member" "manager"} (get-in db [:editor-server-features :ai_edit_access]))))) :pi
     (and (get-in db [:editor-server-features :ai_edit_direct]) (= "direct" (:chat-mode db))) :direct
     (and (actions/pilot? db) (not (#{"model" "vision"} (:chat-mode db)))) :local
     (and (get-in db [:ai-config :enabled]) (not= "local" (:chat-mode db))) :model
@@ -444,7 +478,7 @@
            (and (#{:pi :direct} mode) reference?) [:proposal/unsupported-edit]
            (re-find #"^(请|帮我)?(整理|总结|解读|查看|解释|概括|复述|对照).*(要求|资料|参考|图片|目标|图\s*\d)" text) [:proposal/reference text mode]
            (and (actions/pilot? db) (#{:local :pi :direct} mode) (not reference?)
-                (legacy/supportsLegacyModel (clj->js (:case db)))) [:edit-actions/start mode]
+                (supported-model? db)) [:edit-actions/start mode]
            (#{:pi :direct} mode) [:proposal/unsupported-edit]
            (and (actions/uses-panel? db) (not (and (= mode :model) reference?))) [:edit-actions/start mode]
            (= mode :local) [:proposal/prepare]
@@ -460,6 +494,7 @@
                                                      (clj->js (:pid db)) (clj->js (:measured-positions db)) (clj->js (:measured-sizes db))) :keywordize-keys true))]
     [:section.inspector-section.chat-section.session-chat {:class (when (or plan (:edit-actions db)) "has-proposal")}
      [session-ui/history db]
+     [access-panel db]
      (when (seq (log/materials db))
        [:button.reference-question {:type "button" :disabled (boolean (or (:session-request db) (:proposal-busy? db)))
                                     :on-click #(rf/dispatch [:proposal/reference "整理本会话的出图要求和参考资料" mode])} "整理出图要求"])
@@ -539,9 +574,9 @@
                                      :on-change #(rf/dispatch-sync [:proposal/text (.. % -target -value)])}]
         [:div.chat-actions
          (if (or (actions/pilot? db) (get-in db [:ai-config :enabled]))
-           [:select {:aria-label "改图方式" :value (if (= mode :local) "local" preference) :on-change #(rf/dispatch [:proposal/mode (.. % -target -value)])}
+           [:select {:aria-label "改图方式" :value (case mode :local "local" :pi "pi" preference) :on-change #(rf/dispatch [:proposal/mode (.. % -target -value)])}
             (when (get-in db [:editor-server-features :ai_edit_direct]) [:option {:value "direct"} "DeepSeek API · 发送指令及相关对象"])
-            (when (get-in db [:editor-server-features :ai_edit_online]) [:option {:value "pi"} (str "Pi + " (get-in db [:editor-server-features :ai_edit_pi_model]) " · 发送指令及相关对象")])
+            (when (get-in db [:editor-server-features :ai_edit_online]) [:option {:value "pi"} (str "Pi + " (or (get-in db [:editor-server-features :ai_edit_pi_model]) "DeepSeek") " · 发送指令及相关对象")])
             (when (get-in db [:ai-config :enabled]) [:option {:value "model"} "模型 · 文字与图片说明"])
             (when (get-in db [:ai-config :enabled]) [:option {:value "vision"} "模型 · 发送参考原图"]) [:option {:value "local"} "本地规则"]]
            [:span.hint "本地规则"])

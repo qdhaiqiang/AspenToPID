@@ -17,7 +17,7 @@
 (defn register! [{:keys [receipt snapshot expected_fields rows] :as run}]
   (when (and receipt (seq expected_fields))
     (swap! receipts assoc receipt
-           (assoc (select-keys run [:preview_digest :mode :base_version :drawing_id :trace :requests :expires_at])
+           (assoc (select-keys run [:preview_digest :mode :base_version :drawing_id :trace :requests :expires_at :branch_step])
                   :sheet_id (get-in snapshot ["drawing_book" "active_id"])
                   :ops (mapv :op rows) :expected expected_fields))))
 
@@ -33,6 +33,28 @@
         :when receipt]
     [receipt sheet page]))
 
+(defn approved-branch?
+  "Only follow version-bound, released steps from the persisted baseline.
+   Page-local geometry and journals remain subject to the regular save checks."
+  [id version before after basis]
+  (let [prior (set (map first (referenced before)))
+        start (evidence/sha256 (basis before))
+        goal (evidence/sha256 (basis after))
+        steps (for [[rid sheet] (referenced after)
+                    :let [r (get @receipts rid)]
+                    :when (and (:branch_step r) (not (prior rid)) (= sheet (:sheet_id r))
+                               (= id (:drawing_id r)) (= version (:base_version r))
+                               (> (:expires_at r) (System/currentTimeMillis)))]
+                (:branch_step r))
+        links (group-by first steps)]
+    (loop [todo [start] seen #{}]
+      (if-let [here (peek todo)]
+        (cond
+          (= goal here) true
+          (seen here) (recur (pop todo) seen)
+          :else (recur (into (pop todo) (map second (links here))) (conj seen here)))
+        false))))
+
 (defn attach [report id parent before snapshot]
   (let [prior (set (map first (referenced before)))
         refs (for [[receipt sheet page] (referenced snapshot)
@@ -40,7 +62,7 @@
                    :let [r (get @receipts receipt)]
                    :when (and r (= sheet (:sheet_id r)) (= id (:drawing_id r)) (= parent (:base_version r))
                               (> (:expires_at r) (System/currentTimeMillis)))]
-               (assoc (dissoc r :expires_at :expected) :receipt receipt
+               (assoc (dissoc r :expires_at :expected :branch_step) :receipt receipt
                       :fields (into {} (for [[field expected] (:expected r)]
                                          [field (if (= expected (evidence/sha256 (get page field)))
                                                   "matches_preview" "changed_after_preview")]))))]

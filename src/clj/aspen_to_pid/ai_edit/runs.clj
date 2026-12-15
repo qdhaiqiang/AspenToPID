@@ -2,7 +2,10 @@
   "Ephemeral, version-bound proposal broker. Only the ordinary save API writes drawings."
   (:require [aspen-to-pid.ai-edit.audit :as audit]
             [aspen-to-pid.ai-edit.gateway :as gateway]
+            [aspen-to-pid.ai-edit.access :as access]
             [aspen-to-pid.ai-edit.shared :as shared]
+            [aspen-to-pid.shared-model :as models]
+            [aspen-to-pid.evidence :as evidence]
             [aspen-to-pid.ai-edit.validation :as validation]
             [aspen-to-pid.api :as api] [aspen-to-pid.store :as store]
             [aspen-to-pid.contract :as contract] [aspen-to-pid.pfd-layout :as layout]
@@ -19,11 +22,23 @@
 (defn available? [request]
   (and (enabled?) (or (= "isolated" (deployment)) (local-request? request))))
 (defn online? [request]
-  (and (available? request) (local-request? request)
-       (or (not= "isolated" (deployment))
-           (and (not-any? (:headers request {}) ["forwarded" "x-forwarded-for" "x-real-ip"])
-                (re-matches #"(?:127\.0\.0\.1|localhost)(?::[0-9]+)?" (get-in request [:headers "host"] ""))
-                (gateway/configured?)))))
+  (boolean
+    (and (available? request)
+         (if (not= "isolated" (deployment))
+           (local-request? request)
+           (and (access/direct? request)
+                (or (and (local-request? request)
+                         (re-matches #"(?:127\.0\.0\.1|localhost)(?::[0-9]+)?" (get-in request [:headers "host"] "")))
+                    (#{:member :manager} (access/role request)))
+                (gateway/configured?))))))
+
+(defn access-role [request]
+  (when (and (= "isolated" (deployment)) (gateway/configured?))
+    (some-> (access/role request) name)))
+
+(defn pair [request]
+  (if (access-role request) (access/pair request) (api/json-response 403 {:message "未开放浏览器授权。"})))
+
 (defn pi-model [] (if (and (= "isolated" (deployment)) (gateway/kimi?)) "Kimi" "DeepSeek"))
 (defn- now [] (System/currentTimeMillis))
 (defn- digest [v]
@@ -65,6 +80,20 @@
     (ensure! (or (seq questions) (empty? rows) (plan/complete? rows)) 422 "动作组缺少绑定。")
     (assoc run :rows (vec rows) :questions (vec questions) :scope nil :page_checks nil :review nil :message nil :preview_digest nil
            :state (cond (seq questions) "needs_input" (seq rows) "awaiting_layout" :else "answered"))))
+(defn- validate-drawing [snap]
+  (if (store/branch-snapshot? snap)
+    (models/validate-branch-aware-snapshot snap)
+    (contract/validate-snapshot "drawing" snap)))
+
+(defn- branch-step [snapshot candidate scope]
+  (when (store/branch-snapshot? snapshot)
+    (let [others (into {} (map (juxt #(get % "id") identity) (:peers scope)))
+          complete (if (seq others)
+                     (update-in candidate ["drawing_book" "sheets"]
+                                #(mapv (fn [p] (get others (get p "id") p)) %))
+                     candidate)]
+      (mapv #(evidence/sha256 (store/branch-geometry-basis %)) [snapshot complete]))))
+
 (defn- begin! [db owner body]
   (let [{:strs [snapshot selection catalog geometry positions clauses drawing_id base_version sheet_id request_id mode]} body
         head (head! db {:drawing_id drawing_id :base_version base_version})
@@ -80,8 +109,7 @@
                                (get-in snapshot ["drawing_book" "sheets"])) "pfd") (get geometry "kind"))
                   (seq (get geometry "nodes")) (seq (get geometry "edges"))
                   (or (nil? base_version) drawing_id)) 400 "任务范围或指令无效。")
-    (ensure! (not (store/branch-snapshot? snapshot)) 422 "支路图册须使用专用编辑路径。")
-    (when-let [err (contract/validate-snapshot "drawing" snapshot)] (ensure! false 422 err))
+    (when-let [err (validate-drawing snapshot)] (ensure! false 422 err))
     (let [id (digest [owner request_id])
           d (digest (dissoc body "mode" "clauses" "request_id"))
           r {:run_id id :owner owner :revision 0 :expires_at (+ (now) ttl) :draft_digest d
@@ -123,12 +151,13 @@
         old (get-in snapshot ["pid" "items"] []) after (get-in candidate ["pid" "items"] [])
         additions (filter #(contains? #{"valve" "instrument"} (:op %)) rows)]
     (ensure! (= "awaiting_layout" (:state run)) 409 "提案不可试排。")
-    (when-let [err (contract/validate-snapshot "drawing" candidate)] (ensure! false 422 err))
+    (when-let [err (validate-drawing candidate)] (ensure! false 422 err))
     (ensure! (and (= (get geometry "kind") (get measured "kind"))
                   (seq (get measured "nodes")) (seq (get measured "edges")))
              422 "试排与当前图种不一致。")
     (when (and saved (not (:assignments run)))
-      (when-let [err (store/drawing-transition-error saved candidate base_version)] (ensure! false 422 err)))
+      (when-let [err ((if (store/branch-snapshot? saved) store/branch-edit-transition-error store/drawing-transition-error)
+                       saved candidate base_version)] (ensure! false 422 err)))
     (ensure! (and (= (get-in candidate ["drawing_book" "active_id"]) (get-in snapshot ["drawing_book" "active_id"]))
                   (= (count after) (+ (count old) (count additions)))
                   (= (map #(get % "id") old) (map #(get % "id") (take (count old) after))))
@@ -166,6 +195,7 @@
                                                 " " (str/join "、" ids))))))
              :review {:resets resets :previous (count before) :remaining (count issues) :added (count extra)}
              :expected_fields (audit/expected snapshot candidate)
+             :branch_step (branch-step snapshot candidate scope)
              :preview_digest (digest [(:run_id run) (:draft_digest run) (:revision run) rows candidate measured scope])))))
 (defn- validate-pages! [run body]
   (ensure! (= "awaiting_pages" (:state run)) 409 "当前提案不接受跨页试排。")
@@ -219,7 +249,9 @@
           (when (= op "start")
             (ensure! (or (= "local" (get body "mode"))
                          (and (online? request)
-                              (or (not= "isolated" (deployment)) (= "pi" (get body "mode"))))) 403 "当前环境未启用在线改图。"))
+                              (or (not= "isolated" (deployment)) (= "pi" (get body "mode"))))) 403 "当前环境未启用在线改图。")
+            (when (and (= "pi" (get body "mode")) (= "isolated" (deployment)) (not (local-request? request)))
+              (access/consume! request)))
           (ensure! (or (and (nil? id) (= op "start"))
                        (and id (= op "read") (= :get (:request-method request :get)))
                        (and id (#{"layout" "pages" "selection" "answers" "apply" "cancel"} op)))
@@ -230,6 +262,11 @@
                     (let [current (get @runs id)]
                       (ensure! current 410 "任务已过期，请重新预览。")
                       (ensure! (= owner (:owner current)) 403 "无权访问这份提案。")
+                      (when (and (= "isolated" (deployment)) (= "pi" (:mode current))
+                                 (not= op "cancel"))
+                        (ensure! (online? request) 403 "此浏览器的 Pi 授权已失效。")
+                        (when (and (= op "answers") (not (local-request? request)))
+                          (access/consume! request)))
                       (if (= op "read") current (advance! db current op body))))]
             (assoc-in (api/json-response (if (= op "start") 202 200) (public r)) [:headers "Cache-Control"] "no-store")))
         (catch clojure.lang.ExceptionInfo e

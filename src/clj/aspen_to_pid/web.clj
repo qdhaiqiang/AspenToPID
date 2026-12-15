@@ -18,7 +18,7 @@
 (defn- health
   "返回服务状态，不包含客户数据。"
   [_request]
-  (-> (response/response (json/write-str {:status "ok" :phase "P0" :features {:ai_edit_runs_v1 (runs/available? _request) :ai_edit_online (runs/online? _request) :ai_edit_pi_model (when (runs/online? _request) (runs/pi-model)) :ai_edit_direct (and (not= "isolated" (runs/deployment)) (runs/online? _request)) :work_sessions true :pid_independent_routes true :standalone_text true :boundary_description true :pid_signal_details true :pfd_control_objects true :equipment_control_anchor true :unit_symbol_binding true :stream_badge_position true :t101_overlay_evidence true :annotation_ai_proposal true :bulk_ai_proposal true :bulk_translate_ai true :branch_unit_positions true :branch_field_edits true :branch_boundary_edits true :branch_unit_edits true :branch_unit_removal true :branch_unit_ports true :branch_unit_design true :branch_drawing_rules true :equipment_design_rule true :branch_ai_label true :branch_ai_tag true :formal_branch_model true :branch_ai_proposal true   :symbol_ai_proposal true  :pid_line_fields true :pid_utilities true :pid_utility_pipes true :pid_utility_controls true :pid_relief_candidates true :dwg_export true}}))
+  (-> (response/response (json/write-str {:status "ok" :phase "P0" :features {:ai_edit_runs_v1 (runs/available? _request) :ai_edit_access (runs/access-role _request) :ai_edit_online (runs/online? _request) :ai_edit_pi_model (when (runs/online? _request) (runs/pi-model)) :ai_edit_direct (and (not= "isolated" (runs/deployment)) (runs/online? _request)) :work_sessions true :pid_independent_routes true :standalone_text true :boundary_description true :pid_signal_details true :pfd_control_objects true :equipment_control_anchor true :unit_symbol_binding true :stream_badge_position true :t101_overlay_evidence true :annotation_ai_proposal true :bulk_ai_proposal true :bulk_translate_ai true :branch_unit_positions true :branch_field_edits true :branch_boundary_edits true :branch_unit_edits true :branch_unit_removal true :branch_unit_ports true :branch_unit_design true :branch_drawing_rules true :equipment_design_rule true :branch_ai_label true :branch_ai_tag true :formal_branch_model true :branch_ai_proposal true   :symbol_ai_proposal true  :pid_line_fields true :pid_utilities true :pid_utility_pipes true :pid_utility_controls true :pid_relief_candidates true :dwg_export true}}))
       (response/content-type "application/json; charset=utf-8")
       (response/header "Cache-Control" "no-store")))
 
@@ -49,6 +49,7 @@
           ["/api/pfd/branch-candidate-check" {:post api/check-branch-candidate}]
           ["/api/pfd/branch-edit-preview" {:post api/preview-branch-edit}]
           ["/api/ai/status" {:get ai-proposal/status}]
+          ["/api/ai/pi-access" {:post runs/pair}]
           ["/api/ai/edit-runs" {:post (partial runs/handle database "start")}]
           ["/api/ai/edit-runs/:run" {:get (partial runs/handle database "read")}]
           ["/api/ai/edit-runs/:run/:op" {:post (fn [request] (runs/handle database (get-in request [:path-params :op]) request))}]

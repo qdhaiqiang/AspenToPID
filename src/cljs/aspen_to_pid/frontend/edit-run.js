@@ -1,4 +1,6 @@
 const {Graph,routerPresets}=require('@antv/x6');
+const {layoutBranchPreview}=require('./branch-diagram.js');
+const {layoutBranchPid}=require('./branch-pid-diagram.js');
 const {layoutPid}=require('./pid_diagram.js');
 const {layoutDiagram}=require('./diagram.js');
 const {installAdaptiveFallback}=require('./adaptive-router.js');
@@ -85,8 +87,10 @@ async function trial(s,rows){
   let controller,labels,relief;
   try{
     await document.fonts.ready;
+    const branch=s.case.schema_version==='0.3.0';
     if(pid){
-      const diagram=await layoutPid(s.case,s.symbols,s.mapping,s.positions,s.pid_routes||s.routes,s.pid,null,
+      const diagram=branch?await layoutBranchPid(s.case,s.symbols,s.mapping,s.positions,s.pid_routes||s.routes,
+        s.label_offsets,s.pid,s.annotations,true):await layoutPid(s.case,s.symbols,s.mapping,s.positions,s.pid_routes||s.routes,s.pid,null,
         {avoidCandidateBoxes:true,usePortMidpoint:true,inlineAnchors:true,labelOffsets:s.label_offsets,annotations:s.annotations});
       graph.fromJSON(require('./port-exit-router.js').install(diagram,routerPresets.manhattan));
       relief=require('./pid-relief.js').install(graph);
@@ -94,7 +98,10 @@ async function trial(s,rows){
       renderAnnotations(graph,s.annotations);
       graph.zoomToFit({padding:30,maxScale:1.5});
     }else{
-      const diagram=await layoutDiagram(s.case,s.symbols,s.mapping,s.positions,s.routes,s.label_offsets);
+      const junctions=Object.fromEntries(Object.entries(s.positions||{}).filter(([key])=>key.startsWith('junction:'))
+        .map(([key,point])=>[key.slice(9),point]));
+      const diagram=branch?await layoutBranchPreview(s.case,s.symbols,s.mapping,s.positions,s.routes,s.label_offsets,junctions):
+        await layoutDiagram(s.case,s.symbols,s.mapping,s.positions,s.routes,s.label_offsets);
       controller=controls.install(graph);
       labels=mountAutoPlace(graph,host,()=>s.label_offsets,()=>{});
       graph.fromJSON(installAdaptiveFallback(diagram,routerPresets));
@@ -103,16 +110,18 @@ async function trial(s,rows){
     }
     await sleep(450);
     if(pid){
-      for(let attempt=0;attempt<10;attempt++){
+      // X6 can reroute signals as inline controls settle. Re-measure until
+      // no labels moved on the last pass, with the same bound as the canvas.
+      for(let attempt=0;attempt<=10;attempt++){
         const placed=placeBranchPidLabels(graph,host,s.label_offsets||{});
-        if(placed.complete){await sleep(250);placeBranchPidLabels(graph,host,s.label_offsets||{});break;}
-        if(attempt===9)throw Error(placed.reason||'标注排版尚未完成。');
+        if(placed.complete && (attempt===10 || (attempt>0 && !placed.changed)))break;
+        if(attempt===10)throw Error(placed.reason||'标注排版尚未完成。');
         await sleep(200);
       }
     }
     await sleep(280);
     const geometry=capture(graph,host,{kind:pid?'pid':'pfd'});
-    const focus=rows.flatMap(r=>r.op==='bind'?['stream:'+r.stream]:r.id?[r.kind==='stream'?'stream:'+r.id:'unit:'+r.id]:[]);
+    const focus=rows.flatMap(r=>r.op==='bind'?['stream:'+r.stream]:r.id?[(r.kind==='stream'||r.kind==='junction'?r.kind:'unit')+':'+r.id]:[]);
     const cells=focus.map(id=>graph.getCellById(id)).filter(Boolean);
     const bounds=cells.length?graph.getCellsBBox(cells):graph.getContentBBox();
     const viewport=host.querySelector('.x6-graph-svg-viewport').cloneNode(true);

@@ -1,6 +1,6 @@
 # Aspen to PID · P0
 
-**服务器自然语言改图**　通过 `bash scripts/open-pi-workbench.sh <SSH主机别名>` 连接，选择「Pi + Kimi」。[使用范围、隔离配置及实测记录](docs/benchmarks/改图与图册实测-20261215.md)。
+**服务器自然语言改图**　直接在浏览器打开工作台并选中图纸。已授权的浏览器默认使用「Pi + Kimi」。其他网络可在绘图会话里点「申请使用 Pi + Kimi」获取申请码，授权后刷新页面。[使用范围、隔离配置及实测记录](docs/benchmarks/改图与图册实测-20261215.md)。
 
 **本机自然语言改图试点**　可用 `python3 scripts/start_app.py --pi` 独立启用。首次使用、数据发送范围、甲醇水回归和限制见 [改图重构实施记录](docs/AI自然语言改图重构实施记录.md)。
 

@@ -161,7 +161,7 @@
     (-> (if (= "0.3.0" (:schema_version data))
           (branch-diagram/layoutBranchPid (clj->js data) (clj->js symbols) (clj->js mapping)
                                          (clj->js positions) (clj->js routes)
-                                         (clj->js (or (.-current label-offsets-ref) {})) (clj->js pid) (clj->js annotations))
+                                         (clj->js (or (.-current label-offsets-ref) {})) (clj->js pid) (clj->js annotations) true)
           (diagram/layoutPid (clj->js data) (clj->js symbols) (clj->js mapping)
                              (clj->js positions) (clj->js routes) (clj->js pid) nil
                              (clj->js {:avoidCandidateBoxes true :usePortMidpoint true
@@ -170,8 +170,7 @@
         (.then (fn [result] (when @active?
                               (rf/dispatch [:pid/placement-warning (js->clj (.-placementWarnings result))
                                             (true? (.-placementBudgetExceeded result))])
-                              (.fromJSON graph (port-exit/install result (.-manhattan routerPresets))) (reset! relief-dispose (relief/install graph)) (when (not= "0.3.0" (:schema_version data))
-                                                         (reset! inline-controller (inline-controls/install graph (clj->js (:items pid)) #js {:onPositionChange place-labels!})))
+                              (.fromJSON graph (port-exit/install result (.-manhattan routerPresets))) (reset! relief-dispose (relief/install graph)) (reset! inline-controller (inline-controls/install graph (clj->js (:items pid)) #js {:onPositionChange place-labels!}))
                               (drawing-tools/renderAnnotations graph (clj->js annotations)) (place-labels!) (.zoomToFit graph (clj->js {:padding 30 :maxScale 1.5}))
                               (js/requestAnimationFrame (fn [] (when @active?
                                 (let [db @(rf/subscribe [:app])]

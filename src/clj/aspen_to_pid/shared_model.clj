@@ -18,7 +18,7 @@
                  (contract/legacy-editable-case? model))
     (invalid! "当前共享模型编辑不支持此工艺模型版本或连接点")))
 
-(defn- validate-branch-aware-snapshot [snapshot]
+(defn validate-branch-aware-snapshot [snapshot]
   (contract/validate-branch-preview-snapshot
    snapshot #(true? (:candidate_contract_ok (branch-topology/check-complete-candidate %))) branch-layout/check))
 
@@ -555,10 +555,7 @@
           (when-let [error (pid-contract/transition-error (get old-page "snapshot") (get new-page "snapshot") 1)]
             (invalid! error)))
         {:draft next-draft :stream_id stream-id :affected_pages impact}))))
-(defn update-model-draft
-  "仅在内存中更新已分组模型；拒绝对象身份、类型、端口或连接变化，并列出复核影响。"
-  [draft model-id model]
-  (require-legacy-edit! draft model-id model)
+(defn- update-existing-model [draft model-id model]
   (let [before (restore-snapshot draft) old (get-in draft ["models" model-id])]
     (when-not (and (map? old) (map? model) (not-any? #(contains? model %) local-fields))
       (invalid! "模型不存在或包含图页独立字段"))
@@ -583,3 +580,17 @@
           (when-let [error (pid-contract/transition-error (get old-page "snapshot") (get new-page "snapshot") 1)]
             (invalid! error)))
         {:draft next-draft :affected_pages impact}))))
+
+(defn update-model-draft [draft model-id model]
+  (require-legacy-edit! draft model-id model)
+  (update-existing-model draft model-id model))
+
+(defn update-branch-labels [draft model-id model]
+  (let [shape (fn [m]
+                (let [strip #(mapv (fn [o] (dissoc o "name" "tag" "field_provenance")) %)]
+                  (-> m (update "units" strip) (update "streams" strip)
+                      (update "provenance" dissoc "review_status"))))
+        old (get-in draft ["models" model-id])]
+    (when-not (and (= "0.3.0" (get old "schema_version")) (= (shape model) (shape old)))
+      (invalid! "支路共享编辑不能修改连接点、端口、工况或连接。"))
+    (update-existing-model draft model-id model)))
