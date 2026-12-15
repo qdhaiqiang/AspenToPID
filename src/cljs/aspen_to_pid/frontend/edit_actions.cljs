@@ -153,7 +153,7 @@
   (fn [db [_ token error]]
     (if (= token (get-in db [:edit-actions :token]))
       (-> db (assoc :edit-actions nil :proposal-busy? false)
-          (history "assistant" (str (or (:message error) "模型未返回完整的逐项提案。") " 请重试或使用本地生成提案。"))) db)))
+          (history "assistant" (or (:message error) "未生成完整的修改预览，请补充对象和修改要求后重试。"))) db)))
 
 (rf/reg-event-db :edit-actions/discard
   (fn [db _]

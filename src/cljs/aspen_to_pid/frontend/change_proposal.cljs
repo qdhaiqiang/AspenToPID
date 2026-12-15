@@ -1,5 +1,5 @@
 (ns aspen-to-pid.frontend.change-proposal
-  "将受限中文命令转为可审阅、可拒绝的名称变更。"
+  "从一个会话入口提交改图指令、追问回复和资料问题。"
   (:require ["./change-proposal.js" :as proposal] ["./diagram.js" :as diagram]
             ["./legacy-model-guard.js" :as legacy]
             ["./bulk-proposal.js" :as bulk-proposal]
@@ -74,7 +74,7 @@
                                _ (when (and (:selection resolved) (not= (:selection resolved) (select-keys plan [:kind :id])))
                                    (throw (js/Error. "提案目标与选中对象不一致，请明确指令。")))]
                            (-> started (assoc :proposal (assoc plan :case-snapshot (:case db) :request-text text :sheet-id (get-in db [:drawing_book :active_id]) :positions-snapshot (:measured-positions db) :sizes-snapshot (:measured-sizes db) :selection-snapshot (:selection resolved)) :proposal-message nil)
-                               (chat "assistant" (preview-message (:case db) plan "已生成本地提案，请查看画布预览并确认。"))))
+                               (chat "assistant" (preview-message (:case db) plan "请核对画布上的修改预览。"))))
                          (catch :default error
                            (-> started (assoc :proposal nil :proposal-message nil)
                                (chat "assistant" (.-message error)))))))))
@@ -218,6 +218,10 @@
 (rf/reg-event-db :proposal/config-failed
                  (fn [db _] (assoc db :ai-config {:enabled false})))
 
+(defn- include-originals? [text]
+  ;; 原图仅在本条指令明确要求发送时使用，不沿用上一条指令的选择。
+  (boolean (re-find #"^(?:请|帮我)?(?:发送|上传)(?:本次|本会话的|全部|所有)?(?:参考原图|参考图片原图|原图)(?:[，,。\s]|并|给|来|$)" text)))
+
 (rf/reg-event-fx :proposal/ai-start
   (fn [{:keys [db]} _]
     (let [model (:case db) text (:proposal-text db)]
@@ -225,7 +229,7 @@
                (string? text) (<= 1 (count text) 300))
         (try
           (let [_ (when (some? (bulk-proposal/operation text))
-                    (throw (js/Error. "多设备排列目前请使用“本地生成提案”。")))
+                    (throw (js/Error. "请先选中要排列的设备，再说明排列方式。")))
                 resolved (js->clj (proposal/resolveSelectedTarget text (clj->js model) (clj->js (:selected-element db)) (clj->js (:bulk-selection db)) (clj->js (:annotations db))) :keywordize-keys true)
                 selection (:selection resolved) annotation? (= "annotation" (:kind selection))
                 selected (when annotation? (first (filter #(= (:id selection) (:id %)) (:annotations db))))
@@ -233,7 +237,7 @@
                     (throw (js/Error. "当前服务不支持支路模型的自然语言提案，请更新服务。")))
                 local-plan (when annotation?
                              (when-not (true? (get-in db [:editor-server-features :annotation_ai_proposal]))
-                               (throw (js/Error. "当前服务不支持图面对象的模型提案；请更新服务或使用本地提案。")))
+                               (throw (js/Error. "当前无法修改这个图面对象，请在绘图编辑中选择对象。")))
                              (js->clj (proposal/proposeChange (:text resolved) (clj->js model) (clj->js (:measured-positions db))
                                                              (clj->js (label-positions db))
                                                              (clj->js {:pid (:pid db) :mapping (:mapping db) :annotations (:annotations db)
@@ -247,13 +251,13 @@
              :http (if annotation?
                      {:url "/api/ai/annotation-proposal" :method "POST" :body {:text (:text resolved) :annotation (select-keys selected [:id :kind])}
                       :success [:proposal/ai-annotation-result model text sheet local-plan selection] :failure [:proposal/ai-failed request-id]}
-                     {:url "/api/ai/proposal" :method "POST" :body {:text (:text resolved) :case model :history (log/model-history db) :session_id (get-in db [:session :id]) :include_images (= "vision" (:chat-mode db))}
+                     {:url "/api/ai/proposal" :method "POST" :body {:text (:text resolved) :case model :history (log/model-history db) :session_id (get-in db [:session :id]) :include_images (include-originals? text)}
                       :success [:proposal/ai-result model text sheet (:measured-positions db) (label-positions db) (:measured-sizes db) (:routes db)] :failure [:proposal/ai-failed request-id]})})
           (catch :default error
             {:db (-> db (log/submit text) (chat "assistant" (.-message error))
                      (assoc :proposal nil :proposal-message nil))}))
         {:db (assoc db :proposal-message (if (supported-model? db)
-                                          "请先配置模型并填写修改指令。"
+                                          "请输入修改要求，或稍后再试。"
                                           "当前提案不支持此工艺模型版本或连接点；未发送数据。"))}))))
 
 (rf/reg-event-fx :proposal/ai-bulk-start
@@ -264,10 +268,10 @@
                (string? text) (<= 1 (count text) 300))
         (try
           (when-not (true? (get-in db [:editor-server-features :bulk_ai_proposal]))
-            (throw (js/Error. "当前服务不支持多设备模型提案，请更新服务或使用本地提案。")))
+            (throw (js/Error. "当前无法批量调整，请逐台指定设备。")))
           (when (and (some-> (bulk-proposal/operation text) (str/starts-with? "translate-"))
                      (not (true? (get-in db [:editor-server-features :bulk_translate_ai]))))
-            (throw (js/Error. "当前服务不支持多设备平移模型提案，请更新服务或使用本地提案。")))
+            (throw (js/Error. "当前无法批量移动，请逐台指定设备。")))
           (let [raw-plan (js->clj (bulk-proposal/propose text (clj->js model) (clj->js (vec (:bulk-selection db)))
                                                          (clj->js (:measured-positions db)) (clj->js (:measured-sizes db))) :keywordize-keys true)
                 _ (when-not raw-plan (throw (js/Error. "请明确多设备排列方式。")))
@@ -279,7 +283,7 @@
           (catch :default error
             {:db (-> db (log/submit text) (chat "assistant" (.-message error))
                      (assoc :proposal nil :proposal-message nil))}))
-        {:db (assoc db :proposal-message "请先配置模型并填写修改指令。")}))))
+        {:db (assoc db :proposal-message "请输入修改要求，或稍后再试。")}))))
 
 (rf/reg-event-db :proposal/ai-bulk-result
   (fn [db [_ plan result]]
@@ -289,7 +293,7 @@
                (= #{:operation :arrangement :ids} (set (keys returned)))
                (= (:operation plan) (:operation returned)) (= (:arrangement plan) (:arrangement returned)) (= (:ids plan) (:ids returned)))
         (-> db (assoc :proposal-busy? false :proposal plan :proposal-message nil)
-            (chat "assistant" "模型已生成提案，请查看画布预览并确认；图纸尚未修改。"))
+            (chat "assistant" "请核对画布上的修改预览，确认后才会改动图纸。"))
         (-> db (assoc :proposal-busy? false :proposal nil :proposal-message nil)
             (chat "assistant" "请求期间选区或图面已变化，或模型提案无效；请重新生成。"))))))
 
@@ -318,7 +322,7 @@
                (= (:before local-plan) current) (annotation-result-matches? local-plan returned))
         (-> db (assoc :proposal-busy? false :proposal (assoc local-plan :case-snapshot model :request-text text :sheet-id sheet
                                                             :selection-snapshot selection) :proposal-message nil)
-            (chat "assistant" "模型已生成提案，请查看画布预览并确认；图纸尚未修改。"))
+            (chat "assistant" "请核对画布上的修改预览，确认后才会改动图纸。"))
         (-> db (assoc :proposal-busy? false :proposal nil :proposal-message nil)
             (chat "assistant" "请求期间对象已变化，或模型提案无效；请重新生成。"))))))
 
@@ -380,7 +384,7 @@
                               (or add? item) valid?)
                        (-> db (assoc :proposal-busy? false :proposal (assoc proposal :case-snapshot model :request-text text :sheet-id sheet-id
                                                                           :selection-snapshot (:proposal-request-selection db)) :proposal-message nil)
-                           (chat "assistant" (preview-message model proposal "模型已生成提案，请查看画布预览并确认；图纸尚未修改。")))
+                           (chat "assistant" (preview-message model proposal "请核对画布上的修改预览，确认后才会改动图纸。")))
                        (-> db (assoc :proposal-busy? false :proposal nil :proposal-message nil)
                            (chat "assistant" "请求期间数据或位置已变化，或提案无效；请重新生成。"))))))
 (rf/reg-event-db :proposal/ai-failed
@@ -396,12 +400,12 @@
                            (log/materials db))))
 
 (rf/reg-event-fx :proposal/reference
-  (fn [{:keys [db]} [_ text mode]]
+  (fn [{:keys [db]} [_ text]]
     (let [id (get-in db [:session :id]) started (log/submit db text)]
-      (if (= mode :model)
+      (if (and id (get-in db [:ai-config :enabled]))
         {:db (assoc started :proposal-busy? true)
          :http {:url (str "/api/sessions/" id "/reference") :method "POST"
-                :body {:text text :include_images (= "vision" (:chat-mode db))}
+                :body {:text text :include_images (include-originals? text)}
                 :success [:proposal/reference-result id] :failure [:proposal/reference-result id]}}
         {:db (chat started "assistant" (str "本会话登记的出图资料\n" (reference-summary db)))}))))
 
@@ -416,7 +420,8 @@
     {:db (log/submit db text)
      :workspace/activate :pid :dispatch [:pid/generate]}))
 
-(rf/reg-event-db :proposal/mode (fn [db [_ mode]] (assoc db :chat-mode mode)))
+(rf/reg-event-db :proposal/access-open
+  (fn [db [_ show?]] (assoc db :edit-access-open? show? :pi-access-feedback nil)))
 
 (rf/reg-event-fx :pi/access
   (fn [{:keys [db]} [_ code]]
@@ -432,17 +437,20 @@
              (str "申请码 " code "，5 分钟内交给管理员。获准后刷新页面。")
              (or (:message result) "授权失败，请检查申请码或稍后再试。")))))
 
-(defn- access-panel [db]
-  (let [role (get-in db [:editor-server-features :ai_edit_access])
-        manager? (= "manager" role)]
-    (when (contains? #{"visitor" "manager"} role)
-      [:details.chat-materials
-       [:summary (if manager? "Pi 浏览器授权" "申请使用 Pi + Kimi")]
+(defn access-dialog [db]
+  (when (:edit-access-open? db)
+    (let [manager? (= "manager" (get-in db [:editor-server-features :ai_edit_access]))]
+      [:dialog.edit-access-dialog
+       {:aria-label "改图权限"
+        :ref (fn [el] (when (and el (not (.-open el))) (.showModal el)))
+        :on-close #(rf/dispatch [:proposal/access-open false])}
+       [:div.chat-heading [:strong "改图权限"]
+        [:form {:method "dialog"} [:button {:aria-label "关闭"} "×"]]]
        (if manager?
          [:form.form-actions {:on-submit (fn [event]
-                          (.preventDefault event)
-                          (rf/dispatch [:pi/access (.. event -target -elements -code -value)]))}
-          [:input {:name "code" :aria-label "Pi 申请码" :required true :pattern "[0-9a-fA-F]{10}"
+                                           (.preventDefault event)
+                                           (rf/dispatch [:pi/access (.. event -target -elements -code -value)]))}
+          [:input {:name "code" :aria-label "申请码" :required true :pattern "[0-9a-fA-F]{10}"
                    :placeholder "对方的 10 位申请码" :max-length 10}]
           [:button {:type "submit" :disabled (:pi-access-pending? db)} "授权 8 小时"]]
          [:button {:type "button" :disabled (:pi-access-pending? db)
@@ -450,18 +458,32 @@
        (when-let [message (:pi-access-feedback db)] [:p.hint {:role "status"} message])])))
 
 (defn- command-mode [db]
-  (cond
-    (and (get-in db [:editor-server-features :ai_edit_online])
-         (or (= "pi" (:chat-mode db))
-             (and (:case db) (nil? (:chat-mode db))
-                  (#{"member" "manager"} (get-in db [:editor-server-features :ai_edit_access]))))) :pi
-    (and (get-in db [:editor-server-features :ai_edit_direct]) (= "direct" (:chat-mode db))) :direct
-    (and (actions/pilot? db) (not (#{"model" "vision"} (:chat-mode db)))) :local
-    (and (get-in db [:ai-config :enabled]) (not= "local" (:chat-mode db))) :model
-    :else :local))
+  (let [{:keys [ai_edit_online ai_edit_access]} (:editor-server-features db)]
+    (cond
+      (actions/pilot? db) (if (and ai_edit_online (#{"manager" "member"} ai_edit_access)) :pi :local)
+      (get-in db [:ai-config :enabled]) :model
+      :else :local)))
+
+(defn command-event [db text]
+  (let [mode (command-mode db)
+        reference? (or (include-originals? text)
+                       (re-find #"图\s*\d|参考图|样图|最初|初始要求|会话资料" text))]
+    (cond
+      (seq (get-in db [:edit-actions :questions])) [:edit-actions/start mode]
+      (re-matches #"(?i)(请|帮我)?(生成|绘制|画)(一张|一份)?\s*P\s*&?\s*ID\s*(图|初稿|草稿)?[。！]?" text) [:proposal/generate-pid text]
+      (re-find #"^(请|帮我)?(整理|总结|解读|查看|解释|概括|复述|对照).*(要求|资料|参考|图片|目标|图\s*\d)" text)
+      [:proposal/reference text]
+      (and reference? (get-in db [:ai-config :enabled])) [:proposal/ai-start]
+      reference? [:proposal/unsupported-edit]
+      (and (actions/pilot? db) (supported-model? db)) [:edit-actions/start mode]
+      (= :pi mode) [:proposal/unsupported-edit]
+      (actions/uses-panel? db) [:edit-actions/start mode]
+      (= mode :local) [:proposal/prepare]
+      (some? (bulk-proposal/operation text)) [:proposal/ai-bulk-start]
+      :else [:proposal/ai-start])))
 
 (rf/reg-event-db :proposal/unsupported-edit
-  (fn [db _] (assoc db :proposal-message "此类图页或附件不支持工具改图。请切换到原有专用编辑入口。")))
+  (fn [db _] (assoc db :proposal-message "请直接说明设备位号、管线或要改动的文字，以及希望怎样修改。")))
 
 (defn send-command!
   "提交当前输入，避免粘贴后立即按回车时读到上一次渲染的文字。"
@@ -469,42 +491,44 @@
   (let [db @rdb/app-db
         text (str/trim (or (:proposal-text db) ""))]
     (when (and (:case db) (not (:session-request db)) (not (:proposal-busy? db)) (seq text))
-      (let [mode (command-mode db)
-            reference? (re-find #"图\s*\d|参考图|样图|最初|初始要求|会话资料" text)]
-        (rf/dispatch-sync
-         (cond
-           (seq (get-in db [:edit-actions :questions])) [:edit-actions/start mode]
-           (re-matches #"(?i)(请|帮我)?(生成|绘制|画)(一张|一份)?\s*P\s*&?\s*ID\s*(图|初稿|草稿)?[。！]?" text) [:proposal/generate-pid text]
-           (and (#{:pi :direct} mode) reference?) [:proposal/unsupported-edit]
-           (re-find #"^(请|帮我)?(整理|总结|解读|查看|解释|概括|复述|对照).*(要求|资料|参考|图片|目标|图\s*\d)" text) [:proposal/reference text mode]
-           (and (actions/pilot? db) (#{:local :pi :direct} mode) (not reference?)
-                (supported-model? db)) [:edit-actions/start mode]
-           (#{:pi :direct} mode) [:proposal/unsupported-edit]
-           (and (actions/uses-panel? db) (not (and (= mode :model) reference?))) [:edit-actions/start mode]
-           (= mode :local) [:proposal/prepare]
-           (some? (bulk-proposal/operation text)) [:proposal/ai-bulk-start]
-           :else [:proposal/ai-start]))))))
+      (rf/dispatch-sync (command-event db text)))))
+
+(defn- composer [db]
+  (let [[attaching? set-attaching!] (hooks/use-state false)
+        busy? (boolean (or (:session-request db) (:proposal-busy? db)))
+        question? (seq (get-in db [:edit-actions :questions]))]
+    (if attaching?
+      [:div.chat-materials
+       [:button.link {:type "button" :disabled busy? :on-click #(set-attaching! false)} "返回改图"]
+       [session-ui/material-form db false]]
+      [:div.chat-compose
+       [:textarea#proposal-command {:aria-label (if question? "补充说明" "继续改图")
+                                    :value (or (:proposal-text db) "") :max-length 300 :rows 3
+                                    :placeholder (if question? "补充上面问题的答案…" "说说你想怎么改图…")
+                                    :on-key-down (fn [e]
+                                                   (when (and (= "Enter" (.-key e)) (not (.-shiftKey e))
+                                                              (not (some-> e (aget "nativeEvent") (aget "isComposing")))
+                                                              (not (aget e "isComposing")) (not= 229 (.-keyCode e)))
+                                                     (.preventDefault e)
+                                                     (send-command!)))
+                                    :on-change #(rf/dispatch-sync [:proposal/text (.. % -target -value)])}]
+       [:div.chat-actions
+        [:button.add-material {:type "button" :aria-label "添加资料" :title "添加资料"
+                               :disabled busy? :on-click #(set-attaching! true)} "＋"]
+        [:button.primary {:type "button" :disabled (or busy? (str/blank? (:proposal-text db)))
+                          :on-click #(send-command!)} "发送"]]])))
 
 (defn panel
   "展示受限命令与确认前后的变更。"
   [db]
-  (let [plan (:proposal db) preference (or (:chat-mode db) "model")
-        mode (command-mode db)
+  (let [plan (:proposal db)
         impact (when plan (js->clj (preview/affected (clj->js plan) (clj->js (:case db)) (clj->js (:routes db))
                                                      (clj->js (:pid db)) (clj->js (:measured-positions db)) (clj->js (:measured-sizes db))) :keywordize-keys true))]
     [:section.inspector-section.chat-section.session-chat {:class (when (or plan (:edit-actions db)) "has-proposal")}
      [session-ui/history db]
-     [access-panel db]
-     (when (seq (log/materials db))
+     (when (and (nil? (:case db)) (seq (log/materials db)))
        [:button.reference-question {:type "button" :disabled (boolean (or (:session-request db) (:proposal-busy? db)))
-                                    :on-click #(rf/dispatch [:proposal/reference "整理本会话的出图要求和参考资料" mode])} "整理出图要求"])
-     (when (and (nil? (:case db)) (get-in db [:ai-config :enabled]))
-       [:select {:aria-label "参考资料解读方式" :value preference :on-change #(rf/dispatch [:proposal/mode (.. % -target -value)])}
-            (when (get-in db [:ai-config :enabled]) [:option {:value "model"} "模型 · 文字与图片说明"])
-            (when (get-in db [:ai-config :enabled]) [:option {:value "vision"} "模型 · 发送参考原图"])
-        [:option {:value "local"} "本地资料清单"]])
-     (when (:case db)
-       ^{:key (:session-form-key db)} [:details.chat-materials [:summary "＋ 补充会话资料"] [session-ui/material-form db false]])
+                                    :on-click #(rf/dispatch [:proposal/reference "整理本会话的出图要求和参考资料"])} "整理出图要求"])
      (when (and (:proposal-busy? db) (get-in db [:edit-actions :run?]))
        [:div.hint {:role "status"} "正在查图并校验提案… " [:button {:on-click #(rf/dispatch [:edit-actions/discard])} "取消任务"]])
      [actions/panel db]
@@ -565,23 +589,7 @@
          [:button {:on-click #(rf/dispatch [:proposal/apply])} "确认应用到草稿"]
          [:button {:on-click #(rf/dispatch [:proposal/discard])} "放弃提案"]]])
      (if (:case db)
-       [:div.chat-compose
-        [:label.session-label {:for "proposal-command"} (if (seq (get-in db [:edit-actions :questions])) "补充说明" "继续改图")]
-        [:textarea#proposal-command {:value (or (:proposal-text db) "") :max-length 300 :rows 3
-                                     :placeholder "描述要改哪个对象、怎样修改…"
-                                     :on-key-down (fn [e] (when (and (= "Enter" (.-key e)) (not (.-shiftKey e)) (not (some-> e (aget "nativeEvent") (aget "isComposing"))) (not (aget e "isComposing")) (not= 229 (.-keyCode e)))
-                                                            (.preventDefault e) (send-command!)))
-                                     :on-change #(rf/dispatch-sync [:proposal/text (.. % -target -value)])}]
-        [:div.chat-actions
-         (if (or (actions/pilot? db) (get-in db [:ai-config :enabled]))
-           [:select {:aria-label "改图方式" :value (case mode :local "local" :pi "pi" preference) :on-change #(rf/dispatch [:proposal/mode (.. % -target -value)])}
-            (when (get-in db [:editor-server-features :ai_edit_direct]) [:option {:value "direct"} "DeepSeek API · 发送指令及相关对象"])
-            (when (get-in db [:editor-server-features :ai_edit_online]) [:option {:value "pi"} (str "Pi + " (or (get-in db [:editor-server-features :ai_edit_pi_model]) "DeepSeek") " · 发送指令及相关对象")])
-            (when (get-in db [:ai-config :enabled]) [:option {:value "model"} "模型 · 文字与图片说明"])
-            (when (get-in db [:ai-config :enabled]) [:option {:value "vision"} "模型 · 发送参考原图"]) [:option {:value "local"} "本地规则"]]
-           [:span.hint "本地规则"])
-         [:button.primary {:disabled (or (:session-request db) (:proposal-busy? db) (str/blank? (:proposal-text db)))
-                           :on-click #(send-command!)} "发送"]]]
+       ^{:key (:session-form-key db)} [composer db]
        ^{:key (:session-form-key db)} [session-ui/material-form db false])
      (when-let [message (:proposal-message db)] [:p.hint {:role "status"} message])
      (when-let [message (:editor-message db)] [:p.hint {:role "status"} message])]))

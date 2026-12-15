@@ -72,7 +72,12 @@ async function check(browser,index){
       document.body.innerText.includes('图纸 V2'),{timeout:45000},book.sheets[0].id);
     if(index)await p.select('select[aria-label=当前图页]',book.sheets[index].id);
     await pause(index?9500:4600);
-    assert.deepEqual(await p.select('select[aria-label=改图方式]',mode),[mode]);
+    assert.equal(await p.$('select[aria-label=改图方式],select[aria-label=参考资料解读方式],input[aria-label="Pi 申请码"]'),null);
+    assert.equal(await p.$$eval('.session-chat textarea',els=>els.filter(e=>e.offsetWidth).length),1);
+    assert.doesNotMatch(await p.$eval('.session-chat',el=>el.innerText),/\bPi\b|Kimi|改图方式|浏览器授权|本地规则/);
+    const access=(await (await fetch(root+'/api/health')).json()).features;
+    const auto=access.ai_edit_online && ['manager','member'].includes(access.ai_edit_access)?'pi':'local';
+    assert.equal(auto,mode,'测试期望与当前服务的自动处理方式不一致，未提交指令');
     const text=index?'在 branch-b 上加一个温度指示 TI':'将设备 E-104 名称改为甲醇冷却器，同时在 branch-b 上加一个截止阀，连接点 junction-a 向右移动 20';
     await p.focus('#proposal-command');
     await p.keyboard.sendCharacter(text);

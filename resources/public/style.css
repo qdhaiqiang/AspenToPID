@@ -667,12 +667,19 @@ text.layout-review-highlight { paint-order: stroke; stroke: #ffb866; stroke-widt
 .session-chat.has-proposal .chat-history { flex:1 0 96px; min-height:96px; }
 .session-chat .proposal-card { flex:0 1 auto; min-height:110px; overflow:auto; }
 .session-pending .chat-history { max-height:42vh; }
-.chat-materials { border-block:1px solid #d6dfe5; padding:6px 0; }
-.chat-materials > summary { cursor:pointer; color:#315f81; }
 .chat-materials .session-form { margin-top:10px; }
-.chat-compose { margin-top:auto; }
-.chat-compose .chat-actions { align-items:center; justify-content:space-between; }
-.chat-compose .chat-actions button { flex:0 0 auto; min-width:72px; }
+.chat-compose { margin-top:auto; padding:6px; background:#fff; border:1px solid #a7b7c3; border-radius:10px; }
+.chat-compose:focus-within { border-color:#2b6c9e; box-shadow:0 0 0 2px #237bc01a; }
+.chat-compose textarea { display:block; min-height:68px; max-height:28vh; border:0; box-shadow:none; background:transparent; padding:6px 7px; }
+.chat-compose textarea:focus { outline:none; box-shadow:none; }
+.chat-compose .chat-actions { align-items:center; justify-content:space-between; margin:3px 1px 1px; }
+.chat-compose .chat-actions button { flex:0 0 auto; height:32px; min-width:68px; border-radius:6px; }
+.chat-compose .chat-actions .add-material { min-width:32px; width:32px; padding:0; background:transparent; color:#42607a; font-size:20px; border:0; box-shadow:none; }
+.chat-compose .chat-actions .add-material:hover { background:#e7f1f8; }
+.edit-access-dialog { border:1px solid #b9c8d5; border-radius:8px; padding:16px; color:#223d52; max-width:92vw; }
+.edit-access-dialog::backdrop { background:#142b3e55; }
+.edit-access-dialog .chat-heading { align-items:center; gap:42px; margin-bottom:12px; }
+.edit-access-dialog .chat-heading button { border:0; background:transparent; box-shadow:none; font-size:18px; }
 .chat-images { grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); margin-top:6px; }
 .chat-images a { min-width:0; color:#315e80; text-decoration:none; }
 .chat-images img { display:block; width:100%; height:72px; object-fit:contain; background:white; border:1px solid #d3dde3; }

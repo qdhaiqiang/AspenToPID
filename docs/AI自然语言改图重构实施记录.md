@@ -70,7 +70,7 @@ npm run build
                              (assoc-in [:aspen-to-pid.store/database :path] "artifacts/edit-regression/test.sqlite"))))
 ```
 
-启动测试 nREPL 前设置 ASPEN_EDIT_RUNS=pilot 并创建输出目录。浏览器脚本默认只运行本地规则，设置 EDIT_TEST_MODE=pi 或 direct 时会调用在线模型。
+启动测试 nREPL 前设置 ASPEN_EDIT_RUNS=pilot 并创建输出目录。浏览器脚本默认检查本地规则。测试在线改图需使用已授权的隔离服务并设置 EDIT_TEST_MODE=pi。脚本会在发送前核对服务权限，不再操作方式选择器。
 
 ```sh
 EDIT_TEST_URL=http://127.0.0.1:43818 node scripts/verify-edit-runs.cjs

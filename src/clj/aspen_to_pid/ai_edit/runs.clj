@@ -264,7 +264,7 @@
                       (ensure! (= owner (:owner current)) 403 "无权访问这份提案。")
                       (when (and (= "isolated" (deployment)) (= "pi" (:mode current))
                                  (not= op "cancel"))
-                        (ensure! (online? request) 403 "此浏览器的 Pi 授权已失效。")
+                        (ensure! (online? request) 403 "改图权限已过期，请刷新页面后重试。")
                         (when (and (= op "answers") (not (local-request? request)))
                           (access/consume! request)))
                       (if (= op "read") current (advance! db current op body))))]

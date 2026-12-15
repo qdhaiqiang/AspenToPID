@@ -96,7 +96,7 @@
   (let [items (sessions/messages (:datasource db) id Long/MAX_VALUE true)
         pictures (filter #(clojure.string/starts-with? (:media_type %) "image/") (mapcat :files items))]
     (when (and images? (> (reduce + 0 (map :size pictures)) (* 32 1024 1024)))
-      (fail! :too-large "会话图片合计超过 32 MB，请选择模型文字模式使用图片说明。"))
+      (fail! :too-large "会话图片合计超过 32 MB，请改用文字描述需要参考的内容。"))
     (cond-> {"session_materials" (mapv (fn [m] (-> (select-keys m [:id :kind :text :source])
                                                     (assoc :files (mapv #(select-keys % [:id :name :purpose :media_type]) (:files m))))) items)}
       (and images? (seq pictures))

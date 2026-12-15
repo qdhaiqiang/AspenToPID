@@ -161,6 +161,7 @@
   [db]
   (let [case (:case db)]
     [:div.toolbar-section.commandbar-more
+     [proposal/access-dialog db]
      [:span.toolbar-caption {:aria-hidden true} "更多"]
      [:div.toolbar-actions
       [:button {:type "button" :aria-expanded @more-open? :on-click #(swap! more-open? not)} "更多 ▾"]
@@ -193,6 +194,9 @@
           [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (swap! show-inspector? not))}
            (if @show-inspector? "收起面板：对象属性" "展开面板：对象属性")]
           [:div.more-separator]
+          (when (#{"manager" "visitor"} (get-in db [:editor-server-features :ai_edit_access]))
+            [:button {:type "button" :role "menuitem"
+                      :on-click #(do (reset! more-open? false) (rf/dispatch [:proposal/access-open true]))} "改图权限"])
           [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (activate-view! :legends))} "图例管理"]
           [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (activate-view! :dxf))} "DXF 交换"]]])]]))
 

@@ -54,7 +54,7 @@
     (fn [in send!]
       (loop [n 1 seen #{} approved nil trace [] attempt 1]
         (let [line (.readLine in)
-              _ (when-not (and line (< (count line) (if ticket 128000 16000))) (throw (ex-info "Pi 进程未返回结果" {:status 503})))
+              _ (when-not (and line (< (count line) (if ticket 128000 16000))) (throw (ex-info "改图服务未返回结果，请重试。" {:status 503})))
               {:strs [name args done call_id requests tokens gateway_request] :as packet} (json/read-str line)]
           (cond
             gateway_request
@@ -69,7 +69,7 @@
                      (conj trace name) attempt))
             :else (if (and done approved)
               {:hints approved :trace trace :requests requests :tokens tokens}
-              (throw (ex-info "Pi 未能完成改图计划。请重试或使用本地模式。" {:status 503}))))))))))
+              (throw (ex-info "未能生成修改预览，请稍后重试。" {:status 503}))))))))))
 
 (defn plan! [{:keys [marker snapshot clauses answers selection catalog geometry hints excluded positions dimensions bulk labels]}]
   (process! marker "planner.cjs" "local"

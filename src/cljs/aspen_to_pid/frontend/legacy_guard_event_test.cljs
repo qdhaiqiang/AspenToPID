@@ -418,6 +418,22 @@
           (rf/dispatch-sync [:remote/save-drawing])
           (assert! (= 1 (count @requests)) "未保存图纸首次保存被错误阻止")
           (reset! requests []))
+        (let [features {:ai_edit_runs_v1 true :ai_edit_access "manager" :ai_edit_online true}
+              db (assoc (state-for base :unit) :editor-server-features features :ai-config {:enabled true})
+              edit "E-104 上增加仪表"
+              route #(proposal/command-event % edit)]
+          (assert! (= [:edit-actions/start :pi] (route db)) "授权环境应直接生成改图任务")
+          (assert! (= [:edit-actions/start :pi] (route (assoc-in db [:editor-server-features :ai_edit_access] "member"))) "成员改图入口失效")
+          (doseq [flags [{:ai_edit_access "visitor"} {:ai_edit_online false} {:ai_edit_access nil}]]
+            (assert! (= [:edit-actions/start :local] (route (update db :editor-server-features merge flags))) "不可用时应在本地解析"))
+          (assert! (= [:proposal/generate-pid "生成P&ID"] (proposal/command-event db "生成P&ID")) "生成图页指令路由错误")
+          (assert! (= [:edit-actions/start :pi] (proposal/command-event (assoc db :edit-actions {:questions [{:index 0}]}) "查看参考图")) "追问应继续已有任务")
+          (assert! (= [:proposal/reference "整理出图要求"] (proposal/command-event db "整理出图要求")) "资料问题被误识别为改图")
+          (reset! requests [])
+          (reset! rf-db/app-db (assoc db :session {:id "test-session"} :proposal-text "查看参考图的要求"))
+          (proposal/send-command!)
+          (assert! (= false (get-in (first @requests) [:body :include_images])) "普通问题不应发送原图")
+          (reset! requests []))
         (let [command "整理本会话的出图要求"]
           (reset! rf-db/app-db (assoc (state-for base :unit) :proposal-text "生成P&ID"))
           (rf/dispatch-sync [:proposal/text command])
@@ -554,7 +570,7 @@
           (reset! rf-db/app-db bulk-state)
           (rf/dispatch-sync [:proposal/ai-start])
           (assert! (empty? @requests) "多设备排列错误发送给不支持的模型入口")
-          (assert! (str/includes? (or (:text (last (:proposal-history @rf-db/app-db))) "") "本地生成提案") "模型入口未提示使用本地提案")
+          (assert! (str/includes? (or (:text (last (:proposal-history @rf-db/app-db))) "") "请先选中") "多设备排列未提示需要选择设备")
           (reset! rf-db/app-db bulk-state)
           (rf/dispatch-sync [:proposal/ai-bulk-start])
           (assert! (empty? @requests) "旧服务错误接收了多设备模型提案")
