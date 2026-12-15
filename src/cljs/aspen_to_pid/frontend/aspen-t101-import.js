@@ -1,4 +1,5 @@
 /* 限定旧工程 T101CONT 运行数据；端口映射来自旧项目建模脚本，需工程复核。 */
+const { sourceDigest } = require('./source-digest.js');
 const { parseStrictJson } = require('./strict-json.js');
 function mapT101(run, digest) {
   if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('源文件摘要无效');
@@ -47,11 +48,9 @@ module.exports = { mapT101 };
 
 async function readT101File(file) {
   if (!file || file.size > 2 * 1024 * 1024) throw new Error('JSON 文件不能超过 2 MB');
-  if (!globalThis.crypto?.subtle) throw new Error('浏览器无法计算源文件 SHA-256');
   const bytes = await file.arrayBuffer();
   if (bytes.byteLength > 2 * 1024 * 1024) throw new Error('JSON 文件不能超过 2 MB');
-  const hash = await globalThis.crypto.subtle.digest('SHA-256', bytes);
-  const digest = [...new Uint8Array(hash)].map(value => value.toString(16).padStart(2, '0')).join('');
+  const digest = await sourceDigest(bytes);
   const run = parseStrictJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   return mapT101(run, digest);
 }

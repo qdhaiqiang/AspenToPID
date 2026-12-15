@@ -1,4 +1,5 @@
 /* Explicit CSV overlay onto existing streams; no topology inference. */
+const { sourceDigest } = require('./source-digest.js');
 const {requireLegacyModel} = require('./legacy-model-guard.js');
 const { parseOptionalNumber } = require('./numeric-input.js');
 const MAX_FILE=2*1024*1024;
@@ -94,9 +95,7 @@ async function readCsv(file, model) {
   if(!file || file.size>MAX_FILE) throw new Error('CSV 文件不能超过 2 MB');
   const bytes=await file.arrayBuffer();
   if(bytes.byteLength>MAX_FILE) throw new Error('CSV 文件不能超过 2 MB');
-  if(!globalThis.crypto?.subtle) throw new Error('浏览器无法计算源文件 SHA-256');
-  const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes);
-  const digest=[...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('');
+  const digest = await sourceDigest(bytes);
   return prepareCsv(new TextDecoder('utf-8',{fatal:true}).decode(bytes),model,digest);
 }
 module.exports={parseCsv,prepareCsv,applyCsv,readCsv};

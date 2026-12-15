@@ -1,4 +1,5 @@
 // Local recovery is per browser origin. A compare-and-swap revision prevents tabs from silently overwriting one another.
+const { sourceDigest } = require('./source-digest.js');
 const DB_NAME = 'aspen-to-pid-draft-recovery';
 const STORE = 'drafts';
 function open(indexedDB = globalThis.indexedDB) {
@@ -107,7 +108,7 @@ async function verifyPayload(payload, expectedId) {
     if (!source || !(bytes instanceof ArrayBuffer) || bytes.byteLength !== source.size_bytes || bytes.byteLength > 2 * 1024 * 1024) {
       throw new Error('本地草稿缺少有效的模型或源文件。');
     }
-    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const hash = await sourceDigest(bytes);
     if (hash !== source.sha256) throw new Error('本地草稿源文件摘要不一致。');
     const pages = snapshot.drawing_book?.sheets || [{snapshot}];
     if (!pages.some(page => ['sha256','format','size_bytes'].every(key => page.snapshot?.input_source?.[key] === source[key]))) {

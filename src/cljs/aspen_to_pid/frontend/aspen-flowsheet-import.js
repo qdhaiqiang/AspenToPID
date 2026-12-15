@@ -1,4 +1,5 @@
 /* Project-owned interchange, not an Aspen native file parser. */
+const { sourceDigest } = require('./source-digest.js');
 const { parseStrictJson } = require('./strict-json.js');
 function mapFlowsheet(source, digest) {
   const fail = message => { throw new Error(message); };
@@ -126,9 +127,7 @@ async function readInputFile(file) {
   if (bytes.byteLength > 2 * 1024 * 1024) throw new Error('JSON 文件不能超过 2 MB');
   const source=parseStrictJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   if (source?.format !== 'aspen-flowsheet-export/v1') return source;
-  if (!globalThis.crypto?.subtle) throw new Error('浏览器无法计算源文件 SHA-256');
-  const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes);
-  const digest=[...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('');
+  const digest = await sourceDigest(bytes);
   return mapFlowsheet(source,digest);
 }
 module.exports={mapFlowsheet,readInputFile};

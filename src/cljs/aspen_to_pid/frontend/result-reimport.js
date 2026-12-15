@@ -1,4 +1,5 @@
 /* Review-only comparison of a new simulation exchange file against the current sheet. */
+const { sourceDigest } = require('./source-digest.js');
 const {requireLegacyModel} = require('./legacy-model-guard.js');
 const { parseStrictJson } = require('./strict-json.js');
 const flowsheet = require('./aspen-flowsheet-import.js');
@@ -168,8 +169,7 @@ async function readFile(file,current,schema) {
   if(!file || file.size>maxFile)throw new Error('JSON 文件不能超过 2 MB');
   const bytes=await file.arrayBuffer();
   if(bytes.byteLength>maxFile)throw new Error('JSON 文件不能超过 2 MB');
-  if(!globalThis.crypto?.subtle)throw new Error('浏览器无法计算源文件 SHA-256，请通过 HTTPS 或 localhost 访问应用');
-  const digest=[...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('');
+  const digest = await sourceDigest(bytes);
   const raw=parseStrictJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   const incoming=raw?.format==='aspen-flowsheet-export/v1'?flowsheet.mapFlowsheet(raw,digest):raw;
   const check=validation.createValidator(schema)(incoming);

@@ -1,4 +1,5 @@
 /* Import an explicit T101 run-to-reference mapping; never infer connections. */
+const { sourceDigest } = require('./source-digest.js');
 const {parseStrictJson}=require('./strict-json.js');
 const {requireLegacyModel}=require('./legacy-model-guard.js');
 const {marker}=require('./continuous-candidate.js');
@@ -57,8 +58,7 @@ function applyOverlay(model,plan) {
 async function readOverlay(file,model,material='') {
   if(!file||file.size>2*1024*1024)throw Error('映射 JSON 文件不能超过 2 MB');
   const bytes=await file.arrayBuffer();if(bytes.byteLength>2*1024*1024)throw Error('映射 JSON 文件不能超过 2 MB');
-  if(!globalThis.crypto?.subtle)throw Error('浏览器无法计算源文件 SHA-256');
-  const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes),digest=[...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('');
+  const digest = await sourceDigest(bytes);
   const overlay=parseStrictJson(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   return prepareOverlay(overlay,model,digest,material.trim());
 }
