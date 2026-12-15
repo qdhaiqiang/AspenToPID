@@ -23,6 +23,7 @@
       "unit-add" (when (some? unit-index) (str "/units/" unit-index))
       "unit-field" (when (some? unit-index) (str "/units/" unit-index "/" field))
       "unit-design" (when (some? unit-index) (str "/units/" unit-index "/design_conditions/" field))
+      "unit-spec" (when (some? unit-index) (str "/units/" unit-index "/engineering_specs/" field))
       "unit-type" (when (some? unit-index) (str "/units/" unit-index "/type"))
       "unit-remove" nil
       "port-add" (when (and (some? unit-index) (some? port-index)) (str "/units/" unit-index "/ports/" port-index))

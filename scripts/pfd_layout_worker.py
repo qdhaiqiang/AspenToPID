@@ -49,9 +49,16 @@ def validate(spec):
                 not all(numbers(p, 2) for p in edge['points'])):
             raise ValueError('管线几何无效')
     edge_ids = {edge['id'] for edge in spec['edges']}
+    node_ids = {node['id'] for node in spec['nodes']}
     for node in spec['nodes']:
-        if node.get('kind') in ('pfd-valve', 'pfd-instrument') and node.get('bound_stream') not in edge_ids:
-            raise ValueError('管线对象未绑定有效物流')
+        if 'pipe_center' in node and not numbers(node['pipe_center'],2):
+            raise ValueError('阀门管轴坐标无效')
+        if node.get('kind') in ('pfd-valve', 'pfd-instrument'):
+            stream, unit = node.get('bound_stream'), node.get('bound_unit')
+            if ((stream is not None) == (unit is not None) or
+                    (stream is not None and stream not in edge_ids) or
+                    (unit is not None and (node['kind'] != 'pfd-instrument' or unit not in node_ids or unit == node['id']))):
+                raise ValueError('控制对象未绑定有效的物流或设备')
     for key, limit in [('control_leads', 100), ('control_signals', 150)]:
         entries = spec.get(key, [])
         if not isinstance(entries, list) or len(entries) > limit:
@@ -185,7 +192,9 @@ def flag_unrelated_box_crossings(report, clean):
 
 def control_on_pipe(node, edge):
     x, y, width, height = node['bbox']
-    center = [x + width / 2, y + height / 2]
+    center = node.get('pipe_center') or [x + width / 2, y + height / 2]
+    if not (x-1.5<=center[0]<=x+width+1.5 and y-1.5<=center[1]<=y+height+1.5):
+        return False
     return min((point_seg_dist(center, a, b)[0] for a, b in zip(edge['points'], edge['points'][1:])), default=float('inf')) <= 1.5
 
 
@@ -230,6 +239,19 @@ def flag_control_geometry(report, clean):
     edges = {e['id']: e for e in clean['edges']}
     controls = [n for n in clean['nodes'] if n.get('kind') in ('pfd-valve', 'pfd-instrument')]
     for node in controls:
+        if node.get('bound_unit'):
+            unit = nodes[node['bound_unit']]
+            leads = [lead for lead in clean['control_leads'] if lead.get('to') == node['id']]
+            if len(leads) != 1 or leads[0].get('bound_unit') != unit['id']:
+                report.add('CONTROL_LEAD_MISSING', 'ERROR', '仪表未关联设备测点',
+                           '检查设备仪表的引线和设备绑定。', [node['id'], unit['id']])
+            else:
+                x, y = leads[0]['points'][0]
+                left, top, width, height = unit['bbox']
+                if not (left-2 <= x <= left+width+2 and top-2 <= y <= top+height+2):
+                    report.add('CONTROL_LEAD_OFF_EQUIPMENT', 'ERROR', '仪表引线未落在关联设备范围',
+                               '检查仪表设备绑定及引线位置。', [node['id'], unit['id'], leads[0]['id']])
+            continue
         edge = edges[node['bound_stream']]
         if node['kind'] == 'pfd-valve' and not control_on_pipe(node, edge):
             report.add('CONTROL_OFF_PIPE', 'ERROR', '阀门中心未落在关联管线上',
@@ -249,7 +271,7 @@ def flag_control_geometry(report, clean):
             report.add('CONTROL_SIGNAL_INVALID', 'ERROR', '控制关系的起点、终点或方向不明确',
                        '检查控制关系起止对象及信号方向。', [signal['id']])
     if controls:
-        report.add('CONTROL_REVIEW_SCOPE', 'WARN', '控制对象已做有限的管线绑定几何检查；信号线交叉与控制逻辑尚需人工核查',
+        report.add('CONTROL_REVIEW_SCOPE', 'WARN', '控制对象已做有限的管线或设备绑定几何检查；设备实际接管、信号线交叉与控制逻辑尚需核查',
                    '核对测点、信号走向和控制关系；候选须工程确认。', [n['id'] for n in controls[:6]])
     return len(controls)
 
@@ -506,7 +528,7 @@ def flag_unrelated_junction_crossings(report, clean):
 
 
 PID_GEOMETRY_CODES = {'BOX_OVERLAP', 'BOX_TOUCH', 'LABEL_LABEL', 'LABEL_BOX', 'LABEL_LINE',
-                      'LINE_THROUGH_BOX', 'LINE_OVERLAP', 'CROSSING', 'OUTSIDE_CANVAS'}
+                      'LINE_THROUGH_BOX', 'LINE_OVERLAP', 'CROSSING', 'OUTSIDE_CANVAS', 'TEXT_TOO_SMALL'}
 
 
 def run(spec):
@@ -524,7 +546,7 @@ def run(spec):
         raise ValueError('等比缩放后的图面宽度无效')
     clean['canvas'] = {'width': source_canvas['width'], 'height': source_canvas['height'],
                        'unit': 'px', 'intended_width_mm': effective_width}
-    clean['nodes'] = [{k: n[k] for k in ('id', 'kind', 'tag', 'bbox', 'bound_stream') if k in n} for n in spec['nodes']]
+    clean['nodes'] = [{k: n[k] for k in ('id', 'kind', 'tag', 'bbox', 'bound_stream', 'bound_unit', 'pipe_center') if k in n} for n in spec['nodes']]
     for node in clean['nodes']:
         if node.get('kind') in ('pfd-valve', 'pfd-instrument'):
             node.update(allow_unconnected=True, no_tag=True)  # Checked as attachments below, not equipment endpoints.
@@ -534,7 +556,7 @@ def run(spec):
     clean['labels'] = [{k: label[k] for k in ('text', 'bbox', 'font_size', 'kind', 'owner', 'annotation_owner', 'edge_owner', 'node_role') if k in label}
                        for label in spec['labels']]
     clean['port_leads'] = [{k: lead[k] for k in ('owner', 'points')} for lead in spec.get('port_leads', [])]
-    clean['control_leads'] = [{k: edge[k] for k in ('id', 'to', 'bound_stream', 'points') if k in edge}
+    clean['control_leads'] = [{k: edge[k] for k in ('id', 'to', 'bound_stream', 'bound_unit', 'points') if k in edge}
                               for edge in spec.get('control_leads', [])]
     clean['control_signals'] = [{k: edge[k] for k in ('id', 'from', 'to', 'points', 'arrow_end') if k in edge}
                                 for edge in spec.get('control_signals', [])]
@@ -543,6 +565,12 @@ def run(spec):
         # These schematic edges include annotations. Do not treat their style or
         # intersection as an asserted process/signal connection or flow direction.
         report.findings = [f for f in report.findings if f.get('code') in PID_GEOMETRY_CODES]
+        edges_by_id = {edge['id']: edge for edge in clean['edges']}
+        allowed = {(node['bound_stream'], node['id']) for node in clean['nodes']
+                   if node.get('kind') == 'pfd-valve' and control_on_pipe(node, edges_by_id[node['bound_stream']])}
+        report.findings = [finding for finding in report.findings
+                           if not (finding.get('code') == 'LINE_THROUGH_BOX' and tuple(finding.get('objects', [])) in allowed)]
+        recalibrate_control_box_gaps(report, clean)
         flag_unrelated_box_crossings(report, clean)
         result = report.to_dict()
         result['metrics'].update(requested_content_width_mm=requested_width, requested_content_height_mm=requested_height,

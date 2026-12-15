@@ -3,8 +3,15 @@
   (:require ["./dxf-line-preview.js" :as line-preview]
             [aspen-to-pid.dxf-import-state :as import-state]
             [aspen-to-pid.frontend.remote :as remote]
+            [aspen-to-pid.frontend.canvas :as canvas]
+            [aspen-to-pid.frontend.pid-canvas :as pid-canvas]
             [clojure.string :as str]
             [re-frame.core :as rf]))
+
+(defn- captured-routes [db]
+  (let [book (:drawing_book db)
+        sheet (first (filter #(= (:id %) (:active_id book)) (:sheets book)))]
+    (if (= "pid" (:kind sheet)) (pid-canvas/capture-cad-routes db) (canvas/capture-cad-routes db))))
 
 (defn- request-body
   "构造绑定图纸与不可变版本的请求。"
@@ -26,7 +33,7 @@
     (let [text (js/atob (:base64 data)) bytes (js/Uint8Array. (count text))
           extension (or (:extension data) "dxf")]
       (dotimes [i (count text)] (aset bytes i (.charCodeAt text i)))
-      (let [blob (js/Blob. #js [bytes] #js {:type (if (= "dwg" extension) "application/octet-stream" "application/dxf")})
+      (let [blob (js/Blob. #js [bytes] #js {:type (case extension "dwg" "application/octet-stream" "html" "text/html;charset=utf-8" "application/dxf")})
             url (.createObjectURL js/URL blob) anchor (.createElement js/document "a")]
         (set! (.-href anchor) url)
         (set! (.-download anchor) (str "drawing-" (:drawing_id data) "-v" (:version data) "." extension))
@@ -38,25 +45,53 @@
     (update db :dxf merge {:busy? false :message (get-in error [:error :message] "DXF 操作失败")})))
 
 (rf/reg-event-fx :dxf/export
-  (fn [{:keys [db]} _]
-    {:db (update db :dxf merge {:busy? true :message "正在导出已保存版本…"})
-     :http {:url "/api/dxf/export" :method "POST" :body (request-body db)
-            :success [:dxf/exported] :failure [:dxf/failure]}}))
+  (fn [{:keys [db]} [_ print?]]
+    (try
+      (let [rendered (captured-routes db)]
+        {:db (update db :dxf merge {:busy? true :message "正在导出已保存版本和网页实际路线…"})
+         :http {:url "/api/dxf/export" :method "POST" :body (cond-> (assoc (request-body db) :rendered rendered) print? (assoc :print_book true))
+                :success (if print? [:dxf/print-ready] [:dxf/exported]) :failure [:dxf/failure]}})
+      (catch :default error
+        {:db (update db :dxf merge {:busy? false :message (.-message error)})}))))
+
+(rf/reg-event-fx :dxf/print-ready
+  (fn [{:keys [db]} [_ result]]
+    {:db (update db :dxf merge {:busy? false
+                                :message (str "已下载 " (:sheets result) " 页 A1 图册，可用浏览器打开并打印。")})
+     :dxf/download result}))
 (rf/reg-event-fx :dxf/exported
   (fn [{:keys [db]} [_ result]]
-    {:db (update db :dxf merge {:busy? false :message "DXF 已生成；修改后选择文件进行差异识别。"})
+    {:db (update db :dxf merge {:busy? false :message (str "DXF 已生成。"
+       (when-let [ids (seq (get-in result [:geometry_fidelity :label_conflicts]))]
+         (str " 以下物流标注可能重叠，请在 CAD 中检查：" (str/join "、" ids) "。"))
+       (when-let [hits (seq (get-in result [:geometry_fidelity :line_equipment_conflicts]))]
+         (str " 物流可能穿过设备（共 " (get-in result [:geometry_fidelity :line_equipment_total]) " 处，最多列出 20 处）："
+              (str/join "、" (map #(str (:stream_id %) "/" (:node_id %)) hits)) "；请检查 CAD 走线。"))
+       (when-let [hits (seq (get-in result [:geometry_fidelity :line_crossings]))]
+         (str " 物流可能交叉或重叠（共 " (get-in result [:geometry_fidelity :line_crossing_total]) " 组，最多列出 20 组）："
+              (str/join "、" (map #(str/join " / " %) hits)) "；请核对交叉表达。"))
+       (when (get-in result [:geometry_fidelity :label_check_limited]) " 图纸较大，标注与走线检查范围有限。")
+       (if (= "pid-candidates" (get-in result [:geometry_fidelity :controls])) " P&ID 可审核回写管线对象位置，请检查文字、图框和工程内容。" " 已记录此次导出的路线基线；修改后可返回本页比较。"))})
      :dxf/download result}))
 
 (rf/reg-event-fx :dxf/export-dwg
   (fn [{:keys [db]} _]
-    {:db (update db :dxf merge {:busy? true :message "正在单向生成 DWG…"})
-     :http {:url "/api/dwg/export" :method "POST" :body (request-body db)
-            :success [:dxf/dwg-exported] :failure [:dxf/failure]}}))
+    (try
+      (let [rendered (captured-routes db)]
+        {:db (update db :dxf merge {:busy? true :message "正在生成并校验 DWG…"})
+         :http {:url "/api/dwg/export" :method "POST" :body (assoc (request-body db) :rendered rendered)
+                :success [:dxf/dwg-exported] :failure [:dxf/failure]}})
+      (catch :default error
+        {:db (update db :dxf merge {:busy? false :message (.-message error)})}))))
 (rf/reg-event-fx :dxf/dwg-exported
   (fn [{:keys [db]} [_ result]]
     {:db (update db :dxf merge {:busy? false
                                 :message (str "DWG 已生成（" (:dwg_version result) "，实体 " (:entities result)
-                                              " 项，回读校验一致）；未在真实 AutoCAD 验证，打开后须逐项核对。")})
+                                              " 项，回读校验一致）；未在真实 AutoCAD 验证，打开后须逐项核对。"
+                                              (when-let [ids (seq (get-in result [:geometry_fidelity :label_conflicts]))]
+                                                (str " 以下标注可能重叠：" (str/join "、" ids) "。"))
+                                              (when (get-in result [:geometry_fidelity :label_check_limited])
+                                                " 图面标注检查范围有限。"))})
      :dxf/download result}))
 
 (rf/reg-event-fx :dxf/select-file
@@ -92,7 +127,7 @@
     (let [{:keys [encoded context report decisions reviewer]} (:dxf db)]
       (if (and (= context (request-body db)) (not (:blocked report)) (not (:stale report))
                (not (get-in db [:remote :drawing-busy?])) (not (:input-loading? db))
-               (= (remote/drawing-snapshot db) (get-in db [:remote :drawing-saved])))
+               (remote/saved-view? (remote/drawing-snapshot db) (get-in db [:remote :drawing-saved])))
         {:db (-> db (assoc-in [:remote :drawing-busy?] true)
                  (update :dxf merge {:busy? true :message "正在重新比较并保存审核记录…"}))
          :http {:url "/api/dxf/apply" :method "POST"
@@ -131,7 +166,7 @@
             :style {:width "300px" :max-width "100%" :height "150px" :background "#f5f8fa"}}
       [:polyline {:points (.-baseline preview) :fill "none" :stroke "#2466b2" :stroke-width 3 :stroke-dasharray "7 5"}]
       [:polyline {:points (.-cad preview) :fill "none" :stroke "#bf4d1c" :stroke-width 2}]]
-     [:p.hint "此图只对照两份 DXF 的线路；网页采纳后会重新走线，须再次核对。"]]))
+     [:p.hint "此图对照导出基线与修改后的线路；采纳后请在网页复核端点和关联对象。"]]))
 
 (defn- review-item
   "显示一条差异的原因、前后值和可用决定。"
@@ -163,8 +198,9 @@
   (let [db @(rf/subscribe [:app]) {:keys [busy? message report context decisions reviewer]} (:dxf db)
         {:keys [drawing-id drawing-base drawing-saved drawing-busy?]} (:remote db)
         saved-book (:drawing_book drawing-saved)
-        saved-sheet (first (filter #(= (:id %) (:active_id saved-book)) (:sheets saved-book)))
-        unsupported-page? (and saved-book (not= "pfd" (:kind saved-sheet)))
+        saved-sheet (first (filter #(= (:id %) (get-in db [:drawing_book :active_id])) (:sheets saved-book)))
+        pid-page? (= "pid" (:kind saved-sheet))
+        unsupported-page? (and saved-book (not (contains? #{"pfd" "pid"} (:kind saved-sheet))))
         current? (= context (request-body db))
         items (:items report)
         pending (filter #(and (seq (:actions %)) (nil? (get decisions (:key %)))) items)
@@ -175,21 +211,21 @@
                          (or (not reviewer-needed?) (not (str/blank? reviewer))))]
     [:section.storage-panel
      [:div.section-heading [:div [:h2 "DXF 差异审核"]
-                            [:p "当前仅交换 PFD，不含 P&ID 候选；部分设备位置默认采纳，折点、工程语义和连接变化须逐项处理。"]]]
+                            [:p "支持 PFD 与 P&ID 图页导出、比较 DXF 或 DWG；P&ID 的位置及部分折点可审核回写。"]]]
      (if-not drawing-id
        [:p.hint "先保存或打开图纸版本。"]
        [:div
         [:p.hint (str "基线：" drawing-id " · V" drawing-base "。导出不包含未保存的画布修改。")]
-        [:p.hint "DXF 不包含图面文字、自由线条和审查批注。"]
-        [:p.error-message "当前 DXF 的管线由服务端重新生成，可能不同于网页所见路线；即使存在手工折点，折点之间也可能变成斜线。请在 CAD 中逐条核对，不可将其视为网页图面的忠实副本。物流标注位置也可能不同。"]
-        (when unsupported-page? [:p.error-message "已保存版本的活动图页不是 PFD；请切换到 PFD 并保存新版本后再使用 DXF 交换。"])
+        [:p.hint "选择已保存的模型页可导出该页的 A1 图册或 CAD。修改内容后请先保存版本。"]
+        (when unsupported-page? [:p.error-message "当前图页类型暂不支持 CAD 导出。"])
         [:div.form-actions
+         [:button {:disabled (or busy? unsupported-page?) :on-click #(rf/dispatch [:dxf/export true])} "下载 A1 打印图册"]
          [:button {:disabled (or busy? unsupported-page?) :on-click #(rf/dispatch [:dxf/export])} "导出可编辑 DXF"]
          [:button {:disabled (or busy? unsupported-page? (not (true? (get-in db [:editor-server-features :dwg_export]))))
                    :title "由受控 DXF 单向转换并回读校验；未在真实 AutoCAD 验证"
-                   :on-click #(rf/dispatch [:dxf/export-dwg])} "导出 DWG（单向）"]
-         [:label.upload-button "选择修改后的 DXF"
-          [:input {:type "file" :accept ".dxf" :disabled (or busy? unsupported-page?)
+                   :on-click #(rf/dispatch [:dxf/export-dwg])} "导出 DWG"]
+         [:label.upload-button "选择修改后的 DXF 或 DWG"
+          [:input {:type "file" :accept ".dxf,.dwg" :disabled (or busy? unsupported-page?)
                    :on-change #(when-let [file (aget (.. % -target -files) 0)]
                                  (rf/dispatch [:dxf/select-file file])
                                  (set! (.. % -target -value) ""))}]]]

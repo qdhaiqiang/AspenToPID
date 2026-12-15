@@ -211,6 +211,8 @@
       (store/create-asset! db "drawing" "migration-protect" "合成" (snapshot) "初始")
       (store/create-branch-preview-record! db "migration-protect" 1 "legacy" draft-id "草稿" [(apply-event (add-junction))])
       (let [config {:store :database :migration-dir "migrations" :db {:datasource (:datasource db)}}]
+        (migratus/rollback config) ;; 回退仅含迁移记录的会话表。
+        (migratus/rollback config) ;; CAD 导出基线表为空。
         (migratus/rollback config) ;; 新映射附件表为空。
         (is (thrown? Exception (migratus/rollback config)))
         (is (:replay_verified (store/get-branch-preview-record db "migration-protect" draft-id)))
@@ -1796,8 +1798,8 @@
         (store/create-branch-preview-record! db "draft-table" 1 "legacy" draft-id "合成草稿" events)
         (let [response (get! url) report (json/read-str (:body response)) csv (get! (str url "/streams/csv"))]
           (is (= 200 (:status response) (:status csv)))
-          (is (= "8-preview-branch" (get report "projection_version")))
-          (is (= "8-preview-branch" (get-in csv [:headers "X-Aspen-Projection-Version"])))
+          (is (= "9-preview-branch" (get report "projection_version")))
+          (is (= "9-preview-branch" (get-in csv [:headers "X-Aspen-Projection-Version"])))
           (is (= draft-id (get report "draft_id")))
           (is (false? (get report "stale")))
           (is (= "连接点 合成连接点 [j1 / in]" (get-in report ["streams" "rows" 0 "to"])))
@@ -1813,7 +1815,7 @@
           (is (re-find #"连接点 合成连接点 \[j1 / out\]" (:body csv)))
           (let [xlsx (get! (str url ".xlsx"))]
             (is (= 200 (:status xlsx)))
-            (is (= "8-preview-branch" (get-in xlsx [:headers "X-Aspen-Projection-Version"])))
+            (is (= "9-preview-branch" (get-in xlsx [:headers "X-Aspen-Projection-Version"])))
             (is (= "4" (get-in xlsx [:headers "X-Aspen-Workbook-Version"])))
             (with-open [book (org.apache.poi.xssf.usermodel.XSSFWorkbook. (:body xlsx))]
               (is (= ["版本信息" "设备表" "物流表"] (mapv #(.getSheetName book %) (range (.getNumberOfSheets book)))))

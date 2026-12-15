@@ -1,0 +1,1003 @@
+{
+  "schema_version": "0.1.0",
+  "case_id": "methanol-water-30-99-simulation",
+  "title": "甲醇水精馏 30%至99%（模拟候选）",
+  "provenance": {
+    "origin": "synthetic",
+    "review_status": "unreviewed",
+    "source_reference": "scripts/calculate-methanol-benchmark.py",
+    "notes": "合成审图案例。进料1000 kg/h、甲醇30 wt%，塔顶99 wt%，塔底0.5 wt%，质量回流比2，再沸蒸汽返回1000 kg/h。常压附近的绝对压力、末端温度及压降为模拟假设。冷却后的塔底水以 165 kPa(a) 送出界区，外送泵按等温近似；表内为主流程净流量。全凝器及部分再沸器按理想气液平衡估算，未进行逐级塔计算。"
+  },
+  "simulation": {
+    "run_status": "synthetic",
+    "property_method": "理想溶液拉乌尔定律；NIST Antoine 饱和蒸气压（甲醇 CAS 67-56-1、水 CAS 7732-18-5）",
+    "aspen_version": null
+  },
+  "components": [
+    {
+      "id": "methanol",
+      "name": "甲醇",
+      "cas": "67-56-1"
+    },
+    {
+      "id": "water",
+      "name": "水",
+      "cas": "7732-18-5"
+    }
+  ],
+  "units": [
+    {
+      "id": "column-01",
+      "tag": "T-101",
+      "name": "连续精馏塔",
+      "type": "distillation-column",
+      "ports": [
+        {
+          "id": "feed",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "reflux",
+          "direction": "in",
+          "side": "right",
+          "offset": 0.3,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "boilup",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.75,
+          "phase": "vapor",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "top",
+          "direction": "out",
+          "side": "top",
+          "offset": 0.5,
+          "phase": "vapor",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "bottom",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "condenser-01",
+      "tag": "E-102",
+      "name": "塔顶冷凝器",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "top",
+          "offset": 0.5,
+          "phase": "vapor",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "reflux-drum-01",
+      "tag": "V-101",
+      "name": "回流罐",
+      "type": "vessel",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "product",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "reflux",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "reflux-pump-01",
+      "tag": "P-102",
+      "name": "回流泵",
+      "type": "pump",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "top",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "left",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "reboiler-01",
+      "tag": "E-103",
+      "name": "再沸器",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "right",
+          "offset": 0.75,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "boilup",
+          "direction": "out",
+          "side": "top",
+          "offset": 0.5,
+          "phase": "vapor",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "bottoms",
+          "direction": "out",
+          "side": "bottom",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "feed-pump-01",
+      "tag": "P-101",
+      "name": "进料泵（假设）",
+      "type": "pump",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "feed-heater-01",
+      "tag": "E-101",
+      "name": "进料预热器（假设）",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ],
+      "process_role": "feed-preheater",
+      "field_provenance": {
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "本案例输入方案假设；与物料侧进出口共同确定候选换热服务，待工程审核"
+        }
+      }
+    },
+    {
+      "id": "product-cooler-01",
+      "tag": "E-104",
+      "name": "甲醇产品冷却器（假设）",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ],
+      "process_role": "distillate-cooler",
+      "field_provenance": {
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "本案例输入方案假设；与物料侧进出口共同确定候选换热服务，待工程审核"
+        }
+      }
+    },
+    {
+      "id": "bottom-cooler-01",
+      "tag": "E-105",
+      "name": "塔底产品冷却器（假设）",
+      "type": "heat-exchanger",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ],
+      "process_role": "bottoms-cooler",
+      "field_provenance": {
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "本案例输入方案假设；与物料侧进出口共同确定候选换热服务，待工程审核"
+        }
+      }
+    },
+    {
+      "id": "bottom-pump-01",
+      "tag": "P-103",
+      "name": "塔底水外送泵",
+      "type": "pump",
+      "ports": [
+        {
+          "id": "in",
+          "direction": "in",
+          "side": "left",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "direction": "out",
+          "side": "right",
+          "offset": 0.5,
+          "phase": "liquid",
+          "field_provenance": {
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "scripts/calculate-methanol-benchmark.py / 全凝、部分再沸的单相支路假设，法兰处实际相态待核。"
+            }
+          }
+        }
+      ],
+      "field_provenance": {
+        "name": {
+          "origin": "assumption",
+          "source_reference": "30/99 合成案例假设冷却后的塔底水以 165 kPa(a) 送至界区，为此设置外送泵。泵选型与可用汽蚀余量待核。"
+        },
+        "type": {
+          "origin": "assumption",
+          "source_reference": "30/99 合成案例假设冷却后的塔底水以 165 kPa(a) 送至界区，为此设置外送泵。泵选型与可用汽蚀余量待核。"
+        }
+      }
+    }
+  ],
+  "streams": [
+    {
+      "id": "feed",
+      "tag": "S-101",
+      "name": "原料",
+      "from": null,
+      "to": {
+        "unit_id": "feed-pump-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 1000,
+      "temperature_k": 298.15,
+      "pressure_pa_abs": 101325,
+      "mass_fractions": {
+        "methanol": 0.3,
+        "water": 0.7
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 给定进料、预热或冷却出口温度"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "overhead",
+      "tag": "S-102",
+      "name": "塔顶气相",
+      "from": {
+        "unit_id": "column-01",
+        "port_id": "top"
+      },
+      "to": {
+        "unit_id": "condenser-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 898.4771573604062,
+      "temperature_k": 338.47,
+      "pressure_pa_abs": 99000,
+      "mass_fractions": {
+        "methanol": 0.99,
+        "water": 0.010000000000000009
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 等压露点/泡点；回流泵按等温近似"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "condensate",
+      "tag": "S-103",
+      "name": "冷凝液",
+      "from": {
+        "unit_id": "condenser-01",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "reflux-drum-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 898.4771573604062,
+      "temperature_k": 337.32,
+      "pressure_pa_abs": 98500,
+      "mass_fractions": {
+        "methanol": 0.99,
+        "water": 0.010000000000000009
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 等压露点/泡点；回流泵按等温近似"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "distillate",
+      "tag": "S-104",
+      "name": "塔顶产品",
+      "from": {
+        "unit_id": "reflux-drum-01",
+        "port_id": "product"
+      },
+      "to": {
+        "unit_id": "product-cooler-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 299.49238578680206,
+      "temperature_k": 337.32,
+      "pressure_pa_abs": 98500,
+      "mass_fractions": {
+        "methanol": 0.99,
+        "water": 0.010000000000000009
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 等压露点/泡点；回流泵按等温近似"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "reflux-in",
+      "tag": "S-105",
+      "name": "泵入口物流",
+      "from": {
+        "unit_id": "reflux-drum-01",
+        "port_id": "reflux"
+      },
+      "to": {
+        "unit_id": "reflux-pump-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 598.9847715736041,
+      "temperature_k": 337.32,
+      "pressure_pa_abs": 98500,
+      "mass_fractions": {
+        "methanol": 0.99,
+        "water": 0.010000000000000009
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 等压露点/泡点；回流泵按等温近似"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "reflux",
+      "tag": "S-106",
+      "name": "回流",
+      "from": {
+        "unit_id": "reflux-pump-01",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "column-01",
+        "port_id": "reflux"
+      },
+      "mass_flow_kg_h": 598.9847715736041,
+      "temperature_k": 337.32,
+      "pressure_pa_abs": 140000,
+      "mass_fractions": {
+        "methanol": 0.99,
+        "water": 0.010000000000000009
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 等压露点/泡点；回流泵按等温近似"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "bottom-draw",
+      "tag": "S-107",
+      "name": "再沸器进料",
+      "from": {
+        "unit_id": "column-01",
+        "port_id": "bottom"
+      },
+      "to": {
+        "unit_id": "reboiler-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 1700.507614213198,
+      "temperature_k": 372.51,
+      "pressure_pa_abs": 100500,
+      "mass_fractions": {
+        "methanol": 0.011552158589819044,
+        "water": 0.9884478414101809
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 等压露点/泡点；回流泵按等温近似"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 再沸器汽液平衡与组分守恒"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "boilup",
+      "tag": "S-108",
+      "name": "汽化返回",
+      "from": {
+        "unit_id": "reboiler-01",
+        "port_id": "boilup"
+      },
+      "to": {
+        "unit_id": "column-01",
+        "port_id": "boilup"
+      },
+      "mass_flow_kg_h": 1000.0,
+      "temperature_k": 372.74,
+      "pressure_pa_abs": 100500,
+      "mass_fractions": {
+        "methanol": 0.016141995571519692,
+        "water": 0.9838580044284803
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 等压露点/泡点；回流泵按等温近似"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 再沸器汽液平衡与组分守恒"
+        },
+        "mass_flow_kg_h": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "bottoms",
+      "tag": "S-109",
+      "name": "塔底产品",
+      "from": {
+        "unit_id": "reboiler-01",
+        "port_id": "bottoms"
+      },
+      "to": {
+        "unit_id": "bottom-cooler-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 700.5076142131979,
+      "temperature_k": 372.74,
+      "pressure_pa_abs": 100500,
+      "mass_fractions": {
+        "methanol": 0.005,
+        "water": 0.995
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 等压露点/泡点；回流泵按等温近似"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "feed-pumped",
+      "tag": "S-110",
+      "name": "进料泵出口",
+      "from": {
+        "unit_id": "feed-pump-01",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "feed-heater-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 1000,
+      "temperature_k": 298.15,
+      "pressure_pa_abs": 180000,
+      "mass_fractions": {
+        "methanol": 0.3,
+        "water": 0.7
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 给定进料、预热或冷却出口温度"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "feed-heated",
+      "tag": "S-111",
+      "name": "预热后进料",
+      "from": {
+        "unit_id": "feed-heater-01",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "column-01",
+        "port_id": "feed"
+      },
+      "mass_flow_kg_h": 1000,
+      "temperature_k": 333.15,
+      "pressure_pa_abs": 170000,
+      "mass_fractions": {
+        "methanol": 0.3,
+        "water": 0.7
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 给定进料、预热或冷却出口温度"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "distillate-cooled",
+      "tag": "S-112",
+      "name": "甲醇产品至界外",
+      "from": {
+        "unit_id": "product-cooler-01",
+        "port_id": "out"
+      },
+      "to": null,
+      "mass_flow_kg_h": 299.49238578680206,
+      "temperature_k": 308.15,
+      "pressure_pa_abs": 97500,
+      "mass_fractions": {
+        "methanol": 0.99,
+        "water": 0.010000000000000009
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 给定进料、预热或冷却出口温度"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      }
+    },
+    {
+      "id": "bottoms-cooled",
+      "tag": "S-113",
+      "name": "冷却塔底水",
+      "from": {
+        "unit_id": "bottom-cooler-01",
+        "port_id": "out"
+      },
+      "to": {
+        "unit_id": "bottom-pump-01",
+        "port_id": "in"
+      },
+      "mass_flow_kg_h": 700.5076142131979,
+      "temperature_k": 308.15,
+      "pressure_pa_abs": 99500,
+      "mass_fractions": {
+        "methanol": 0.005,
+        "water": 0.995
+      },
+      "field_provenance": {
+        "temperature_k": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 给定进料、预热或冷却出口温度"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "30/99 合成案例假设冷却后的塔底水以 165 kPa(a) 送至界区，为此设置外送泵。泵选型与可用汽蚀余量待核。"
+        }
+      }
+    },
+    {
+      "id": "bottoms-export",
+      "name": "塔底水出界区",
+      "tag": "S-114",
+      "from": {
+        "unit_id": "bottom-pump-01",
+        "port_id": "out"
+      },
+      "to": null,
+      "field_provenance": {
+        "from": {
+          "origin": "assumption",
+          "source_reference": "30/99 合成案例假设冷却后的塔底水以 165 kPa(a) 送至界区，为此设置外送泵。泵选型与可用汽蚀余量待核。"
+        },
+        "to": {
+          "origin": "assumption",
+          "source_reference": "30/99 合成案例假设冷却后的塔底水以 165 kPa(a) 送至界区，为此设置外送泵。泵选型与可用汽蚀余量待核。"
+        },
+        "temperature_k": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 给定进料、预热或冷却出口温度"
+        },
+        "pressure_pa_abs": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 案例给定的绝对压力及管路压降"
+        },
+        "mass_fractions": {
+          "origin": "assumption",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料或产品质量分数；全凝器与分流保持组成"
+        },
+        "mass_flow_kg_h": {
+          "origin": "calculation",
+          "source_reference": "scripts/calculate-methanol-benchmark.py / 进料、再沸循环或回流比与稳态物料衡算"
+        }
+      },
+      "mass_flow_kg_h": 700.5076142131979,
+      "mass_fractions": {
+        "methanol": 0.005,
+        "water": 0.995
+      },
+      "temperature_k": 308.15,
+      "pressure_pa_abs": 165000
+    }
+  ]
+}

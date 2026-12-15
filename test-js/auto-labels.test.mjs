@@ -3,6 +3,25 @@ import assert from 'node:assert/strict';
 import labels from '../src/cljs/aspen_to_pid/frontend/auto-labels.js';
 import diagram from '../src/cljs/aspen_to_pid/frontend/diagram.js';
 
+test('折线路径保留每个真实拐角供标注避让',()=>{
+ const original=globalThis.DOMPoint;
+ globalThis.DOMPoint=class {constructor(x,y){this.x=x;this.y=y;} matrixTransform(){return {x:this.x,y:this.y};}};
+ try {
+  const matrix={inverse(){return {multiply(){return {};}};}};
+  const viewport={getCTM:()=>matrix},path={getTotalLength:()=>101,getCTM:()=>({}),
+    getAttribute:()=> 'M 0 0 L 100 0 L 100 1',getPointAtLength:()=>{throw Error('不应采样切角');}};
+  assert.deepEqual(labels.samplePath(path,viewport),[{x:0,y:0},{x:100,y:0},{x:100,y:1}]);
+ } finally {globalThis.DOMPoint=original;}
+});
+
+test('管线号横向避让后引线仍连接原管线',async()=>{
+ const {default:pid}=await import('../src/cljs/aspen_to_pid/frontend/branch-pid-labels.js');
+ const view={getLabelTransformationMatrix:p=>({a:1,b:0,c:0,d:1,e:100+p.offset,f:200})};
+ const attrs={body:{x:-44,y:-42,width:88,height:34},leader:{stroke:'#000'}};
+ assert.deepEqual(pid.badgeLeader(view,{distance:.5,offset:55},attrs),
+  {stroke:'#000',x1:-55,y1:0,x2:-44,y2:-8});
+});
+
 test('设备名称仅在邻近位置可避开管线和其他文字时自动移动',()=>{
  const box={x:42,y:178,w:132,h:14},lead={points:[{x:72,y:170},{x:72,y:200}]};
  assert.equal(labels.chooseUnitLabelShift(box,[],[]),0);
@@ -10,6 +29,18 @@ test('设备名称仅在邻近位置可避开管线和其他文字时自动移�
  assert.ok(box.x+shift>72+4);
  assert.equal(labels.chooseUnitLabelShift(box,[lead],[{x:-200,y:170,w:600,h:40}]),0);
  assert.equal(labels.chooseUnitLabelShift(box,[lead],[{x:90,y:170,w:250,h:40}]),-120);
+});
+test('客户图例设备名称避开用户文字，拥挤时使用竖向偏移且不修改文字',()=>{
+ const label={x:100,y:100,w:75,h:20}, note={x:130,y:95,w:110,h:30};
+ const original=structuredClone(note);
+ const moved=labels.chooseUnitLabelOffset(label,[],[note]);
+ assert.ok(moved.x || moved.y);
+ const placed={...label,x:label.x+moved.x,y:label.y+moved.y};
+ assert.ok(placed.x+placed.w<=note.x || placed.x>=note.x+note.w || placed.y+placed.h<=note.y || placed.y>=note.y+note.h);
+ assert.deepEqual(note,original);
+ const noRoom=labels.chooseUnitLabelOffset(label,[],[{x:-200,y:90,w:700,h:50}]);
+ assert.equal(noRoom.x,0);assert.ok(noRoom.y);
+ assert.deepEqual(labels.chooseUnitLabelOffset(label,[],[{x:-500,y:-500,w:1500,h:1500}]),{x:0,y:0,unresolved:true});
 });
 
 test('自动标注绕开设备且保留手动标注',()=>{
@@ -82,6 +113,32 @@ test('相对布局使用实际尺寸，且名称不唯一时拒绝猜测',async(
  assert.deepEqual(result.after,{x:80,y:100});assert.equal(result.relative.reference_id,'tower');
  const ambiguous={...model,units:[...model.units,{id:'cooler2',name:'另一冷凝器'}]};
  assert.throws(()=>proposal.proposeChange('把冷凝器放在精馏塔上方',ambiguous,positions,{}, {dimensions}),/不唯一/);
+});
+test('聊天按设备名或位号识别正上方、正下方和两侧的位置指令',async()=>{
+ const {default:proposal}=await import('../src/cljs/aspen_to_pid/frontend/change-proposal.js');
+ const {default:actions}=await import('../src/cljs/aspen_to_pid/frontend/edit-actions.js');
+ const model={units:[{id:'tower',tag:'T-101',name:'连续精馏塔'},{id:'cooler',tag:'E-101',name:'塔顶冷凝器'}],streams:[]};
+ const positions={'unit:tower':{x:100,y:300},'unit:cooler':{x:500,y:20}};
+ const dimensions={'unit:tower':{width:100,height:350},'unit:cooler':{width:140,height:100}};
+ const plan=text=>proposal.proposeChange(text,model,positions,{}, {dimensions});
+ for(const [command,direction,after] of [
+   ['塔顶冷凝器移动到精馏塔正上方','above',{x:80,y:100}],
+   ['请把 E-101 放在 T-101 的正下方。','below',{x:80,y:750}],
+   ['冷凝器挪到连续精馏塔左侧','left',{x:-140,y:425}],
+   ['将设备 E-101 移至设备 T-101 的右边','right',{x:300,y:425}],
+ ]) {
+   assert.equal(actions.handles(command),false);
+   const result=plan(command);
+   assert.equal(result.id,'cooler');assert.equal(result.relative.reference_id,'tower');
+   assert.equal(result.relative.direction,direction);assert.deepEqual(result.after,after);
+ }
+ assert.throws(()=>plan('塔顶冷凝器不要移动到精馏塔正上方'));
+ assert.throws(()=>plan('塔顶冷凝器移动到吸收塔正上方'),/吸收塔/);
+ assert.throws(()=>plan('E-101移动到塔顶冷凝器正上方'),/相同/);
+ const tall = proposal.proposeChange('塔顶冷凝器移动到精馏塔正上方',model,positions,{},{
+   dimensions:{'unit:tower':{width:144,height:470},'unit:cooler':{width:144,height:200}}});
+ assert.equal(tall.relative.gap,200);
+ assert.deepEqual(tall.after,{x:100,y:-100});
 });
 test('自然语言靠近保持原有方位，拒绝不唯一参照或已经过近的设备',async()=>{
  const {default:proposal}=await import('../src/cljs/aspen_to_pid/frontend/change-proposal.js');
@@ -177,7 +234,7 @@ test('P&ID 自动编号避开候选，保留固定编号并标记无法避让的
   assert.equal(signalResult.complete,true);assert.notDeepEqual(signal.getLabels()[0].position,{distance:0.5,offset:35});assert.deepEqual(signalResult.unresolved,[]);
   const notRendered=fixture({x:130,y:-30,w:40,h:40},false);assert.equal(module.placeBranchPidLabels(notRendered.graph,notRendered.container,{}).reason,'部分编号尚未渲染');
   const free=fixture({x:130,y:-30,w:40,h:40});const moved=module.placeBranchPidLabels(free.graph,free.container,{});
-  assert.equal(moved.complete,true);assert.notEqual(free.getLabels()[1].position.distance,0.5);
+  assert.equal(moved.complete,true);assert.ok(free.getLabels()[1].position.distance!==0.5 || free.getLabels()[1].position.offset!==0);
   const pinned=fixture({x:130,y:-30,w:40,h:40});const pinnedResult=module.placeBranchPidLabels(pinned.graph,pinned.container,{'stream:s':{badge_distance:0.5}});
   assert.equal(pinned.getLabels()[1].position.distance,0.5);assert.ok(pinnedResult.unresolved.includes('stream:s'));
   const blocked=fixture({x:-100,y:-100,w:500,h:200});const result=module.placeBranchPidLabels(blocked.graph,blocked.container,{});
@@ -192,4 +249,15 @@ test('P&ID 编号无法避让时，后续编号仍避开其实际保留的位置
  const obstacles=[{x:0,y:0,w:10,h:10},{x:20,y:0,w:5,h:10},{x:70,y:0,w:5,h:10}];
  const choices=labels.chooseBadgePositions({edges:[a,b],lines:[],obstacles,keepOnConflict:true});
  assert.equal(choices.a.distance,0.5);assert.equal(choices.a.unresolved,true);assert.equal(choices.b.distance,0.7);
+});
+
+test('P&ID 编号粗搜索受阻时细搜狭窄空隙，找到空位才移动',()=>{
+ const candidate=distance=>({distance,rect:{x:606+273.2*distance-50,y:582,w:100,h:46}});
+ const coarse=[0.5,0.4,0.6,0.3,0.7,0.2,0.8,0.1,0.9].map(candidate);
+ const obstacles=[{x:459,y:530,w:144,h:200},{x:705.5,y:500,w:76,h:96},{x:884,y:530,w:144,h:200}];
+ let calls=0;
+ const edge={id:'feed',distance:0.5,candidates:coarse,refine:()=>{calls++;return Array.from({length:99},(_,i)=>candidate((i+1)/100))}};
+ const result=labels.chooseBadgePositions({edges:[edge],lines:[],obstacles,keepOnConflict:true});
+ assert.equal(calls,1);assert.equal(result.feed.distance,0.18);assert.ok(!result.feed.unresolved);
+ calls=0;labels.chooseBadgePositions({edges:[edge],lines:[],obstacles:[],keepOnConflict:true});assert.equal(calls,0);
 });

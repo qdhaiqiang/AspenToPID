@@ -2,6 +2,7 @@
   "渲染由输入数据生成的 P0 可编辑流程图。"
   (:require [aspen-to-pid.frontend.sheet-frame :as frame] [clojure.string :as str]
             [aspen-to-pid.frontend.pid-drag :as drag-context]
+            [aspen-to-pid.frontend.remote :as remote]
             [reagent.hooks :as hooks] [reagent.core :as r]
             [re-frame.core :as rf]
             ["@antv/x6" :refer [Graph routerPresets]]
@@ -12,7 +13,33 @@
             ["./reconnect-drag.js" :as reconnect] ["./box-selection.js" :as box-selection]
             ["./legacy-model-guard.js" :as legacy]
             ["./group-drag.js" :as group-drag] ["./vertex-tools.js" :as vertex-tools]
-            ["./pfd-control-layer.js" :as pfd-control-layer]))
+            ["./pfd-control-layer.js" :as pfd-control-layer]
+            ["./cad-route-capture.js" :as cad-route-capture]))
+
+(defonce ^:private cad-graph (atom nil))
+
+(defn valve-layout [db]
+  (let [{:keys [graph context]} @cad-graph]
+    (when (and graph (= (:model context) (:case db))
+               (= (:generation context) (:generation db))
+               (= (:sheet context) (get-in db [:drawing_book :active_id])))
+      (review/capture graph (.-container graph)))))
+
+(defn capture-plot-routes [db]
+  (let [{:keys [graph context]} @cad-graph]
+    (when-not (and graph (= (:model context) (:case db))
+                   (= (:generation context) (:generation db))
+                   (= (:sheet context) (get-in db [:drawing_book :active_id])))
+      (throw (js/Error. "请等待当前 PFD 画布绘制完成。")))
+    (cad-route-capture/capture graph (clj->js (select-keys db [:case :pid])))))
+
+(defn capture-cad-routes
+  "仅将已保存版本的实绘路线交给 CAD 交换。"
+  [db]
+  (when-not (and (remote/saved-view? (remote/drawing-snapshot db) (get-in db [:remote :drawing-saved]))
+                 (not (get-in db [:remote :drawing-busy?])))
+    (throw (js/Error. "请先保存图纸，并打开对应的 PFD 图页等待绘制完成。")))
+  (js->clj (capture-plot-routes db)))
 
 (defonce show-inspector? (r/atom false))
 (defonce inspector-mode (r/atom :properties))
@@ -189,7 +216,7 @@
                                                             :version (get-in db [:remote :drawing-base])
                                                             :before (js->clj item :keywordize-keys true)))))
                                   :move (fn [id anchor context]
-                                          (rf/dispatch-sync [:pfd-control/move id (js->clj anchor :keywordize-keys true)
+                                          (rf/dispatch-sync [(if (.-unit_id anchor) :pfd-control/move-equipment :pfd-control/move) id (js->clj anchor :keywordize-keys true)
                                                              (js->clj context :keywordize-keys true)]))
                                   :current #(clj->js (:pid @(rf/subscribe [:app])))
                                   :error #(rf/dispatch [:pid/error %])
@@ -240,6 +267,7 @@
                                                                      (js->clj before :keywordize-keys true)
                                                                      (js->clj after :keywordize-keys true)])))]
     (set! (.-current graph-ref) graph)
+    (reset! cad-graph {:graph graph :context canvas-context})
     (set! (.-current drag-ref) drag-controller)
     (set! (.-current control-ref) control-controller)
     (.observe resize-observer container)
@@ -280,7 +308,7 @@
                      (rf/dispatch [:canvas/measured canvas-context (into {} (map (fn [node] [(:id node) (select-keys node [:x :y])]) nodes))
                                    (into {} (map (fn [node] [(:id node) (select-keys node [:width :height])]) nodes))])))))
         (.catch (fn [error] (when @active? (rf/dispatch [:canvas-error canvas-context (.-message error)])))))
-    (fn [] (reset! active? false) (.disconnect resize-observer) (when (.-current graph-ref) (set! (.-current viewport-ref) {:matrix (.matrix graph) :width (.-clientWidth container) :height (.-clientHeight container) :generation (:generation initial-db)})) (dispose-events) (dispose-vertex-priority) (dispose-review) (dispose-viewport) (layers/cancelRefresh graph) (.dispose label-layout) (.dispose control-controller) (dispose-annotation-drag) (dispose-drawing) (dispose-box) (.dispose ^js drag-controller) (set! (.-current drag-ref) nil) (set! (.-current control-ref) nil) (set! (.-current graph-ref) nil) (.dispose graph))))
+    (fn [] (when (= graph (:graph @cad-graph)) (reset! cad-graph nil)) (reset! active? false) (.disconnect resize-observer) (when (.-current graph-ref) (set! (.-current viewport-ref) {:matrix (.matrix graph) :width (.-clientWidth container) :height (.-clientHeight container) :generation (:generation initial-db)})) (dispose-events) (dispose-vertex-priority) (dispose-review) (dispose-viewport) (layers/cancelRefresh graph) (.dispose label-layout) (.dispose control-controller) (dispose-annotation-drag) (dispose-drawing) (dispose-box) (.dispose ^js drag-controller) (set! (.-current drag-ref) nil) (set! (.-current control-ref) nil) (set! (.-current graph-ref) nil) (.dispose graph))))
 
 (defn canvas
   "挂载 X6 画布；仅在模型、图例或重新布局时重建。"

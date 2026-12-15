@@ -11,11 +11,18 @@
 (defonce ^:private timer (atom nil))
 (defonce ^:private sequence-number (atom 0))
 
+(defn belongs? [db row]
+  (let [payload (.-payload row) owner (aget payload "session_id") session (get-in db [:session :id])
+        drawing (some-> (aget payload "base") .-id)]
+    (and session (if owner (= owner session)
+                     (if drawing (some #(= drawing (:id %)) (get-in db [:remote :drawings]))
+                         (nil? (:case db)))))))
+
 (defn- active-recovery [db] (or (:pending-input db) (:recovery-source db)))
 
 (defn- payload [db]
   (let [pending (active-recovery db)]
-    {:snapshot (remote/drawing-snapshot db) :source (:source pending) :bytes (:bytes pending)
+    {:session_id (get-in db [:session :id]) :snapshot (remote/drawing-snapshot db) :source (:source pending) :bytes (:bytes pending)
      :base (:base pending) :name (get-in db [:remote :drawing-name]) :editor (get-in db [:remote :editor])
      :reason (get-in db [:remote :reason]) :grouping (:book-import-grouping db)}))
 
@@ -49,23 +56,23 @@
   (fn [db [_ rows]] (assoc db :recovery-rows rows)))
 
 (rf/reg-fx :recovery/claim
-  (fn [{:keys [row before]}]
+  (fn [{:keys [row before owner]}]
     (-> (recovery/verifyPayload (.-payload row) (.-id row))
         (.then (fn [_] (.claim session row)))
         (.then (fn [claimed] (-> (recovery/verifyPayload (.-payload claimed) (.-id claimed))
                                  (.then (fn [_] claimed)))))
-        (.then #(rf/dispatch [:recovery/restored % before]))
+        (.then #(rf/dispatch [:recovery/restored % before owner]))
         (.catch #(rf/dispatch [:recovery/error (.-message %)])))))
 (rf/reg-event-fx :recovery/restore
   (fn [{:keys [db]} [_ row]]
-    (if (get-in db [:remote :drawing-busy?])
+    (if (or (get-in db [:remote :drawing-busy?]) (not (belongs? db row)))
       {:db (assoc db :recovery-error "请等待图纸操作结束。")}
       {:db (assoc db :recovery-error nil)
-       :recovery/claim {:row row :before (remote/drawing-snapshot db)}})))
+       :recovery/claim {:row row :before (remote/drawing-snapshot db) :owner (get-in db [:session :id])}})))
 
 (rf/reg-event-db :recovery/restored
-  (fn [db [_ row before]]
-    (if (not= before (remote/drawing-snapshot db))
+  (fn [db [_ row before owner]]
+    (if (or (not= owner (get-in db [:session :id])) (not= before (remote/drawing-snapshot db)))
       (assoc db :recovery-error "恢复期间画布发生变化，未覆盖当前草稿；请重新选择恢复。")
       (let [p (.-payload row)
             snapshot (remote/normalize-snapshot (js->clj (.-snapshot p) :keywordize-keys true))

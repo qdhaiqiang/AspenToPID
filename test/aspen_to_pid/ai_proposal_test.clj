@@ -351,3 +351,23 @@
     (is (= 422 (:status (call model "塔顶冷凝器跟塔应该紧挨着" output))))
     (is (= 422 (:status (call model "精馏塔跟精馏塔应该紧挨着" output))))
     (is (= 422 (:status (call model "塔顶冷凝器跟精馏塔应该紧挨着，但不要移动" output))))))
+
+(deftest edit-classifications-have-one-result-per-clause
+  (let [clauses ["把 E-102 改名为全凝器" "图例换成卧式换热器"]
+        classify (fn [output]
+                   (with-redefs [ai/configuration (constantly {:model "test"})
+                                 ai/request-model (fn [_ input]
+                                                    (is (= {"clauses" clauses} input)) output)]
+                     (json/read-str (:body (ai/classify-edits (request {"clauses" clauses}))))))]
+    (is (= ["rename" "symbol"] (get (classify "{\"actions\":[\"rename\",\"symbol\"]}") "actions")))
+    (doseq [bad ["null" "[]" "{}" "bad" "{\"actions\":[\"rename\"]}"]]
+      (is (= ["unknown" "unknown"] (get (classify bad) "actions"))))
+    (is (= 422 (:status (ai/classify-edits (request {"clauses" []})))))
+    (is (= 422 (:status (ai/classify-edits (request {"clauses" clauses "case" {}})))))))
+
+(deftest legacy-rename-rejects-an-operation-in-the-name
+  (let [tail "全凝器，同时把图例换成卧式换热器"]
+    (with-redefs [ai/configuration (constantly {:model "test"})
+                  ai/request-model (constantly (json/write-str {"operation" "rename" "kind" "unit" "id" "hx" "name" tail}))]
+      (is (= 422 (:status (ai/propose (request {"text" (str "把设备 E-102 名称改为" tail)
+                                                "entities" [{"id" "hx" "tag" "E-102" "name" "冷凝器" "kind" "unit"}]}))))))))

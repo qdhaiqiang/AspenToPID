@@ -12,7 +12,7 @@
   (let [{:keys [id kind]} (:selected-element db)]
     (when (= kind "unit") (first (filter #(= id (:id %)) (get-in db [:case :units]))))))
 
-(defn- values-for
+(defn values-for
   "把已有记录转换成可编辑文本。"
   [unit]
   (into {} (for [[field] fields :let [entry (get-in unit [:design_conditions field])]]
@@ -34,7 +34,7 @@
                              :design-form (values-for unit)))]
       (if unit (-> initial (assoc-in [:design-form field part] value) (assoc :design-message nil)) db))))
 
-(defn- parse-entry
+(defn parse-entry
   "空值表示待定；非空设计值要求正数及明确的来源依据。"
   [form [field label maximum]]
   (let [text (str/trim (or (get-in form [field :value]) ""))

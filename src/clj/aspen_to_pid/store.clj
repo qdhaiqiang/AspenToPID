@@ -1,7 +1,8 @@
 (ns aspen-to-pid.store
   "持久保存图纸和图例的不可变版本。"
-  (:require [aspen-to-pid.contract :as contract] [aspen-to-pid.pid-contract :as pid-contract] [aspen-to-pid.evidence :as evidence]
-            [aspen-to-pid.shared-model :as shared-model]
+  (:require [aspen-to-pid.ai-edit.audit :as edit-audit]
+            [aspen-to-pid.contract :as contract] [aspen-to-pid.pid-contract :as pid-contract] [aspen-to-pid.evidence :as evidence]
+            [aspen-to-pid.shared-model :as shared-model] [aspen-to-pid.pid-copy :as pid-copy]
             [aspen-to-pid.identity-history :as identity-history]
             [aspen-to-pid.pid-signal-history :as pid-signal-history]
             [aspen-to-pid.branch-draft :as branch-draft]
@@ -17,6 +18,7 @@
             [aspen-to-pid.reimport-audit :as reimport-audit]
             [aspen-to-pid.t101-overlay-evidence :as t101-overlay-evidence]
             [aspen-to-pid.repository :as repo]
+            [aspen-to-pid.session-store :as sessions]
             [clojure.data.json :as json] [clojure.string :as str]
             [clojure.java.io :as io]
             [integrant.core :as ig]
@@ -522,7 +524,8 @@
                               :snapshot_json serialized :created_at time})
     (when (= kind "drawing")
       (repo/insert-drawing-evidence! tx {:drawing_id id :version version :created_at time
-                                         :evidence_json (json/write-str (evidence/build before snapshot editor (or reason message) (draft-page-models shared-draft)))})
+                                         :evidence_json (json/write-str (edit-audit/attach (evidence/build before snapshot editor (or reason message) (draft-page-models shared-draft))
+                                                                                id parent-version before snapshot))})
       (inherit-input-sources! tx id version (or restored-from parent-version) snapshot time))))
 
 (defn get-drawing-evidence
@@ -540,6 +543,7 @@
                        {:drawing_id id :version version :created_at nil :reconstructed true
                         :evidence (evidence/build before (:snapshot saved) nil (:message saved) page-models)}))]
     (assoc historical :current_report_version (:report_version current) :current_gate (:gate current)
+                      :session_basis (sessions/version-basis datasource id version)
                       :current_issues (:issues current)
                       :current_page_issues (mapv #(select-keys % [:sheet_id :title :issues]) (:pages current)))))
 
@@ -551,7 +555,9 @@
    (create-asset! db kind id name snapshot message editor assignments nil))
   ([db kind id name snapshot message editor assignments initial-source]
    (create-asset! db kind id name snapshot message editor assignments initial-source false))
-  ([{:keys [datasource lock] :as db} kind id name snapshot message editor assignments initial-source allow-branch?]
+  ([db kind id name snapshot message editor assignments initial-source allow-branch?]
+   (create-asset! db kind id name snapshot message editor assignments initial-source allow-branch? nil))
+  ([{:keys [datasource lock] :as db} kind id name snapshot message editor assignments initial-source allow-branch? session-id]
    (when (and (= "drawing" kind) allow-branch? (branch-snapshot? snapshot)
               (some #(some? (get % "pid"))
                     (cons snapshot (map #(get % "snapshot") (get-in snapshot ["drawing_book" "sheets"])))) )
@@ -574,6 +580,7 @@
          (when (repo/find-asset tx {:kind kind :id id}) (fail! :conflict "资源已存在"))
          (let [time (now)]
            (repo/create-asset! tx {:kind kind :id id :name name :created_at time})
+           (when (= kind "drawing") (sessions/bind-drawing! tx id name session-id time))
            (when draft
              (when-not (= 1 (repo/insert-model-migration-plan!
                              tx {:id plan-id :drawing_id id :base_version 1
@@ -652,11 +659,19 @@
                                  (pid-contract/transition-error (get old "snapshot") (get next "snapshot") expected))
                         :else nil))) old-sheets)
             (some (fn [[id sheet]]
-                    (when (and (not (contains? old-sheets id)) (get-in sheet ["snapshot" "pid"]))
-                      "新图页不能直接带入已有 P&ID 审核记录")) new-sheets)))
+                    (when (and (not (contains? old-sheets id)) (get-in sheet ["snapshot" "pid"])
+                               (not (and (= "pid" (get sheet "kind"))
+                                         (some (fn [[source-id source]]
+                                                 (let [source-pid (get-in source ["snapshot" "pid"])]
+                                                   (and (contains? old-sheets source-id) source-pid
+                                                        (= (get-in source ["snapshot" "case"]) (get-in sheet ["snapshot" "case"]))
+                                                        (= (pid-copy/candidates-for-new-sheet source-pid expected)
+                                                           (get-in sheet ["snapshot" "pid"])))))
+                                               new-sheets))))
+                      "新图页仅能从同工艺图页复制待审核候选，不能带入审核结论")) new-sheets)))
       :else (or (journal-transition-error before after expected) (pid-contract/transition-error before after expected)))))
 
-(defn- drawing-transition-error [before after expected]
+(defn drawing-transition-error [before after expected]
   (drawing-transition-error* before after expected false))
 
 (defn- shared-for-save [tx id expected snapshot]
@@ -972,7 +987,9 @@
     (when-not (and source (get bindings source-id)) (fail! :invalid "来源图页或共享模型不存在"))
     (when (or (>= (count pages) 20) (identity-history/historical-page-match [new-id] old))
       (fail! :invalid "图页已存在或已达到图册上限"))
-    (let [content (assoc (get source "snapshot") "pid" nil "edit_journal" [] "annotations" [])
+    (let [content (assoc (get source "snapshot") "pid" (when (= kind "pid")
+                                                                    (pid-copy/candidates-for-new-sheet (get-in source ["snapshot" "pid"]) expected))
+                           "edit_journal" [] "annotations" [])
           sheet {"id" new-id "kind" kind "title" (if (= kind "pid") "P&ID 初稿" "新流程图")
                  "drawing_number" "" "revision" "" "scale" "" "date" "" "drawn_by" "" "checked_by" "" "approved_by" ""
                  "description" "" "snapshot" content}

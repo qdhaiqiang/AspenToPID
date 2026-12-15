@@ -1,0 +1,848 @@
+{
+  "date": "2026-12-03",
+  "comparison_scope": "单塔甲醇水模拟案例的网页、A1 出图及 CAD 受控回写。计算与拟设工程项保留源依据。",
+  "reference": {
+    "file": "docs/甲醇水精馏-CODEX.dwg",
+    "sha256": "62b637235614e63d1cb8c4f7c31d43f91ce7cf272aacbf2271ed9173fee673d0",
+    "modelspace_entity_types": {
+      "LWPOLYLINE": 336,
+      "TEXT": 530,
+      "ARC": 4,
+      "INSERT": 154,
+      "SOLID": 29
+    },
+    "layers": 14,
+    "paper_tabs": [
+      "PID-001",
+      "PID-002",
+      "PID-003"
+    ],
+    "visible_text_height_mm_min": 2.28
+  },
+  "local_document": {
+    "id": "ece29fac-56d4-4819-8965-997f36f512cd",
+    "name": "甲醇水连续精馏 · 30% 至 99% · 客户图对标复验 2026-12-03",
+    "version": 2,
+    "source_sha256": "6a17f3181cb2c9cc15d9ecf54709ce41900a007c8eb015390286710e1fec4184",
+    "reopened_versions": [
+      1,
+      2
+    ],
+    "fresh_browser_open": {
+      "cascade": true,
+      "relief": true,
+      "pumps": true,
+      "matrix": true
+    }
+  },
+  "input_sha256": "6a17f3181cb2c9cc15d9ecf54709ce41900a007c8eb015390286710e1fec4184",
+  "editable_model": {
+    "main_units": 10,
+    "material_streams": 14,
+    "control_items": 40,
+    "active_signal_links": 10,
+    "process_line_schedules": 14,
+    "utilities": 10,
+    "vapor_reliefs": 2,
+    "cause_count": 5,
+    "distinct_effects": 5,
+    "selected_effects": 14,
+    "pump_detail": [
+      {
+        "sheet": "PLOT-PID-005",
+        "station": "feed-pump-01",
+        "blocks": 18,
+        "native_bulge_arcs": 3
+      },
+      {
+        "sheet": "PLOT-PID-006",
+        "station": "reflux-pump-01",
+        "blocks": 18,
+        "native_bulge_arcs": 3
+      },
+      {
+        "sheet": "PLOT-PID-007",
+        "station": "bottom-pump-01",
+        "blocks": 18,
+        "native_bulge_arcs": 3
+      }
+    ]
+  },
+  "unit_component_mass_residual_kg_h": {
+    "T-101": {
+      "total": 0.0,
+      "methanol": 1.1368683772161603e-13,
+      "water": 0.0
+    },
+    "E-102": {
+      "total": 0.0,
+      "methanol": 0.0,
+      "water": 0.0
+    },
+    "V-101": {
+      "total": 0.0,
+      "methanol": -1.1368683772161603e-13,
+      "water": 0.0
+    },
+    "P-102": {
+      "total": 0.0,
+      "methanol": 0.0,
+      "water": 0.0
+    },
+    "E-103": {
+      "total": 0.0,
+      "methanol": 0.0,
+      "water": 0.0
+    },
+    "P-101": {
+      "total": 0,
+      "methanol": 0.0,
+      "water": 0.0
+    },
+    "E-101": {
+      "total": 0,
+      "methanol": 0.0,
+      "water": 0.0
+    },
+    "E-104": {
+      "total": 0.0,
+      "methanol": 0.0,
+      "water": 0.0
+    },
+    "E-105": {
+      "total": 0.0,
+      "methanol": 0.0,
+      "water": 0.0
+    },
+    "P-103": {
+      "total": 0.0,
+      "methanol": 0.0,
+      "water": 0.0
+    }
+  },
+  "outputs": {
+    "pfd": {
+      "version": 1,
+      "dwg_header": "AC1024",
+      "verified": true,
+      "native_model_entities": 177,
+      "verified_block_definitions": 30,
+      "native_sheets": [
+        {
+          "sheet": "PLOT-PFD-001",
+          "title": "图例与符号",
+          "symbols": 12
+        },
+        {
+          "sheet": "PLOT-PFD-002",
+          "title": "进料泵、进料预热器",
+          "scale": 0.55,
+          "cross_references": [
+            "2.1  S-111  至03"
+          ],
+          "min_model_text_mm": 4.4,
+          "window": [
+            12.0,
+            -946.2264665757162,
+            900.3,
+            -729.0
+          ]
+        },
+        {
+          "sheet": "PLOT-PFD-003",
+          "title": "连续精馏塔、塔顶冷凝器、回流罐、回流泵、再沸器",
+          "scale": 0.312452446212656,
+          "cross_references": [
+            "2.1  S-111  自02",
+            "3.1  S-104  至04",
+            "3.2  S-109  至04"
+          ],
+          "min_model_text_mm": 2.5,
+          "window": [
+            900.3,
+            -1615.2264665757161,
+            2828.3908898741292,
+            -127.0
+          ]
+        },
+        {
+          "sheet": "PLOT-PFD-004",
+          "title": "甲醇产品冷却器、塔底产品冷却器、塔底水外送泵",
+          "scale": 0.4028672132077613,
+          "cross_references": [
+            "3.1  S-104  自03",
+            "3.2  S-109  自03"
+          ],
+          "min_model_text_mm": 3.223,
+          "window": [
+            2828.3908898741292,
+            -1535.2264665757161,
+            3714.427012278308,
+            -381.0
+          ]
+        },
+        {
+          "sheet": "PLOT-PFD-005",
+          "title": "索引",
+          "rows": 17
+        }
+      ],
+      "web_layout": {
+        "counts": {
+          "ERROR": 1,
+          "WARN": 3,
+          "INFO": 1
+        },
+        "metrics": {
+          "margins": [
+            50,
+            50,
+            50,
+            67.8
+          ],
+          "crossings": 0,
+          "canvas": [
+            3782,
+            1558.8410491943357
+          ],
+          "label_association_checked": true,
+          "horizontal_edges": 10,
+          "pfd_control_bindings_checked": 17,
+          "effective_content_width_mm": 420,
+          "control_signal_crossings_checked": false,
+          "requested_content_height_mm": null,
+          "unit_port_labels_checked": true,
+          "labels": 91,
+          "requested_content_width_mm": 420,
+          "unit_port_labels_complete": true,
+          "nodes": 30,
+          "edges": 14,
+          "backward_edges": 1,
+          "largest_empty_pocket_frac": 0.128,
+          "effective_font_pt_min": 3.15,
+          "line_styles": 1
+        },
+        "findings": [
+          {
+            "code": "TEXT_TOO_SMALL",
+            "severity": "ERROR",
+            "message": "91 text items are below 3.5 pt at the intended print width (smallest 3.1 pt)",
+            "fix": "Raise the font size to at least 5.0 pt effective (or enlarge the figure)",
+            "objects": [
+              "label0",
+              "label1",
+              "label2",
+              "label3",
+              "label4",
+              "label5"
+            ],
+            "at": null
+          },
+          {
+            "code": "FLOW_DIRECTION",
+            "severity": "INFO",
+            "message": "Right-to-left streams: stream:reflux",
+            "fix": "Use role='recycle'/'wrap' when intentional",
+            "objects": [
+              "stream:reflux"
+            ],
+            "at": null
+          },
+          {
+            "code": "MISSING_TITLE",
+            "severity": "WARN",
+            "message": "No diagram title",
+            "fix": "Add a title (number and description) at the top left",
+            "objects": [],
+            "at": null
+          },
+          {
+            "code": "MISSING_FOOTER",
+            "severity": "WARN",
+            "message": "No status/source footer",
+            "fix": "Add a footer with source, basis and status (for example 'screening level - not verified')",
+            "objects": [],
+            "at": null
+          },
+          {
+            "code": "CONTROL_REVIEW_SCOPE",
+            "severity": "WARN",
+            "message": "控制对象已做有限的管线或设备绑定几何检查；设备实际接管、信号线交叉与控制逻辑尚需核查",
+            "fix": "核对测点、信号走向和控制关系；候选须工程确认。",
+            "objects": [
+              "pfd-control:feed-valve",
+              "pfd-control:feed-fic",
+              "pfd-control:reflux-valve",
+              "pfd-control:reflux-fic",
+              "pfd-control:drum-lic",
+              "pfd-control:overhead-pic"
+            ],
+            "at": null
+          }
+        ]
+      },
+      "live_upload_reinspection": {
+        "DXF": {
+          "blocked": false,
+          "changes": 0
+        },
+        "DWG": {
+          "blocked": false,
+          "changes": 0
+        }
+      }
+    },
+    "pid": {
+      "version": 2,
+      "dwg_header": "AC1024",
+      "verified": true,
+      "native_model_entities": 350,
+      "verified_block_definitions": 85,
+      "native_sheets": [
+        {
+          "sheet": "PLOT-PID-001",
+          "title": "图例与符号",
+          "symbols": 16
+        },
+        {
+          "sheet": "PLOT-PID-002",
+          "title": "进料泵",
+          "scale": 0.55,
+          "cross_references": [
+            "2.1  TIC-102 → TV-102  自03",
+            "2.2  STM / E-101  至03",
+            "2.3  S-110  至03"
+          ],
+          "min_model_text_mm": 4.4,
+          "window": [
+            31.6,
+            -946.2264665757162,
+            1175.45,
+            -554.0
+          ]
+        },
+        {
+          "sheet": "PLOT-PID-003",
+          "title": "连续精馏塔、塔顶冷凝器、再沸器、进料预热器",
+          "scale": 0.29660812996396924,
+          "cross_references": [
+            "2.1  TIC-102 → TV-102  至02",
+            "2.2  STM / E-101  自02",
+            "2.3  S-110  自02",
+            "3.1  PSV-102 / V-101  自04",
+            "3.2  S-103  至04",
+            "3.3  S-106  自04",
+            "3.4  LIC-104 → LV-104  至04",
+            "3.5  S-109  至04"
+          ],
+          "min_model_text_mm": 2.373,
+          "window": [
+            1175.45,
+            -1612.0,
+            3710.781718963165,
+            -70.40000009536742
+          ]
+        },
+        {
+          "sheet": "PLOT-PID-004",
+          "title": "回流罐、回流泵、甲醇产品冷却器、塔底产品冷却器、塔底水外送泵",
+          "scale": 0.30217243173222774,
+          "cross_references": [
+            "3.1  PSV-102 / V-101  至03",
+            "3.2  S-103  自03",
+            "3.3  S-106  至03",
+            "3.4  LIC-104 → LV-104  自03",
+            "3.5  S-109  自03"
+          ],
+          "min_model_text_mm": 2.417,
+          "window": [
+            3710.781718963165,
+            -1532.0,
+            6199.427012278308,
+            -259.0
+          ]
+        },
+        {
+          "sheet": "PLOT-PID-005",
+          "title": "P-101 进料泵（假设） 泵组配管详图",
+          "devices": 18,
+          "station": "feed-pump-01",
+          "unit_tag": "P-101"
+        },
+        {
+          "sheet": "PLOT-PID-006",
+          "title": "P-102 回流泵 泵组配管详图",
+          "devices": 18,
+          "station": "reflux-pump-01",
+          "unit_tag": "P-102"
+        },
+        {
+          "sheet": "PLOT-PID-007",
+          "title": "P-103 塔底水外送泵 泵组配管详图",
+          "devices": 18,
+          "station": "bottom-pump-01",
+          "unit_tag": "P-103"
+        },
+        {
+          "sheet": "PLOT-PID-008",
+          "title": "拟设联锁因果矩阵",
+          "causes": 5,
+          "effects": 5
+        },
+        {
+          "sheet": "PLOT-PID-009",
+          "title": "索引",
+          "rows": 32
+        },
+        {
+          "sheet": "PLOT-PID-010",
+          "title": "索引",
+          "rows": 34
+        },
+        {
+          "sheet": "PLOT-PID-011",
+          "title": "索引",
+          "rows": 34
+        },
+        {
+          "sheet": "PLOT-PID-012",
+          "title": "索引",
+          "rows": 12
+        }
+      ],
+      "web_layout": {
+        "counts": {
+          "ERROR": 1,
+          "WARN": 8,
+          "INFO": 0
+        },
+        "metrics": {
+          "margins": [
+            50,
+            50,
+            68.6,
+            50
+          ],
+          "crossings": 8,
+          "canvas": [
+            6247.4,
+            1610.6077780723572
+          ],
+          "horizontal_edges": 35,
+          "effective_content_width_mm": 420,
+          "requested_content_height_mm": null,
+          "labels": 256,
+          "requested_content_width_mm": 420,
+          "nodes": 68,
+          "edges": 38,
+          "backward_edges": 12,
+          "largest_empty_pocket_frac": 0.095,
+          "effective_font_pt_min": 1.62,
+          "line_styles": 1
+        },
+        "findings": [
+          {
+            "code": "BOX_TOUCH",
+            "severity": "WARN",
+            "message": "Boxes 'unit:column-01' and 'pid:trip-column-pressure-hh' touch or are only 56.0 units apart (min 77.4)",
+            "fix": "Increase the spacing between the two boxes to at least 77.4 units",
+            "objects": [
+              "unit:column-01",
+              "pid:trip-column-pressure-hh"
+            ],
+            "at": null
+          },
+          {
+            "code": "BOX_TOUCH",
+            "severity": "WARN",
+            "message": "Boxes 'unit:column-01' and 'pid:trip-column-level-ll' touch or are only 74.4 units apart (min 77.4)",
+            "fix": "Increase the spacing between the two boxes to at least 77.4 units",
+            "objects": [
+              "unit:column-01",
+              "pid:trip-column-level-ll"
+            ],
+            "at": null
+          },
+          {
+            "code": "BOX_TOUCH",
+            "severity": "WARN",
+            "message": "Boxes 'unit:reflux-drum-01' and 'pid:drum-lic' touch or are only 76.1 units apart (min 77.4)",
+            "fix": "Increase the spacing between the two boxes to at least 77.4 units",
+            "objects": [
+              "unit:reflux-drum-01",
+              "pid:drum-lic"
+            ],
+            "at": null
+          },
+          {
+            "code": "BOX_TOUCH",
+            "severity": "WARN",
+            "message": "Boxes 'unit:bottom-pump-01' and 'pid:legend' touch or are only 55.5 units apart (min 77.4)",
+            "fix": "Increase the spacing between the two boxes to at least 77.4 units",
+            "objects": [
+              "unit:bottom-pump-01",
+              "pid:legend"
+            ],
+            "at": null
+          },
+          {
+            "code": "BOX_TOUCH",
+            "severity": "WARN",
+            "message": "Boxes 'pid:dist-valve' and 'pid-util:distillate-cooling-supply' touch or are only 14.5 units apart (min 25.8)",
+            "fix": "Increase the spacing between the two boxes to at least 25.8 units",
+            "objects": [
+              "pid:dist-valve",
+              "pid-util:distillate-cooling-supply"
+            ],
+            "at": null
+          },
+          {
+            "code": "BOX_TOUCH",
+            "severity": "WARN",
+            "message": "Boxes 'pid:bottoms-cooling-tic' and 'pid-util:bottoms-cooling-return' touch or are only 37.7 units apart (min 77.4)",
+            "fix": "Increase the spacing between the two boxes to at least 77.4 units",
+            "objects": [
+              "pid:bottoms-cooling-tic",
+              "pid-util:bottoms-cooling-return"
+            ],
+            "at": null
+          },
+          {
+            "code": "BOX_TOUCH",
+            "severity": "WARN",
+            "message": "Boxes 'pid:steam-isolation-in' and 'pid:steam-shutdown' touch or are only 17.5 units apart (min 25.8)",
+            "fix": "Increase the spacing between the two boxes to at least 25.8 units",
+            "objects": [
+              "pid:steam-isolation-in",
+              "pid:steam-shutdown"
+            ],
+            "at": null
+          },
+          {
+            "code": "TEXT_TOO_SMALL",
+            "severity": "ERROR",
+            "message": "256 text items are below 3.5 pt at the intended print width (smallest 1.6 pt)",
+            "fix": "Raise the font size to at least 5.0 pt effective (or enlarge the figure)",
+            "objects": [
+              "label0",
+              "label1",
+              "label2",
+              "label3",
+              "label4",
+              "label5"
+            ],
+            "at": null
+          },
+          {
+            "code": "CROSSING",
+            "severity": "WARN",
+            "message": "8 line crossings (pid-util-pipe:candidate-condensate x signal:bottom-level-control, pid-util-pipe:distillate-cooling-supply x signal:distillate-cooling-temperature-control, stream:bottom-draw x pid-util-pipe:candidate-condensate, stream:bottom-draw x signal:bottom-level-control, stream:bottoms x pid-util-pipe:bottoms-cooling-supply, stream:bottoms-cooled x pid-util-pipe:bottoms-cooling-return ...)",
+            "fix": "Re-order nodes/rows or move the routing channel so lines do not cross; if a crossing is unavoidable add a line-jump or declare it in spec.options.max_crossings with a reason",
+            "objects": [
+              "pid-util-pipe:bottoms-cooling-return",
+              "pid-util-pipe:bottoms-cooling-supply",
+              "pid-util-pipe:candidate-condensate",
+              "pid-util-pipe:candidate-cwr",
+              "pid-util-pipe:distillate-cooling-supply",
+              "signal:bottom-level-control",
+              "signal:bottoms-cooling-temperature-control",
+              "signal:distillate-cooling-temperature-control",
+              "stream:bottom-draw",
+              "stream:bottoms",
+              "stream:bottoms-cooled",
+              "stream:overhead"
+            ],
+            "at": [
+              2612.4,
+              243.61
+            ],
+            "count": 8
+          }
+        ]
+      },
+      "live_upload_reinspection": {
+        "DXF": {
+          "blocked": false,
+          "changes": 0
+        },
+        "DWG": {
+          "blocked": false,
+          "changes": 0
+        }
+      }
+    }
+  },
+  "pid_modelspace_crossings_in_web_and_export": [
+    {
+      "paths": [
+        "stream:overhead",
+        "pid-util-pipe:candidate-cwr"
+      ],
+      "at": [
+        2610.0,
+        280.0
+      ],
+      "bridge_on": "pid-util-pipe:candidate-cwr",
+      "web_offset": 0.0,
+      "cad_offset": 0.0,
+      "matched": true
+    },
+    {
+      "paths": [
+        "stream:bottom-draw",
+        "pid-util-pipe:candidate-condensate"
+      ],
+      "at": [
+        2537.0,
+        1265.0
+      ],
+      "bridge_on": "pid-util-pipe:candidate-condensate",
+      "web_offset": 0.0,
+      "cad_offset": 0.0,
+      "matched": true
+    },
+    {
+      "paths": [
+        "stream:bottom-draw",
+        "signal:bottom-level-control"
+      ],
+      "at": [
+        2316.0,
+        1360.0
+      ],
+      "bridge_on": "signal:bottom-level-control",
+      "web_offset": 0.0,
+      "cad_offset": 0.0,
+      "matched": true
+    },
+    {
+      "paths": [
+        "stream:bottoms",
+        "pid-util-pipe:bottoms-cooling-supply"
+      ],
+      "at": [
+        4850.0,
+        1377.5
+      ],
+      "bridge_on": "pid-util-pipe:bottoms-cooling-supply",
+      "web_offset": 0.0,
+      "cad_offset": 0.0,
+      "matched": true
+    },
+    {
+      "paths": [
+        "stream:bottoms-cooled",
+        "pid-util-pipe:bottoms-cooling-return"
+      ],
+      "at": [
+        5179.0,
+        1340.0
+      ],
+      "bridge_on": "pid-util-pipe:bottoms-cooling-return",
+      "web_offset": 0.0,
+      "cad_offset": 0.0,
+      "matched": true
+    },
+    {
+      "paths": [
+        "stream:bottoms-cooled",
+        "signal:bottoms-cooling-temperature-control"
+      ],
+      "at": [
+        5257.6,
+        1340.0
+      ],
+      "bridge_on": "signal:bottoms-cooling-temperature-control",
+      "web_offset": 0.0,
+      "cad_offset": 0.0,
+      "matched": true
+    },
+    {
+      "paths": [
+        "pid-util-pipe:candidate-condensate",
+        "signal:bottom-level-control"
+      ],
+      "at": [
+        2316.0,
+        1325.0
+      ],
+      "bridge_on": "signal:bottom-level-control",
+      "web_offset": 0.0,
+      "cad_offset": 0.0,
+      "matched": true
+    },
+    {
+      "paths": [
+        "pid-util-pipe:distillate-cooling-supply",
+        "signal:distillate-cooling-temperature-control"
+      ],
+      "at": [
+        4817.4,
+        529.5
+      ],
+      "bridge_on": "signal:distillate-cooling-temperature-control",
+      "web_offset": 0.0,
+      "cad_offset": 0.0,
+      "matched": true
+    }
+  ],
+  "isolated_edit_verification": {
+    "control": {
+      "status": "PASS",
+      "version": 2,
+      "kind": "control",
+      "position": {
+        "distance": 0.55,
+        "offset": 0
+      },
+      "drawing_id": "66e1769e-55c2-47c1-8201-2d7a1a972526"
+    },
+    "relief": {
+      "status": "PASS",
+      "version": 2,
+      "kind": "relief",
+      "position": {
+        "x": -110.0,
+        "y": -170.0
+      },
+      "drawing_id": "075a791c-abb6-430c-be6b-d45ce413e4a4"
+    },
+    "route": {
+      "status": "PASS",
+      "version": 2,
+      "kind": "route",
+      "position": [
+        {
+          "x": 140.35294117647058,
+          "y": 840.0
+        },
+        {
+          "x": 140.35294117647058,
+          "y": 810.0
+        },
+        {
+          "x": 309.5294117647059,
+          "y": 810.0
+        },
+        {
+          "x": 309.5294117647059,
+          "y": 840.0
+        }
+      ],
+      "drawing_id": "eae321a5-4a8d-4b9e-93fb-bc312ec7d750"
+    },
+    "connection": {
+      "status": "PASS",
+      "version": 2,
+      "kind": "connection",
+      "position": {
+        "unit_id": "column-01",
+        "port_id": "reserve"
+      },
+      "drawing_id": "356c9151-f297-4cce-97d5-03cc91b98882"
+    },
+    "station-tag": {
+      "status": "PASS",
+      "version": 2,
+      "kind": "station-tag",
+      "position": "NRV-REVIEW-01",
+      "drawing_id": "88e1c2e8-ecaa-4d8f-836f-eb244197051d"
+    }
+  },
+  "web_edit_matrix": {
+    "drawing_id": "81abed2f-9b9e-4fb9-92c5-32d14a541a3c",
+    "version_before": 2,
+    "version_after": 3,
+    "cause": "PSHH-901",
+    "before": [
+      {
+        "kind": "valve",
+        "id": "feed-shutdown",
+        "action": "close"
+      },
+      {
+        "kind": "valve",
+        "id": "steam-shutdown",
+        "action": "close"
+      },
+      {
+        "kind": "pump",
+        "id": "feed-pump-01",
+        "action": "stop"
+      }
+    ],
+    "after": [
+      {
+        "kind": "valve",
+        "id": "steam-shutdown",
+        "action": "close"
+      },
+      {
+        "kind": "pump",
+        "id": "feed-pump-01",
+        "action": "stop"
+      }
+    ]
+  },
+  "web_edit_pump": {
+    "drawing_id": "81abed2f-9b9e-4fb9-92c5-32d14a541a3c",
+    "before": 18,
+    "after": 9,
+    "saved_version": 4
+  },
+  "tests": {
+    "javascript": 291,
+    "layout_worker": 49,
+    "clojure": 389,
+    "clojure_assertions": 3502,
+    "dxf_exchange": 53,
+    "frontend_compatibility_guards": "PASS"
+  },
+  "sha256": {
+    "客户图与软件输出对照.png": "a09bcbe7e39ff125aab909936cdbd4407b94c4c44acc2f7a933d12168bb40025",
+    "甲醇水精馏-PFD.dwg": "e225f99ceeb3a176fa0778994fe447dcfc577e400c26f66893ac9a2cf2f7fb86",
+    "甲醇水精馏-PFD.pdf": "7c6049b7592ff3d5a970c497e84a82c173fc3d03bc55aba72598ed7eb6ec2f58",
+    "甲醇水精馏-PID.dwg": "40f5d6ed9f1808a16c62977fdefd2226ded4e2d6c30f64beed8097f542ec83dc",
+    "甲醇水精馏-PID.pdf": "50b28bc0643c88c7479ba545f23fc587974c7c204ed81bf65559df5bbb921643"
+  },
+  "native_CADCraft": {
+    "opened_model_and_layout": true,
+    "active_native_sheet": "PLOT-PID-003",
+    "save_as_header": "AC1024",
+    "save_as_sha256": "c0f8c655570b490412124b796898f0df0fefd572e092eeb3f0fa9c350a577adf",
+    "inspection_blocked": false,
+    "item_count": 2,
+    "items": [
+      {
+        "type": "paper-layout-change",
+        "description": "CAD 纸空间有改动。保留版本数据，按采纳的模型变更重新排版。"
+      },
+      {
+        "type": "attribute-layer-normalization",
+        "description": "CAD 将部分图块属性放到设备图层；回写时保留网页原图层设置，请核对显示"
+      }
+    ]
+  },
+  "reopen_after_dwg_writeback": {
+    "route": {
+      "version": 2,
+      "drawing": "eae321a5-4a8d-4b9e-93fb-bc312ec7d750",
+      "browser_render_and_saved_geometry": "PASS"
+    },
+    "connection": {
+      "version": 2,
+      "drawing": "356c9151-f297-4cce-97d5-03cc91b98882",
+      "browser_render_and_saved_geometry": "PASS"
+    }
+  },
+  "printed_pdf": {
+    "PFD": {
+      "pages": 5,
+      "raster_image_objects": 0
+    },
+    "PID": {
+      "pages": 12,
+      "raster_image_objects": 0
+    }
+  }
+}

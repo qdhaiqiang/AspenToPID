@@ -26,16 +26,17 @@ test('仪表拖到折点附近后保存并重开不会切换法向',()=>{
 
 test('候选阀门和仪表是有身份、物流绑定及审核状态的对象，信号有明确起止',()=>{
   const pid=controls.createCandidatePid(3);
-  assert.equal(pid.source_version,3);assert.equal(pid.items.length,8);assert.equal(pid.signals.length,2);
-  assert.ok(pid.items.every(item=>item.stream_id && item.pfd_anchor && item.status==='proposed'));
+  assert.equal(pid.source_version,3);assert.equal(pid.items.length,8);assert.equal(pid.signals.length,3);
+  assert.ok(pid.items.every(item=>item.stream_id && (item.pfd_anchor || item.equipment_anchor) && item.status==='proposed'));
   assert.ok(pid.items.filter(i=>i.kind==='valve').every(i=>i.pfd_anchor.offset===0));
   for(const signal of pid.signals){assert.ok(pid.items.some(i=>i.id===signal.source_id));assert.ok(pid.items.some(i=>i.id===signal.target_id));assert.equal(signal.state,'draft');}
   assert.equal(layer.controlNode(pid.items[0]).data.entityKind,'pfd-control');
   for(const [id,stream] of [['dist-valve','DIST'],['bottom-valve','BOTTOM']]){
     const item=pid.items.find(i=>i.id===id);
     assert.equal(item.stream_id,stream);assert.equal(item.pfd_anchor.offset,0);
-    assert.equal(pid.signals.some(signal=>signal.target_id===id),false,'产品阀没有已知的控制关系');
+    assert.equal(pid.signals.some(signal=>signal.target_id===id),id==='dist-valve');
   }
+  assert.ok(pid.signals.some(signal=>signal.source_id==='drum-lic' && signal.target_id==='dist-valve' && signal.state==='draft'));
   const valve=pid.items[0];
   assert.equal(layer.controlNode(valve).width,56);
   assert.equal(layer.controlNode(valve).attrs.actuator.d,'');
@@ -71,6 +72,7 @@ test('旧图标升级读取当前管线位置，保留其他标注与旧图文�
     DIST:[{x:0,y:0},{x:200,y:0}], 'CAND-OVERHEAD':[{x:0,y:0},{x:200,y:0}]};
   const result=controls.upgradeLegacy(model,annotations,4,routes);
   assert.deepEqual(annotations,before);assert.equal(result.pid.source_version,4);
+  assert.equal(result.pid.signals.some(s=>s.id==='drum-level-control'),false,'不能将旧图的流股标记擅自解释为设备测点');
   assert.deepEqual(result.annotations.map(a=>a.id),['keep']);
   assert.match(result.pid.items[0].note,/原标记0/);
   assert.throws(()=>controls.upgradeLegacy(model,annotations.filter(a=>a.id!=='candidate-feed-valve'),4,routes),/无法读取/);

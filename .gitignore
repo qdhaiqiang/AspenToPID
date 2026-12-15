@@ -3,6 +3,7 @@
 .AppleDouble
 .LSOverride
 ._*
+.~*
 .idea/
 .vscode/
 *.swp
@@ -75,3 +76,5 @@ htmlcov/
 # DWG converter build output
 /scripts/dwg_converter/bin/
 /scripts/dwg_converter/obj/
+/scripts/ai-edit-worker/node_modules/
+/.edit-runtime/

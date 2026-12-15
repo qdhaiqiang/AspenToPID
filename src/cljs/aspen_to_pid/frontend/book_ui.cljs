@@ -444,7 +444,7 @@
         clean? (or (not shared?) (= (remote/drawing-snapshot db) (active-saved-baseline db)))]
     [:nav.sheet-tabs {:aria-label "图册图页"}
      [:label.sheet-picker
-      [:span "当前图页"]
+      [:span "当前模型页"]
       [:select {:aria-label "当前图页" :value (or active-id "") :disabled (empty? sheets)
                 :on-change (fn [event]
                              (let [id (.. event -target -value)
@@ -457,8 +457,7 @@
          [:option {:value (:id sheet)}
           (str (inc index) " · " (if (= "pid" (:kind sheet)) "P&ID" "PFD") " · "
                (if (str/blank? (:title sheet)) "未命名" (:title sheet)))])]]
-     [:span.sheet-count (str "共 " (count sheets) " 张")]
-     [:span.sheet-help "选择已有图页进行切换"]
+     [:span.sheet-count (str "共 " (count sheets) " 个模型页")]
      (when (seq differing)
        [:span.sheet-divergence {:role "status" :title (str "未同步图页：" (str/join "、" (map :title differing)))}
         (str "⚠ " (count differing) " 张同案例图页的工艺数据不同")])
@@ -467,7 +466,7 @@
       [:details.sheet-add
        [:summary {:aria-label "新建图页"} "+ 新建图页"]
        [:div.sheet-add-menu
-        [:p (if shared? (if clean? "以当前已保存图页关联的模型为依据，新建图页并保存新版本；候选和人工图面标注不会复制。" "请先保存或撤销当前图页及图册的修改。") "以当前工艺为起点，新建独立图页。") ]
+        [:p (if shared? (if clean? "以当前已保存工艺新建图页；P&ID 候选复制后重新待审核，人工图面标注不复制。" "请先保存或撤销当前图页及图册的修改。") "以当前工艺为起点，新建独立图页。") ]
         [:button {:disabled (or (nil? (:case db)) (not clean?) (get-in db [:remote :drawing-busy?]) (>= (count sheets) 20))
                   :on-click (fn [event]
                               (.removeAttribute (.closest (.-currentTarget event) "details") "open")

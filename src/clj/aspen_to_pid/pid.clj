@@ -1,7 +1,7 @@
 (ns aspen-to-pid.pid
   "基于已保存图纸生成待工程师审核的 P&ID 候选。"
   (:require [aspen-to-pid.api :as api]
-            [aspen-to-pid.store :as store]))
+            [aspen-to-pid.store :as store] [aspen-to-pid.session-store :as sessions]))
 
 (defn proposals
   "对每条物流生成通用占位候选；不声称满足任何工程规范。"
@@ -28,4 +28,5 @@
           (throw (ex-info "请先打开或恢复最新图纸版本" {:error/code :conflict})))
         (when (get-in version [:snapshot "pid"])
           (throw (ex-info "此版本已有 P&ID 候选，不能覆盖" {:error/code :conflict})))
-        (api/json-response 200 {:drawing_id id :version number :pid (proposals version)})))))
+        (api/json-response 200 {:drawing_id id :version number :pid (proposals version)
+                                :session_basis (sessions/version-basis (:datasource db) id number)})))))

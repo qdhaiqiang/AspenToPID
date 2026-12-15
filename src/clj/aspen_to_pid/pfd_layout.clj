@@ -9,7 +9,7 @@
   [code message]
   (throw (ex-info message {:error/code code})))
 
-(defn- run-worker!
+(defn run-worker!
   "向本地检查器传递几何快照并限制运行时间。"
   [spec]
   (let [python (or (System/getenv "ASPEN_P0_PYTHON") "python3")

@@ -156,6 +156,23 @@ function geometryBox(element, viewport) {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs)-Math.min(...xs), Math.max(...ys)-Math.min(...ys)];
 }
 
+// P&ID candidates have a large transparent hit target. Check the painted
+// symbol paths instead; their labels are collected separately below.
+function paintedBox(boxes) {
+  boxes=boxes.filter(box => Array.isArray(box) && box.length === 4 && box.every(Number.isFinite));
+  if (!boxes.length) return null;
+  const left=Math.min(...boxes.map(b=>b[0]))-1, top=Math.min(...boxes.map(b=>b[1]))-1;
+  const right=Math.max(...boxes.map(b=>b[0]+b[2]))+1, bottom=Math.max(...boxes.map(b=>b[1]+b[3]))+1;
+  return [left,top,right-left,bottom-top];
+}
+function pidSymbolBox(node, container, viewport) {
+  const cell = Array.from(container.querySelectorAll('.x6-node')).find(x => x.getAttribute('data-cell-id') === node.id);
+  const paths = cell && Array.from(cell.querySelectorAll(':scope > path')).filter(p =>
+    p.getAttribute('d') && p.getAttribute('stroke') && p.getAttribute('stroke') !== 'none');
+  if (!paths?.length) return null;
+  return paintedBox(paths.map(path => geometryBox(path, viewport)));
+}
+
 function pathPoints(path, viewport) {
   const length = path.getTotalLength(), matrix = matrixInViewport(path, viewport);
   if (!Number.isFinite(length) || length <= 0) throw new Error('管线几何无效');
@@ -207,9 +224,14 @@ function capture(graph, container, options = {}) {
   if (graph.getCells().some(cell => !cell.isVisible())) throw new Error('存在隐藏图元；请显示全部图层或对象后重新检查');
   const nodes = graph.getNodes().filter(node => node.getData()?.entityKind !== 'annotation-text').map(node => {
     const p = node.getPosition(), size = node.getSize(), data = node.getData() || {};
-    return { id: node.id, kind: data.entityKind === 'pfd-control' ? `pfd-${data.kind}` : data.entityKind === 'boundary' ? 'boundary' : data.entityKind === 'junction' ? 'junction' : (pid && data.entityKind === 'pid-junction') ? 'node' : (kinds[data.unitType] || 'equipment'),
-      tag: data.entityKind === 'unit' ? (data.tag || '') : '', bbox: [p.x,p.y,size.width,size.height], texts: [],
-      ...(data.entityKind === 'pfd-control' ? {bound_stream:`stream:${data.streamId}`} : {}) };
+    const painted = pid && data.entityKind === 'pid-item' ? pidSymbolBox(node,container,viewport) : null;
+    const inlineValve=pid && data.entityKind==='pid-item' && data.kind==='valve' && data.inlineAnchor;
+    const boundId=inlineValve && (data.streamId?.startsWith('utility:') ? `pid-util-pipe:${data.streamId.slice(8)}` : `stream:${data.streamId}`);
+    return { id: node.id, kind: inlineValve ? 'pfd-valve' : data.entityKind === 'pfd-control' ? `pfd-${data.kind}` : data.entityKind === 'boundary' ? 'boundary' : data.entityKind === 'junction' ? 'junction' : (pid && data.entityKind === 'pid-junction') ? 'node' : (kinds[data.unitType] || 'equipment'),
+      tag: data.entityKind === 'unit' ? (data.tag || '') : '', bbox: painted || [p.x,p.y,size.width,size.height], texts: [],
+      ...(boundId ? {bound_stream:boundId,pipe_center:[p.x+48,p.y+50]} : {}),
+      ...(data.entityKind === 'pfd-control' ? (data.equipmentAnchor
+        ? {bound_unit:`unit:${data.equipmentAnchor.unit_id}`} : {bound_stream:`stream:${data.streamId}`}) : {}) };
   });
   const labels = [], labelElements = [];
   const edgeGeometry = edge => {
@@ -221,11 +243,12 @@ function capture(graph, container, options = {}) {
       points, arrow_end: !!path.getAttribute('marker-end') };
   };
   const edges = graph.getEdges().filter(edge => pid
-    ? ['stream', 'pid-stream', 'pid-annotation', 'pid-signal', 'annotation'].includes((edge.getData() || {}).entityKind)
+    ? ['stream', 'pid-stream', 'pid-annotation', 'pid-signal', 'pid-utility-pipe', 'annotation'].includes((edge.getData() || {}).entityKind)
     : (edge.getData() || {}).entityKind === 'stream').map(edgeGeometry);
   const annotations = pid ? [] : graph.getEdges().filter(edge => (edge.getData() || {}).entityKind === 'annotation').map(edgeGeometry);
   const controlLeads = pid ? [] : graph.getEdges().filter(edge => edge.getData()?.entityKind === 'pfd-lead')
-    .map(edge => ({...edgeGeometry(edge), bound_stream:`stream:${edge.getData().streamId}`}));
+    .map(edge => ({...edgeGeometry(edge), ...(edge.getData().unitId
+      ? {bound_unit:`unit:${edge.getData().unitId}`} : {bound_stream:`stream:${edge.getData().streamId}`})}));
   const controlSignals = pid ? [] : graph.getEdges().filter(edge => edge.getData()?.entityKind === 'pfd-signal').map(edgeGeometry);
   const portLeads = [];
   if (!pid) for (const node of graph.getNodes()) {
@@ -246,11 +269,17 @@ function capture(graph, container, options = {}) {
     const annotationOwner = cellId && graph.getCellById(cellId)?.getData()?.entityKind === 'annotation' ? cellId : undefined;
     const edgeOwner = !pid && cellId && graph.getCellById(cellId)?.getData()?.entityKind === 'stream' && text.closest('.x6-edge-label')?.getAttribute('data-index') === '0' ? cellId : undefined;
     const unitName = !pid && owner && graph.getCellById(owner)?.getData()?.engineeringShape && text === Array.from(cell.querySelectorAll('text')).at(-1);
-    labels.push({ text: text.textContent.trim(), bbox: geometryBox(text, viewport), font_size: Number(text.getAttribute('font-size')) || 12,
-      ...(unitName ? {node_role:'unit_name'} : {}),
-      ...(owner ? { owner, kind: 'node' } : { kind: 'label' }), ...(annotationOwner ? { annotation_owner: annotationOwner } : {}),
-      ...(edgeOwner ? { edge_owner: edgeOwner } : {}) });
-    labelElements.push(text);
+    // Check each actual line of a P&ID edge label. Treating multiline text as
+    // one box hides overlaps between its own lines, which are exported as
+    // separate editable CAD text entities.
+    const spans=pid && !owner ? [...text.querySelectorAll('tspan')].filter(part=>part.textContent.trim()) : [];
+    for(const part of spans.length>1 ? spans : [text]) {
+      labels.push({ text: part.textContent.trim(), bbox: geometryBox(part, viewport), font_size: Number(text.getAttribute('font-size')) || 12,
+        ...(unitName ? {node_role:'unit_name'} : {}),
+        ...(owner ? { owner, kind: 'node' } : { kind: 'label' }), ...(annotationOwner ? { annotation_owner: annotationOwner } : {}),
+        ...(edgeOwner ? { edge_owner: edgeOwner } : {}) });
+      labelElements.push(part);
+    }
   }
   if (!nodes.length || !edges.length) throw new Error('图纸没有足够的设备或管线');
   const boxes = [...nodes.map(n => n.bbox), ...labels.map(l => l.bbox)];
@@ -259,6 +288,7 @@ function capture(graph, container, options = {}) {
   const minX = Math.min(...allPoints.map(p => p[0])) - 50, minY = Math.min(...allPoints.map(p => p[1])) - 50;
   const maxX = Math.max(...allPoints.map(p => p[0])) + 50, maxY = Math.max(...allPoints.map(p => p[1])) + 50;
   for (const box of boxes) { box[0] -= minX; box[1] -= minY; }
+  for (const node of nodes) if (node.pipe_center) { node.pipe_center[0]-=minX;node.pipe_center[1]-=minY; }
   for (const edge of [...edges, ...annotations, ...controlLeads, ...controlSignals, ...portLeads]) for (const point of edge.points) { point[0] -= minX; point[1] -= minY; }
   const result = { name: '当前画布', kind: pid ? 'pid' : 'pfd', canvas: { width: maxX-minX, height: maxY-minY,
     ...(options.intendedWidthMm !== undefined ? {intended_width_mm:options.intendedWidthMm} : {}),
@@ -419,4 +449,4 @@ function mountReview(graph, container, shell, options = {}) {
   return () => { disposed = true; cancelAnimationFrame(routeFrame); clearHighlight(); for (const event of geometryEvents) graph.off(event, changed); graph.off('aspen:route-status', scheduleRouteWarning); graph.off('render:done', scheduleRouteWarning); panel.remove(); };
 }
 
-module.exports = { capture, mountReview, summarize, findingTargets, routeCenterline, routingFallbackLabels, portLeadFindings, readableWidthEstimate };
+module.exports = { capture, mountReview, summarize, findingTargets, routeCenterline, routingFallbackLabels, portLeadFindings, readableWidthEstimate, paintedBox };

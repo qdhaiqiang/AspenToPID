@@ -14,10 +14,11 @@ import time
 # compatibility rule when migrations change; an unknown schema must not look safe.
 MIGRATIONS = (202611180001, 202611180002, 202611190001, 202611200001,
               202611200002, 202611230001, 202611230002, 202611230003,
-              202611230004, 202611240001)
+              202611230004, 202611240001, 202612010001, 202612080001)
+SESSION_TABLES = {'work_sessions', 'session_messages', 'session_files', 'session_version_basis'}
 TABLES = ('assets', 'asset_versions', 'drawing_evidence', 'dxf_reviews',
           'model_migration_plans', 'shared_model_revisions', 'reimport_evidence',
-          'input_source_evidence', 'branch_preview_records', 't101_overlay_evidence')
+          'input_source_evidence', 'branch_preview_records', 't101_overlay_evidence', 'cad_export_baselines')
 
 
 def open_readonly(path):
@@ -33,13 +34,22 @@ def verify(connection):
     if connection.execute('PRAGMA foreign_key_check').fetchone() is not None:
         raise ValueError('数据库外键检查失败')
     migrations = tuple(row[0] for row in connection.execute('SELECT id FROM schema_migrations ORDER BY id'))
-    if migrations != MIGRATIONS:
+    if migrations not in (MIGRATIONS, MIGRATIONS[:-1]):
         raise ValueError('数据库迁移版本不受此工具支持')
     existing = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    has_sessions = migrations == MIGRATIONS
+    if existing.intersection(SESSION_TABLES) != (SESSION_TABLES if has_sessions else set()):
+        raise ValueError('会话表与迁移版本不一致')
     if not set(TABLES).issubset(existing):
         raise ValueError('数据库缺少必需表')
     # Both sources and draft events carry independent checksums in this schema.
     counts = {}
+    if has_sessions:
+        for table in SESSION_TABLES:
+            counts[table] = connection.execute(f'SELECT count(*) FROM {table}').fetchone()[0]
+        for digest, content in connection.execute('SELECT sha256,content FROM session_files'):
+            if hashlib.sha256(content).hexdigest() != digest:
+                raise ValueError('会话附件摘要不匹配')
     for table in ('input_source_evidence', 'reimport_evidence', 't101_overlay_evidence'):
         count = 0
         for sha, blob in connection.execute(f'SELECT source_sha256, source_bytes FROM {table}'):
@@ -55,6 +65,12 @@ def verify(connection):
             raise ValueError('支路草稿摘要不匹配')
         count += 1
     counts['branch_preview_records'] = count
+    count = 0
+    for rendered, digest in connection.execute('SELECT rendered_json, rendered_sha256 FROM cad_export_baselines'):
+        if hashlib.sha256(rendered.encode('utf-8')).hexdigest() != digest:
+            raise ValueError('CAD 导出基线摘要不匹配')
+        count += 1
+    counts['cad_export_baselines'] = count
     for table in ('assets', 'asset_versions'):
         counts[table] = connection.execute(f'SELECT count(*) FROM {table}').fetchone()[0]
     if connection.execute('SELECT 1 FROM assets a LEFT JOIN asset_versions v ON v.kind=a.kind AND v.asset_id=a.id AND v.version=a.head_version WHERE v.version IS NULL LIMIT 1').fetchone():

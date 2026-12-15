@@ -31,6 +31,7 @@ class LayoutReviewTest(unittest.TestCase):
         result = worker.run(self.drawing)
         self.assertEqual(2, result['metrics']['pfd_control_bindings_checked'])
         self.assertFalse(result['metrics']['control_signal_crossings_checked'])
+
         self.assertFalse(any(f['code'] in ('CONTROL_OFF_PIPE', 'CONTROL_LEAD_OFF_PIPE', 'CONTROL_SIGNAL_INVALID')
                              for f in result['findings']))
         self.assertFalse(any(f['code'] in ('LINE_THROUGH_BOX', 'LINE_THROUGH_NODE_BOUNDS') and
@@ -43,6 +44,32 @@ class LayoutReviewTest(unittest.TestCase):
         self.assertIn('CONTROL_LEAD_OFF_PIPE', codes)
         self.assertIn('CONTROL_SIGNAL_INVALID', codes)
         self.drawing['nodes'][-2]['bound_stream'] = 'unknown'
+        with self.assertRaises(ValueError):
+            worker.run(self.drawing)
+
+    def test_pid_only_ignores_own_pipe_when_valve_is_actually_on_it(self):
+        self.drawing['kind'] = 'pid'
+        valve = {'id': 'pid:valve', 'kind': 'pfd-valve', 'bbox': [232, 182, 36, 36], 'bound_stream': 'S-101'}
+        self.drawing['nodes'].append(valve)
+        findings = worker.run(self.drawing)['findings']
+        self.assertFalse(any(f['code'] in ('LINE_THROUGH_BOX', 'LINE_THROUGH_NODE_BOUNDS') and
+                             f['objects'] == ['S-101', 'pid:valve'] for f in findings))
+        valve['bbox'][1] += 8
+        findings = worker.run(self.drawing)['findings']
+        self.assertTrue(any(f['code'] in ('LINE_THROUGH_BOX', 'LINE_THROUGH_NODE_BOUNDS') and
+                            f['objects'] == ['S-101', 'pid:valve'] for f in findings))
+
+    def test_equipment_instrument_is_checked_against_equipment_not_pipe(self):
+        self.drawing['nodes'].append({'id': 'pfd-control:li', 'kind': 'pfd-instrument',
+                                      'bbox': [410, 120, 36, 36], 'bound_unit': 'V-101'})
+        self.drawing['control_leads'] = [{'id': 'lead:li', 'to': 'pfd-control:li', 'bound_unit': 'V-101',
+                                          'points': [[400, 145], [410, 138]]}]
+        codes = [f['code'] for f in worker.run(self.drawing)['findings']]
+        self.assertNotIn('CONTROL_LEAD_OFF_PIPE', codes)
+        self.assertNotIn('CONTROL_LEAD_OFF_EQUIPMENT', codes)
+        self.drawing['control_leads'][0]['points'][0] = [450, 145]
+        self.assertIn('CONTROL_LEAD_OFF_EQUIPMENT', [f['code'] for f in worker.run(self.drawing)['findings']])
+        self.drawing['nodes'][-1]['bound_stream'] = 'S-101'
         with self.assertRaises(ValueError):
             worker.run(self.drawing)
 
@@ -171,6 +198,7 @@ class LayoutReviewTest(unittest.TestCase):
         pid = worker.run(self.drawing)
         self.assertEqual('INCOMPLETE', pid['status'])
         self.assertAlmostEqual(150, pid['metrics']['effective_content_width_mm'])
+        self.assertTrue(any(f['code'] == 'TEXT_TOO_SMALL' for f in pid['findings']))
 
     def test_pid_geometry_clean_still_incomplete_and_unknown_kind_rejected(self):
         self.drawing['kind'] = 'pid'

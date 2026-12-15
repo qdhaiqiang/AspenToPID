@@ -9,6 +9,8 @@ var owners = JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadA
 var doc = DxfReader.Read(args[0]);
 var inserts = doc.Entities.OfType<Insert>().ToDictionary(i => i.Handle.ToString("X"));
 var attributes = doc.Entities.OfType<AttributeEntity>().ToDictionary(a => a.Handle.ToString("X"));
+foreach (var insert in inserts.Values.Where(i => i.Block?.Name.StartsWith("PFD_CONTROL_") == true))
+    Console.WriteLine($"DXF INSERT XDATA {insert.Handle:X}: {insert.ExtendedData.Get("ASPEN_PID_P0")?.Records.Count ?? 0}");
 if (!owners.Keys.ToHashSet().SetEquals(inserts.Keys) || inserts.Values.Any(i => i.Attributes.Count != 0))
     throw new InvalidDataException("Unexpected inserts or pre-attached attributes");
 var handles = owners.Values.SelectMany(x => x).ToArray();
@@ -31,6 +33,6 @@ DxfWriter.Write(direct, doc);
 DwgWriter.Write(dwg, doc);
 var reopened = DwgReader.Read(dwg);
 foreach (var insert in reopened.Entities.OfType<Insert>())
-    Console.WriteLine($"INSERT {insert.Handle:X}: {insert.Attributes.Count} attributes");
+    Console.WriteLine($"INSERT {insert.Handle:X}: {insert.Attributes.Count} attributes, XDATA {(insert.ExtendedData.ContainsKeyName("ASPEN_PID_P0") ? insert.ExtendedData.Get("ASPEN_PID_P0").Records.Count : 0)}");
 DxfWriter.Write(roundtrip, reopened);
 Console.WriteLine("Experimental files created; independently verify geometry, attributes, metadata and compatibility.");

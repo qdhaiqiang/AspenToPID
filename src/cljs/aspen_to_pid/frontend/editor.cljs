@@ -7,8 +7,10 @@
             ["./model-editor.js" :as model-editor]
             ["./bulk-layout.js" :as bulk-layout]))
 
-(def editable-keys [:case :positions :routes :pid_routes :label_offsets :annotations :pid])
-(defn snapshot [db] (select-keys db editable-keys))
+(def editable-keys [:case :symbols :mapping :positions :routes :pid_routes :label_offsets :annotations :pid])
+(defn snapshot [db]
+  (cond-> (select-keys db editable-keys)
+    (get-in db [:remote :drawing-shared]) (assoc :drawing_book (:drawing_book db))))
 
 (defn- restore [db item]
   (let [saved (sheet-snapshot/saved-content (get-in db [:remote :drawing-saved]) (get-in db [:drawing_book :active_id]))
@@ -220,7 +222,7 @@
           (assoc :draw-mode nil :editor-message "图面线条已添加；不代表工艺物流。") (update :generation inc))
       (assoc db :draw-mode nil :editor-message "线条无效或数量超过上限。"))))
 
-(rf/reg-event-db :editor/apply
+(def apply-edit
   (fn [db [_ edit]]
     (try
       (if (= (:action edit) "delete-annotation")
@@ -239,6 +241,8 @@
                       (:pid db) (update-in [:pid :items] #(mapv (fn [x] (if (contains? #{"confirmed" "rejected"} (:status x)) (assoc x :status "needs-review" :reviewer nil) x)) %)))
               (update :generation inc))))
       (catch :default e (assoc db :editor-message (.-message e))))))
+
+(rf/reg-event-db :editor/apply apply-edit)
 
 (defn- field [form key label placeholder]
   [:label.form-field label [:input {:value (get form key "") :placeholder placeholder

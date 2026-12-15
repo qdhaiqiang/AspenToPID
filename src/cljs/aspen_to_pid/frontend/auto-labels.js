@@ -50,18 +50,24 @@ function chooseBadgePositions(spec){
   const padding=Number.isFinite(spec.padding) && spec.padding>=0 ? spec.padding : 0;
   for(const edge of spec.edges){
     let best=null;
-    for(const candidate of edge.candidates){
-      const {distance,rect}=candidate;if(!rect)continue;
+    const consider=candidate=>{
+      const {distance,rect}=candidate;if(!rect)return;
       const clearance={x:rect.x-padding,y:rect.y-padding,w:rect.w+2*padding,h:rect.h+2*padding};
       const boxes=occupied.reduce((n,b)=>n+(intersects(clearance,b)?1:0),0);
       const lines=segments.reduce((n,[a,b])=>n+(segmentHits(a,b,rect)?1:0),0);
       const score=boxes*100000+lines*10000+(candidate.side && candidate.side!==edge.side?1:0)+Math.abs(distance-edge.distance)*100;
-      if(!best||score<best.score)best={distance,rect,score,...(candidate.side?{side:candidate.side}:{})};
-    }
+      if(!best||score<best.score)best={distance,rect,score,...(candidate.side?{side:candidate.side}:{}),
+        ...(Number.isFinite(candidate.offset)?{offset:candidate.offset}:{})};
+    };
+    edge.candidates.forEach(consider);
+    // A narrow clear gap may lie between the coarse samples; refine only on conflict.
+    if(best && best.score>=10000 && typeof edge.refine==='function')edge.refine().forEach(consider);
     if(best){
       if(spec.keepOnConflict && best.score>=10000) {
-        const current=edge.candidates.find(candidate=>candidate.distance===edge.distance && candidate.rect);
-        if(current)best={distance:edge.distance,rect:current.rect,score:best.score,unresolved:true};
+        const current=edge.candidates.find(candidate=>candidate.distance===edge.distance &&
+          (edge.offset===undefined || candidate.offset===edge.offset) && candidate.rect);
+        if(current)best={distance:edge.distance,rect:current.rect,score:best.score,unresolved:true,
+          ...(Number.isFinite(current.offset)?{offset:current.offset}:{})};
       }
       occupied.push(best.rect);result[edge.id]=best;
     }
@@ -107,20 +113,40 @@ function toBox(element,viewport){
 function samplePath(path,viewport){
   const len=path.getTotalLength(),m=viewport.getCTM().inverse().multiply(path.getCTM()),points=[];
   if(!Number.isFinite(len)||len<=0)return points;
+  // Preserve orthogonal bends exactly. Uniform samples can cut across a corner
+  // and miss a label that overlaps the real vertical or horizontal segment.
+  const d=path.getAttribute?.('d') || '';
+  if (/^[ML\d.,\s+\-eE]+$/.test(d) && (d.match(/M/g)||[]).length === 1) {
+    const values=(d.match(/[+-]?(?:\d*\.\d+|\d+\.?\d*)(?:e[+-]?\d+)?/gi)||[]).map(Number);
+    if(values.length>=4 && values.length%2===0){
+      for(let i=0;i<values.length;i+=2)points.push(new DOMPoint(values[i],values[i+1]).matrixTransform(m));
+      return points;
+    }
+  }
   for(let i=0;i<=32;i++){const p=path.getPointAtLength(len*i/32).matrixTransform(m);points.push({x:p.x,y:p.y});}
   return points;
 }
-// Only move an equipment name when the measured text overlaps a pipe and a
-// nearby horizontal position clears pipes, other equipment and other text.
+// Move generated equipment/control labels, never the user's annotation or its content.
 function chooseUnitLabelShift(box,lines,obstacles) {
   const padded=r=>({x:r.x-4,y:r.y-4,w:r.w+8,h:r.h+8});
   const hits=r=>lines.some(line=>line.points.slice(1).some((p,i)=>segmentHits(line.points[i],p,padded(r))));
-  if(!hits(box))return 0;
+  if(!hits(box)&&!obstacles.some(other=>intersects(padded(box),other)))return 0;
   for(const dx of [30,-30,60,-60,90,-90,120,-120]){
     const moved={...box,x:box.x+dx};
     if(!hits(moved)&&!obstacles.some(other=>intersects(padded(moved),other)))return dx;
   }
   return 0;
+}
+function chooseUnitLabelOffset(box,lines,obstacles) {
+  const padded=r=>({x:r.x-4,y:r.y-4,w:r.w+8,h:r.h+8});
+  const clear=r=>!lines.some(line=>line.points.slice(1).some((p,i)=>segmentHits(line.points[i],p,padded(r)))) &&
+    !obstacles.some(other=>intersects(padded(r),other));
+  if(clear(box))return {x:0,y:0};
+  const dx=chooseUnitLabelShift(box,lines,obstacles);
+  if(dx)return {x:dx,y:0};
+  for(const dy of [24,-24,40,-40,60,-60,90,-90,120,-120])
+    if(clear({...box,y:box.y+dy}))return {x:0,y:dy};
+  return {x:0,y:0,unresolved:true};
 }
 function placeUnitLabels(graph,container) {
   const viewport=container.querySelector('.x6-graph-svg-viewport');if(!viewport)return false;
@@ -141,16 +167,16 @@ function placeUnitLabels(graph,container) {
     for(const text of el.querySelectorAll('text'))try{const box=toBox(text,viewport);if(box.w&&box.h)textBoxes.push({node,text,box});}catch(_) {return false;}}
   let changed=false;
   for(const node of nodes){
-    if(node.getData()?.entityKind!=='unit'||!node.attr('tag/text'))continue;
+    if(!['unit','pfd-control'].includes(node.getData()?.entityKind))continue;
     const texts=textBoxes.filter(item=>item.node===node),name=texts.at(-1);
-    if(!name||texts.length<2)continue;
+    if(!name)continue;
     const obstacles=nodes.filter(other=>other!==node).map(other=>{const b=other.getBBox();return {x:b.x,y:b.y,w:b.width,h:b.height};})
       .concat(textBoxes.filter(other=>other!==name).map(other=>other.box));
-    const shift=chooseUnitLabelShift(name.box,lines,obstacles);if(!shift)continue;
-    const current=node.attr('label/refX'),width=node.getBBox().width;
-    const x=typeof current==='number'?current:current==='50%'?width/2:NaN;
-    if(!Number.isFinite(x))continue;
-    node.attr('label/refX',x+shift);name.box={...name.box,x:name.box.x+shift};changed=true;
+    const shift=chooseUnitLabelOffset(name.box,lines,obstacles);if(!shift.x&&!shift.y)continue;
+    const x=node.attr('label/x'),y=node.attr('label/y');
+    if(x!=null && typeof x!=='number' || y!=null && typeof y!=='number')continue;
+    node.attr('label/x',(x||0)+shift.x);node.attr('label/y',(y||0)+shift.y);
+    name.box={...name.box,x:name.box.x+shift.x,y:name.box.y+shift.y};changed=true;
   }
   return changed;
 }
@@ -258,4 +284,4 @@ function mountAutoPlace(graph,container,getManual,onPositions) {
   graph.on('render:done',rendered);
   return {schedule,dispose:()=>{disposed=true;clearTimeout(timer);cancelAnimationFrame(frame);graph.off('node:moved',schedule);graph.off('edge:change:vertices',schedule);graph.off('aspen:layer-restored',schedule);graph.off('render:done',rendered);}};
 }
-module.exports={choosePositions,chooseBadgePositions,chooseUnitLabelShift,placeUnitLabels,badgeBox,transformBox,pointAt,segmentHits,autoPlace,streamsRendered,mountAutoPlace,toBox,samplePath};
+module.exports={choosePositions,chooseBadgePositions,chooseUnitLabelShift,chooseUnitLabelOffset,placeUnitLabels,badgeBox,transformBox,pointAt,segmentHits,autoPlace,streamsRendered,mountAutoPlace,toBox,samplePath};

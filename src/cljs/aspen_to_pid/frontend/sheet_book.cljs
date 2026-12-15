@@ -1,13 +1,14 @@
 (ns aspen-to-pid.frontend.sheet-book
   "图册页、当前画布快照与项目信息；图纸内容由现有模型提供。"
-  (:require [re-frame.core :as rf] ["./book-file.js" :as book-file]))
+  (:require [aspen-to-pid.frontend.session-log :as session-log]
+            [aspen-to-pid.pid-copy :as pid-copy] [re-frame.core :as rf] ["./book-file.js" :as book-file]))
 
 (def snapshot-keys [:case :input_source :positions :routes :pid_routes :symbols :mapping :equipment_types :pid :label_offsets :annotations :edit_journal])
 
 (defn content
   "提取单页内容；图册不嵌套进页面快照。"
   [db]
-  (-> (select-keys db snapshot-keys)
+  (-> (select-keys (merge db (:drawing-library db)) snapshot-keys)
       (update :positions #(or % {})) (update :routes #(or % {})) (update :pid_routes identity) (update :equipment_types #(or % []))
       (update :label_offsets #(or % {})) (update :annotations #(or % [])) (update :edit_journal #(or % [])) (update :pid identity) (update :input_source identity)
       (cond-> (nil? (:pid_routes db)) (dissoc :pid_routes))))
@@ -157,11 +158,13 @@
     (let [db (if (:drawing_book db) db (assoc db :drawing_book (new-book db)))
           book (sync-active db)]
       (if (and (:case db) (contains? #{"pfd" "pid"} kind) (< (count (:sheets book)) 20))
-        (let [snapshot (cond-> (assoc (content db) :pid nil :edit_journal [])
+        (let [snapshot (cond-> (assoc (content db) :pid (when (= kind "pid")
+                                                              (pid-copy/candidates-for-new-sheet (:pid db) (or (get-in db [:remote :drawing-base]) 1)))
+                                                   :edit_journal [])
                          (= kind "pid") (assoc :annotations []))
               sheet {:id id :kind kind :title (if (= kind "pid") "P&ID 初稿" "新流程图")
                      :drawing_number "" :revision "" :scale "" :date "" :drawn_by "" :checked_by "" :approved_by ""
-                     :description "" :snapshot snapshot}]
+                     :description (session-log/sheet-description db) :snapshot snapshot}]
           (load-sheet db (update book :sheets conj sheet) id)) db))))
 
 (rf/reg-event-db :book/project-field

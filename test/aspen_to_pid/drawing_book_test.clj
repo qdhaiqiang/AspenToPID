@@ -3,6 +3,7 @@
   (:require [aspen-to-pid.contract :as contract]
             [aspen-to-pid.evidence :as evidence]
             [aspen-to-pid.shared-model :as shared-model]
+            [aspen-to-pid.ai-edit.shared :as edit-shared]
             [aspen-to-pid.reimport-plan :as reimport-plan]
             [aspen-to-pid.reimport-draft :as reimport-draft]
             [aspen-to-pid.reimport-audit :as reimport-audit]
@@ -12,7 +13,7 @@
             [aspen-to-pid.sheet-snapshot :as sheet-snapshot]
             [aspen-to-pid.csv-import-state :as csv-state]
             [aspen-to-pid.reimport-server-state :as server-state]
-            [aspen-to-pid.pid :as pid]
+            [aspen-to-pid.pid :as pid] [aspen-to-pid.pid-copy :as pid-copy]
             [aspen-to-pid.store :as store]
             [aspen-to-pid.repository :as repo]
             [aspen-to-pid.web :as web]
@@ -463,7 +464,7 @@
     (is (nil? (get-in (dxf-state/inspected changed "c" context {:items []}) [:dxf :report])))
     (is (re-find #"版本已变" (get-in (dxf-state/failed changed "c" context {:error {:message "old"}}) [:dxf :message])))))
 
-(deftest dxf-only-accepts-saved-pfd-pages
+(deftest dxf-supports-pfd-and-pid-versions-but-requires-matching-render
   (let [pfd (snapshot)
         pid (assoc-in pfd ["drawing_book" "active_id"] "s2")
         saved (atom pfd)
@@ -474,11 +475,36 @@
     (with-redefs [store/get-version (fn [& _] {:snapshot @saved :version 1})]
       (is (= pfd (:snapshot (request-version nil body))))
       (reset! saved pid)
-      (is (= :invalid (code-of #(request-version nil body))))
+      (is (= pid (:snapshot (request-version nil body))))
       (is (= 422 (:status (dxf/export-dxf nil request))))
       (is (= 422 (:status (dxf/export-dwg nil request))))
       (reset! saved (base))
       (is (= (base) (:snapshot (request-version nil body)))))))
+
+(deftest plot-preview-reads-selected-model-page-without-saving
+  (let [model (base) other (assoc-in model ["case" "title"] "第二张模型页")
+        saved (assoc-in (snapshot) ["drawing_book" "sheets" 1] (sheet "s2" "pfd" other))
+        request (fn [body]
+                  (dxf/preview-book nil {:headers {"content-type" "application/json"}
+                                         :body (java.io.ByteArrayInputStream. (.getBytes (json/write-str body) "UTF-8"))}))
+        geometry {"kind" "pfd" "rendered" {"plot_format" 1 "version" 2}}
+        saved-ref (merge geometry {"drawing_id" "test-book" "version" 2 "sheet_id" "s2"})]
+    (with-redefs-fn {#'store/get-version (fn [& _] {:snapshot saved :id "test-book" :version 2})
+                     (resolve 'aspen-to-pid.dxf/worker!)
+                     (fn [payload] (select-keys payload ["operation" "version" "drawing_id" "snapshot"]))}
+      (fn []
+        (let [result (request saved-ref) plot (json/read-str (:body result))]
+          (is (= 200 (:status result)))
+          (is (= ["preview-book" 2 "第二张模型页" "s2"]
+                 [(get plot "operation") (get plot "version") (get-in plot ["snapshot" "case" "title"])
+                  (get-in plot ["snapshot" "drawing_book" "active_id"])])))
+        (let [draft (request (assoc geometry "snapshot" model))]
+          (is (= 200 (:status draft)))
+          (is (= 0 (get (json/read-str (:body draft)) "version"))))
+        (is (= 422 (:status (request (assoc saved-ref "sheet_id" "missing")))))
+        (is (= 422 (:status (request (assoc geometry "snapshot" saved)))))
+        (is (= 422 (:status (request (assoc geometry "snapshot" (dissoc model "case"))))))
+        (is (= 422 (:status (request (assoc saved-ref "kind" "pid")))))))))
 
 (deftest input-file-evidence-is-versioned-per-page
   (with-database
@@ -1111,7 +1137,7 @@
           (is (= "s3" (get-in next ["drawing_book" "active_id"])))
           (is (= {"s1" "a" "s2" "b" "s3" "b"} (get-in saved [:shared_model :page_models])))
           (is (= (get-in original ["drawing_book" "sheets"]) (subvec (get-in next ["drawing_book" "sheets"]) 0 2)))
-          (is (nil? (get-in page ["snapshot" "pid"])))
+          (is (= (pid-copy/candidates-for-new-sheet pid-data 2) (get-in page ["snapshot" "pid"])))
           (is (= [] (get-in page ["snapshot" "edit_journal"])))
           (is (= [] (get-in page ["snapshot" "annotations"])))
           (is (= (get-in original ["drawing_book" "sheets" 1 "snapshot" "case"]) (get-in page ["snapshot" "case"])))
@@ -2051,6 +2077,46 @@
     (is (false? (:any_difference (reimport-plan/unrepresented-differences old incoming plan))))
     (is (.contains (:note all) "字段来源"))))
 
+(deftest reimport-engineering-semantics-is-selectable-and-traceable
+  (let [old (get (base) "case")
+        incoming (-> old (assoc-in ["units" 0 "process_role"] "distillation-column")
+                     (assoc-in ["units" 0 "ports" 0 "service"] "process")
+                     (assoc-in ["units" 0 "ports" 0 "phase"] "liquid")
+                     (assoc-in ["units" 0 "ports" 0 "process_role"] "feed-in"))
+        plan (reimport-plan/structural-plan old incoming)
+        keys ["unit:field:column-01:process_role" "port:field:column-01:feed:phase"
+              "port:field:column-01:feed:service" "port:field:column-01:feed:process_role"]
+        available (set (map :key (:operations plan)))
+        partial (reimport-plan/preview-selected-structure old incoming [(first keys)])
+        result (reimport-provenance/preview-provenance old incoming (apply str (repeat 64 "a")) keys)]
+    (is (contract/valid-case? incoming))
+    (is (every? available keys))
+    (is (true? (:model_valid partial)))
+    (is (nil? (get-in partial [:candidate "units" 0 "ports" 0 "phase"])))
+    (is (true? (:available result)))
+    (is (= "distillation-column" (get-in result [:model "units" 0 "process_role"])))
+    (is (= "liquid" (get-in result [:model "units" 0 "ports" 0 "phase"])))
+    (is (= "imported" (get-in result [:model "units" 0 "ports" 0 "field_provenance" "phase" "origin"])))
+    (is (.contains (get-in result [:model "units" 0 "ports" 0 "field_provenance" "phase" "source_reference"]) "/units/0/ports/0/phase"))
+    (is (nil? (get-in old ["units" 0 "process_role"])))))
+
+(deftest reimport-candidate-scheme-is-selectable-and-traceable
+  (let [old (get (base) "case")
+        scheme (get (json/read-str (slurp "fixtures/project/t101-continuous.json")) "candidate_scheme")
+        incoming (assoc old "candidate_scheme" scheme)
+        key "case:field:candidate_scheme"
+        plan (reimport-plan/structural-plan old incoming)
+        chosen (reimport-plan/preview-selected-structure old incoming [key])
+        result (reimport-provenance/preview-provenance old incoming (apply str (repeat 64 "a")) [key])]
+    (is (contract/valid-case? incoming))
+    (is (some #(= key (:key %)) (:operations plan)))
+    (is (true? (:model_valid chosen)))
+    (is (true? (:available result)))
+    (is (= scheme (get-in result [:model "candidate_scheme"])))
+    (is (= "imported" (get-in result [:model "field_provenance" "candidate_scheme" "origin"])))
+    (is (.contains (get-in result [:model "field_provenance" "candidate_scheme" "source_reference"]) "/candidate_scheme"))
+    (is (nil? (get old "candidate_scheme")))))
+
 (deftest reimport-port-geometry-is-selectable-and-reports-old-routes
   (let [old (-> (get (base) "case") (assoc "schema_version" "0.2.0")
                 (assoc-in ["units" 0 "ports" 0 "side"] "right")
@@ -2100,6 +2166,43 @@
     (is (= "端口偏移与图例锚点不同" (get-in other-offset [:conflicts 0 :reason])))
     (is (= "图例中不存在绑定锚点" (get-in no-anchor [:conflicts 0 :reason])))
     (is (nil? (reimport-plan/page-binding-check nil (page good))))))
+
+(deftest shared-pages-preserve-independent-device-symbols
+  (let [extra [{"id" "h2" "kind" "heat-exchanger" "name" "图例2" "shape" "ellipse" "color" "#ffffff" "source" "测试"}
+               {"id" "h3" "kind" "heat-exchanger" "name" "图例3" "shape" "rect" "color" "#ffffff" "source" "测试"}]
+        content (update (base) "symbols" into extra)
+        page-a (assoc-in content ["case" "drawing_rules" "unit_symbols" "exchanger-01"]
+                         {"symbol_id" "h2" "source_reference" "图页1"})
+        page-b (assoc-in content ["case" "drawing_rules" "unit_symbols" "exchanger-01"]
+                         {"symbol_id" "h3" "source_reference" "图页2"})
+        original (assoc page-a "drawing_book" {"schema_version" "1.0.0" "active_id" "s1"
+                                                "project" {"company" "" "project_name" "测试" "project_number" "" "client" "" "discipline" ""}
+                                                "sheets" [(sheet "s1" "pfd" page-a) (sheet "s2" "pid" page-b)]})
+        draft (shared-model/build-draft original {"s1" "m" "s2" "m"})
+        restored (shared-model/restore-snapshot draft)]
+    (is (= original restored))
+    (is (= "h2" (get-in restored ["drawing_book" "sheets" 0 "snapshot" "case" "drawing_rules" "unit_symbols" "exchanger-01" "symbol_id"])))
+    (is (= "h3" (get-in restored ["drawing_book" "sheets" 1 "snapshot" "case" "drawing_rules" "unit_symbols" "exchanger-01" "symbol_id"])))
+    (with-database
+      (fn [db]
+        (store/create-asset! db "drawing" "independent-symbols" "测试" original "初始")
+        (let [plan (store/create-model-migration-plan! db "independent-symbols" 1 {"s1" "m" "s2" "m"})
+              result (store/commit-model-migration! db "independent-symbols" 1 (:id plan))]
+          (is (= original (:snapshot result)))
+          (is (= "h2" (get-in (store/get-version db "drawing" "independent-symbols" 2)
+                               [:snapshot "drawing_book" "sheets" 0 "snapshot" "case" "drawing_rules" "unit_symbols" "exchanger-01" "symbol_id"])))
+          (is (= "h3" (get-in (store/get-version db "drawing" "independent-symbols" 2)
+                               [:snapshot "drawing_book" "sheets" 1 "snapshot" "case" "drawing_rules" "unit_symbols" "exchanger-01" "symbol_id"]))))))))
+
+(deftest reimport-checks-page-specific-symbol-bindings
+  (let [content (base) model (get content "case")
+        binding {"symbol_id" "t" "source_reference" "客户图例"}
+        page {"content" content "case_local" {"drawing_rules" {"unit_symbols" {"column-01" binding}}}}
+        removed (update model "units" #(vec (remove (fn [unit] (= "column-01" (get unit "id"))) %)))
+        changed (assoc-in model ["units" 0 "type"] "pump")]
+    (is (= 0 (:total (reimport-plan/page-binding-check model page))))
+    (is (= "本页专属图例绑定的设备已删除" (get-in (reimport-plan/page-binding-check removed page) [:conflicts 0 :reason])))
+    (is (= "本页专属图例与设备类型不匹配" (get-in (reimport-plan/page-binding-check changed page) [:conflicts 0 :reason])))))
 
 (deftest reimport-operation-pages-preserve-cross-page-selection-and-history
   (with-database
@@ -2795,6 +2898,8 @@
       (let [{:keys [source sha selection]} (synthetic-reimport-setup db "exclusion-rollback")
             _ (store/commit-reimport! db "exclusion-rollback" 2 "a" source selection sha)
             config {:store :database :migration-dir "migrations" :db {:datasource (:datasource db)}}
+            _ (migratus/rollback config) ;; 回退仅含迁移记录的会话表。
+            _ (migratus/rollback config) ;; CAD 导出基线表为空。
             _ (migratus/rollback config) ;; 新映射附件表为空。
             _ (migratus/rollback config) ;; 支路草稿表为空，先回退。
             _ (migratus/rollback config) ;; 先移除空的输入源证据表，才能验证上一迁移的回滚保护。
@@ -2810,6 +2915,8 @@
         (store/commit-reimport! db "migration-legacy" 2 "a" source selection sha)
         ;; 仅在临时测试库中模拟升级前尚无该列的证据记录。
         (jdbc/execute! (:datasource db) ["UPDATE reimport_evidence SET excluded_json = NULL WHERE drawing_id = ?" "migration-legacy"])
+        (migratus/rollback config) ;; 回退仅含迁移记录的会话表。
+        (migratus/rollback config) ;; CAD 导出基线表为空。
         (migratus/rollback config) ;; 新映射附件表为空。
         (migratus/rollback config) ;; 先回退空的支路草稿迁移。
         (migratus/rollback config) ;; 先回退空的输入源证据迁移。
@@ -3182,8 +3289,30 @@
             _ (store/create-asset! db "drawing" "archive-rollback" "输入归档" content "初始")
             _ (store/archive-input-source! db "archive-rollback" 1 "legacy" raw)
             config {:store :database :migration-dir "migrations" :db {:datasource (:datasource db)}}
+            _ (migratus/rollback config) ;; 回退仅含迁移记录的会话表。
+            _ (migratus/rollback config) ;; CAD 导出基线表为空。
             _ (migratus/rollback config) ;; 新映射附件表为空。
             _ (migratus/rollback config) ;; 先回退空的支路草稿迁移。
             failed? (try (migratus/rollback config) false (catch Exception _ true))]
         (is failed?)
         (is (= (seq raw) (seq (:source_bytes (store/get-input-source-evidence db "archive-rollback" 1 "legacy")))))))))
+
+(deftest edit-shared-model-propagates-only-within-group
+  (let [snap (update-in (snapshot) ["drawing_book" "sheets"] conj (sheet "s3" "pfd" (base)))
+        run {:assignments {"s1" "A" "s2" "A" "s3" "B"}
+             :saved snap :snapshot snap :base_version 1 :rows [{:op "rename"}]}
+        candidate (-> snap
+                      (assoc-in ["case" "units" 0 "name"] "共享改名")
+                      (assoc-in ["drawing_book" "sheets" 0 "snapshot" "case" "units" 0 "name"] "共享改名"))
+        scope (edit-shared/scope run candidate)
+        proof {"kind" "pid" "nodes" [{}] "edges" [{}]}
+        measurement {"id" "s2" "before" proof "after" (assoc proof "problem" true)}
+        issues #(if (get % "problem") #{:overlap} #{})]
+    (is (= ["s2"] (mapv #(get % "id") (:peers scope))))
+    (is (= "共享改名" (get-in scope [:peers 0 "snapshot" "case" "units" 0 "name"])))
+    (is (= (get-in snap ["drawing_book" "sheets" 1 "snapshot" "routes"])
+           (get-in scope [:peers 0 "snapshot" "routes"])))
+    (is (empty? (:peers (edit-shared/scope run snap))))
+    (is (= 1 (:added (first (edit-shared/verify-pages scope [measurement] issues)))))
+    (doseq [bad [[] [(assoc measurement "id" "s3")] [(assoc-in measurement ["after" "kind"] "pfd")]]]
+      (is (thrown? clojure.lang.ExceptionInfo (edit-shared/verify-pages scope bad issues))))))

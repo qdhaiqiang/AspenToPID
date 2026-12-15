@@ -1,0 +1,12 @@
+[
+  ["请在 E-104 出口加一个压力指示仪表","instrument,bind","distillate-cooled","PI"],
+  ["给甲醇产品冷却器加个表","?tap"],
+  ["在 S-112 加一个截止阀","valve,bind","distillate-cooled"],
+  ["设备 E-104 向左移动 15","move"],
+  ["给 E-104 进出口都加仪表","?tap"],
+  ["请把 E-104 改名为产品精冷器","rename"],
+  ["E-104 入口加一台温度变送器","instrument,bind","distillate","TT"],
+  ["在回流泵出口加调节阀并绑定到回流管线","valve,bind","reflux"],
+  ["把 E-104 的图例改为卧式换热器","symbol"],
+  ["保留原控制回路，给 E-104 出口加个 TI","instrument,bind","distillate-cooled","TI"]
+]

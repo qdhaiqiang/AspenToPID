@@ -2,8 +2,12 @@
 function proposeRename(text, model) {
   if (typeof text !== 'string' || text.length > 300) throw new Error('指令过长或无效');
   const match = text.trim().match(/^(?:把|将)?\s*(设备|物流)\s*(.+?)\s*(?:的)?\s*名称\s*(?:改为|修改为|改成)\s*(\S(?:.*\S)?)\s*$/u);
-  if (!match) throw new Error('本地规则支持名称修改或按距离移动设备，例如：把设备 T-101 向右移动 50。');
-  const [, type, targetText, name] = match, target=targetText.trim();
+  if (!match) throw new Error('未识别这条改图指令。移动设备时可以写“塔顶冷凝器移到精馏塔正上方”或“T-101 向右移动 50”。');
+  const [, type, targetText, raw] = match, target=targetText.trim();
+  const {splitInstructions,nameValue} = require('./edit-actions.js');
+  const parts=splitInstructions(text);
+  if(parts.unclosed || parts.clauses.length!==1 || !nameValue(raw)) throw new Error('请逐项预览这组指令，或用引号标出完整的新名称。');
+  const name=nameValue(raw);
   if (name.length > 100) throw new Error('名称不能超过 100 个字符');
   const kind = type === '设备' ? 'unit' : 'stream';
   const items = kind === 'unit' ? model.units : model.streams;
@@ -89,19 +93,18 @@ function proposeChange(text, model, positions, labelPositions = {}, editContext 
     if(target.id===reference.id)throw new Error('请指定两个不同的设备');
     return nearMove(target,reference,positions,editContext.dimensions);
   }
-  const relative = text.trim().match(/^(?:请)?(?:把|将)\s*(?:设备)?\s*(.+?)\s*(?:放到|放在|移到|移动到|摆在|调整到)\s*(?:设备)?\s*(.+?)\s*(?:的)?\s*(上方|下方|左侧|右侧|左边|右边|上面|下面)\s*[。！!]?$/u);
+  const relative = require('./edit-actions.js').relativePlacement(text);
   if(relative){
     const resolve = phrase => {
-      const needle=phrase.trim().replace(/的$/u,'').trim().toUpperCase();
+      const needle=phrase.toUpperCase();
       const exact=model.units.filter(u=>[u.id,u.tag,u.name].some(v=>v?.toUpperCase()===needle));
       const hits=exact.length?exact:(needle.length>=2?model.units.filter(u=>u.name?.toUpperCase().includes(needle)):[]);
-      if(hits.length!==1)throw new Error(hits.length?'设备名称不唯一，请使用 ID 或位号':'没有找到对应设备，请使用名称、ID 或位号');
+      if(hits.length!==1)throw new Error(hits.length ? `设备名称“${phrase}”不唯一，请用位号或 ID 指定。` : `图中找不到设备“${phrase}”，请核对名称或位号。`);
       return hits[0];
     };
-    const target=resolve(relative[1]),reference=resolve(relative[2]);
+    const target=resolve(relative.target),reference=resolve(relative.reference);
     if(target.id===reference.id)throw new Error('目标设备和参照设备不能相同');
-    const dir={上方:'above',上面:'above',下方:'below',下面:'below',左侧:'left',左边:'left',右侧:'right',右边:'right'}[relative[3]];
-    return relativeMove(target,reference,dir,positions,editContext.dimensions);
+    return relativeMove(target,reference,relative.direction,positions,editContext.dimensions);
   }
   const draw = text.trim().match(/^画(?:图面)?(?:线|直线)\s*从\s*([+-]?\d+(?:\.\d+)?)\s*[,，]\s*([+-]?\d+(?:\.\d+)?)\s*到\s*([+-]?\d+(?:\.\d+)?)\s*[,，]\s*([+-]?\d+(?:\.\d+)?)\s*$/u);
   if (draw) {
@@ -220,11 +223,14 @@ function proposeChange(text, model, positions, labelPositions = {}, editContext 
 }
 module.exports.proposeChange = proposeChange;
 
-function relativeMove(target, reference, direction, positions, dimensions, gap=100) {
+function relativeMove(target, reference, direction, positions, dimensions, gap) {
   const key=`unit:${target.id}`, refKey=`unit:${reference.id}`, before=positions?.[key], anchor=positions?.[refKey];
   const size=dimensions?.[key], refSize=dimensions?.[refKey];
   if(!before||!anchor||!size||!refSize || ![before.x,before.y,anchor.x,anchor.y,size.width,size.height,refSize.width,refSize.height].every(Number.isFinite))
     throw new Error('画布位置尚未准备好，请稍后重试');
+  // Leave room at the heads of vertically stacked vessels for piping and instruments.
+  if (gap === undefined) gap = direction === 'above' || direction === 'below'
+    ? Math.max(100, Math.min(size.height, refSize.height)) : 100;
   let x=anchor.x+(refSize.width-size.width)/2,y=anchor.y+(refSize.height-size.height)/2;
   if(direction==='above')y=anchor.y-size.height-gap;
   else if(direction==='below')y=anchor.y+refSize.height+gap;

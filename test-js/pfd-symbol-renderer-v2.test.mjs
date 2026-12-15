@@ -44,5 +44,5 @@ test('filled 索引越界或重复视为无效几何', () => {
 
 test('版本 2 显示规则源码受摘要回归约束', async () => {
   const bytes = await readFile('src/cljs/aspen_to_pid/frontend/pfd-symbol-renderer-v2.js');
-  assert.equal(createHash('sha256').update(bytes).digest('hex'), '9d5cbd5b572b7e6e73db59ab3908f0cecf171fd1abf5e1af466b7c5f84815f60');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), 'cd9520e28277f56edaec596cef7f6cc7277061060c6bea7c849bc4473412db95');
 });

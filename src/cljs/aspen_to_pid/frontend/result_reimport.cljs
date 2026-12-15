@@ -5,9 +5,18 @@
             [aspen-to-pid.frontend.remote :as remote]
             ["./result-reimport.js" :as reimport]))
 
-(def field-labels {:title "案例标题" :run_status "运行状态" :property_method "物性方法" :aspen_version "Aspen 版本" :side "图面方位" :offset "端口偏移" :symbol_binding "图例端口绑定" :name "名称" :tag "位号" :cas "CAS 号" :temperature_k "温度 (K)" :pressure_pa_abs "绝压 (Pa)"
+(def field-labels {:title "案例标题" :candidate_scheme "连续精馏候选方案及绑定" :run_status "运行状态" :property_method "物性方法" :aspen_version "Aspen 版本" :side "图面方位" :offset "端口偏移" :symbol_binding "图例端口绑定" :process_role "工艺用途" :service "介质侧" :phase "相态" :name "名称" :tag "位号" :cas "CAS 号" :temperature_k "温度 (K)" :pressure_pa_abs "绝压 (Pa)"
                    :mass_flow_kg_h "质量流量 (kg/h)" :mass_fractions "质量分数" :boundary "图外描述"})
 (defn- display-value [v] (if (nil? v) "待定" (if (map? v) (js/JSON.stringify (clj->js v)) (str v))))
+
+(def ^:private spec-field-labels
+  "设备工程规格字段中文名；与工程规格面板目录一致。"
+  {"material" "主体材质" "inner_diameter_mm" "设备内径 (mm)" "tangent_height_mm" "切线间高度 (mm)"
+   "length_mm" "筒体长度 (mm)" "volume_m3" "容积 (m³)" "tray_count" "塔板数 (块)"
+   "tray_spacing_mm" "塔板间距 (mm)" "packing_height_mm" "填料层高度 (mm)"
+   "heat_exchange_area_m2" "换热面积 (m²)" "rated_flow_m3_h" "额定体积流量 (m³/h)"
+   "head_m" "扬程 (m)" "motor_power_kw" "电机功率 (kW)"
+   "weight_empty_kg" "设备空重 (kg)" "weight_operating_kg" "操作重量 (kg)"})
 
 (defn- structural-label [key]
   (let [[domain action id sub field] (str/split key #":")]
@@ -22,6 +31,7 @@
       ["unit" "type"] (str "修改设备类型 " id)
       ["unit" "field"] (str "更新设备 " id " 的" (get field-labels (keyword sub) sub))
       ["unit" "design"] (str "更新设备 " id " 的" (if (= sub "temperature_k") "设计温度 (K)" "设计绝压 (Pa)"))
+      ["unit" "spec"] (str "更新设备 " id " 的" (get spec-field-labels sub sub))
       ["port" "add"] (str "新增端口 " id "/" sub)
       ["port" "remove"] (str "移除端口 " id "/" sub)
       ["port" "direction"] (str "修改端口方向 " id "/" sub)
@@ -367,14 +377,14 @@
               [:input {:type "checkbox" :checked (contains? selected (:key op)) :disabled (and (>= (count selected) 20000) (not (contains? selected (:key op))))
                        :on-change (fn [event] (rf/dispatch-sync [:server-reimport/toggle (:key op) (.. event -target -checked)]))}]
               (str (structural-label (:key op))
-                   (when (contains? #{"case-field" "simulation-field" "component-field" "unit-field" "unit-design" "stream-field" "port-field"} (:kind op))
+                   (when (contains? #{"case-field" "simulation-field" "component-field" "unit-field" "unit-design" "unit-spec" "stream-field" "port-field"} (:kind op))
                      (str "：" (if (:before_present op) (display-value (:before op)) "不存在")
                           " → " (if (:after_present op) (display-value (:after op)) "不存在")
                           (if (:source_path op) (str " · 源文件 " (:source_path op))
                             (str " · 源文件" ({"component-field" "组分" "unit-field" "设备" "stream-field" "物流"} (:kind op)) "第 " (inc (:source_index op)) " 项"))
-                          (when (= "unit-design" (:kind op)) " · 来源依据为输入方声明，须工程核实；不由操作工况推算")
+                          (when (contains? #{"unit-design" "unit-spec"} (:kind op)) " · 来源依据为输入方声明，须工程核实；不由操作工况或几何推算")
                           (when (:protected op)
-                            (if (= "unit-design" (:kind op)) " · 已有设计条件，须核对后决定"
+                            (if (contains? #{"unit-design" "unit-spec"} (:kind op)) " · 已有设计值，须核对后决定"
                               (str " · 原值为人工或来源未确认（" (:previous_origin op) "）")))))
                    (when (seq (:depends_on op))
                      (str " · 依赖 " (str/join "、" (map structural-label (:depends_on op))))) )]])]

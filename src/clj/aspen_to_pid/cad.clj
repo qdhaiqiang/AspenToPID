@@ -12,7 +12,7 @@
   (capabilities [_]
     {:status "partial" :adapters ["local-dxf-p0"]
      :features {:dwg-import false :dwg-export true :dxf-import true :dxf-export true}
-     :message "DWG 仅支持基于已保存 PFD 版本的单向生成（ACadSharp 转换并回读校验，未在真实 AutoCAD 验证）；DWG 导入与受控回写未实现"})
+     :message "DWG 支持基于已保存 PFD 和 P&ID 候选图页的单向生成（ACadSharp 转换并回读校验，未在真实 AutoCAD 验证）；DWG 导入与受控回写未实现"})
   (submit-job! [_ _request]
     {:status "not-implemented" :message "CAD 适配器尚未实现"}))
 

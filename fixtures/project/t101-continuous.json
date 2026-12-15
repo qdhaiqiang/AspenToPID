@@ -78,8 +78,18 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "feed-in",
+          "service": "process"
         },
         {
           "id": "out",
@@ -94,8 +104,18 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "feed-out",
+          "service": "process"
         }
       ],
       "field_provenance": {
@@ -110,9 +130,14 @@
         "tag": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
+        },
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
         }
       },
-      "tag": "V-101"
+      "tag": "V-101",
+      "process_role": "feed-tank"
     },
     {
       "id": "CAND-FEED-PUMP",
@@ -132,8 +157,18 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "pump-suction",
+          "service": "process"
         },
         {
           "id": "out",
@@ -148,8 +183,18 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "pump-discharge",
+          "service": "process"
         }
       ],
       "field_provenance": {
@@ -164,9 +209,14 @@
         "tag": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
+        },
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
         }
       },
-      "tag": "P-101"
+      "tag": "P-101",
+      "process_role": "feed-pump"
     },
     {
       "id": "T101CONT",
@@ -186,8 +236,18 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "feed-in",
+          "service": "process"
         },
         {
           "id": "reflux",
@@ -202,8 +262,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "reflux-in",
+          "service": "process",
+          "phase": "liquid"
         },
         {
           "id": "boilup",
@@ -218,8 +293,18 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "boilup-in",
+          "service": "process"
         },
         {
           "id": "top",
@@ -234,8 +319,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "overhead-out",
+          "service": "process",
+          "phase": "vapor"
         },
         {
           "id": "bottom",
@@ -250,8 +350,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "bottoms-out",
+          "service": "process",
+          "phase": "liquid"
         }
       ],
       "field_provenance": {
@@ -269,9 +384,14 @@
         "tag": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
+        },
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
         }
       },
-      "tag": "T-101"
+      "tag": "T-101",
+      "process_role": "distillation-column"
     },
     {
       "id": "CAND-CONDENSER",
@@ -281,6 +401,37 @@
         {
           "id": "in",
           "direction": "in",
+          "side": "top",
+          "offset": 0.5,
+          "field_provenance": {
+            "side": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "offset": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            }
+          },
+          "process_role": "vapor-in",
+          "service": "process",
+          "phase": "vapor"
+        },
+        {
+          "id": "out",
+          "direction": "out",
           "side": "bottom",
           "offset": 0.5,
           "field_provenance": {
@@ -291,24 +442,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
-            }
-          }
-        },
-        {
-          "id": "out",
-          "direction": "out",
-          "side": "right",
-          "offset": 0.5,
-          "field_provenance": {
-            "side": {
-              "origin": "assumption",
-              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
             },
-            "offset": {
+            "process_role": {
               "origin": "assumption",
-              "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "condensate-out",
+          "service": "process",
+          "phase": "liquid"
         }
       ],
       "field_provenance": {
@@ -323,9 +473,14 @@
         "tag": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
+        },
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
         }
       },
-      "tag": "E-101"
+      "tag": "E-101",
+      "process_role": "overhead-condenser"
     },
     {
       "id": "CAND-REFLUX-DRUM",
@@ -345,8 +500,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "condensate-in",
+          "service": "process",
+          "phase": "liquid"
         },
         {
           "id": "product",
@@ -361,8 +531,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "product-out",
+          "service": "process",
+          "phase": "liquid"
         },
         {
           "id": "reflux",
@@ -377,8 +562,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "reflux-out",
+          "service": "process",
+          "phase": "liquid"
         }
       ],
       "field_provenance": {
@@ -393,9 +593,14 @@
         "tag": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
+        },
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
         }
       },
-      "tag": "V-102"
+      "tag": "V-102",
+      "process_role": "reflux-drum"
     },
     {
       "id": "CAND-REFLUX-PUMP",
@@ -415,8 +620,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "pump-suction",
+          "service": "process",
+          "phase": "liquid"
         },
         {
           "id": "out",
@@ -431,8 +651,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "pump-discharge",
+          "service": "process",
+          "phase": "liquid"
         }
       ],
       "field_provenance": {
@@ -447,9 +682,14 @@
         "tag": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
+        },
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
         }
       },
-      "tag": "P-102"
+      "tag": "P-102",
+      "process_role": "reflux-pump"
     },
     {
       "id": "CAND-REBOILER",
@@ -469,8 +709,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "bottoms-in",
+          "service": "process",
+          "phase": "liquid"
         },
         {
           "id": "boilup",
@@ -485,8 +740,18 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "boilup-out",
+          "service": "process"
         },
         {
           "id": "bottoms",
@@ -501,8 +766,23 @@
             "offset": {
               "origin": "assumption",
               "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
+            },
+            "process_role": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "service": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
+            },
+            "phase": {
+              "origin": "assumption",
+              "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
             }
-          }
+          },
+          "process_role": "product-out",
+          "service": "process",
+          "phase": "liquid"
         }
       ],
       "field_provenance": {
@@ -517,9 +797,14 @@
         "tag": {
           "origin": "assumption",
           "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认；自动编号位号，可在属性中修改"
+        },
+        "process_role": {
+          "origin": "assumption",
+          "source_reference": "用户授权的典型连续精馏候选（continuous-distillation-candidate/1）；角色、介质用途和相态均待工程确认"
         }
       },
-      "tag": "E-102"
+      "tag": "E-102",
+      "process_role": "reboiler"
     }
   ],
   "streams": [
@@ -931,7 +1216,7 @@
       "pressure_pa_abs": 500,
       "mass_flow_kg_h": 61.0000003,
       "mass_fractions": {
-        "C2H6O2": 3.20820248e-9,
+        "C2H6O2": 3.20820248e-09,
         "C6H14O2": 0.600000014,
         "C3H8O3": 0.399999983
       },
@@ -984,11 +1269,54 @@
       "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
       "original_json": "\"历史 Aspen 单块模型 T101_6920225_300Pa_CONTINUOUS\"",
       "original_origin": "unknown"
+    },
+    "candidate_scheme": {
+      "origin": "assumption",
+      "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认"
     }
   },
   "engineering_basis": {
     "controls": "进料、回流、液位及压力对象与物流绑定；进料与回流的控制关系为待审核候选，实际类型、测点、阀型、执行器及接点待确认。阀门轮廓采用内置客户图例（一）的截止阀图形。",
     "unresolved": "Aspen RADFRAC 模块冷凝负荷 -187.870508 kW，再沸负荷 216.842592 kW；理论级 20，输入填料段 2–6级、7–7级。这些是模块数据，不证明候选设备选型或接管。 位号、设备规格、端口、阀门、仪表、公用工程、控制逻辑均待确认；原料/产品的候选连接与 Aspen 单模块边界并非已核实的工程接管。",
-    "layout_constraints": "阀门和仪表按候选物流绑定，图面位置随管线变化；实际安装位置及控制关系须工程确认。"
+    "layout_constraints": "本候选冷凝器示意为塔顶气相从上方进入、冷凝物从下方流出，实际设备接管待确认。\n阀门和仪表按候选物流绑定，图面位置随管线变化；实际安装位置及控制关系须工程确认。"
+  },
+  "candidate_scheme": {
+    "id": "continuous-distillation",
+    "version": "1.0.0",
+    "status": "assumption",
+    "source_reference": "用户授权的典型连续精馏候选，设备、端口、连接和控制均待工程师确认",
+    "bindings": {
+      "column_id": "T101CONT",
+      "feed_stream_id": "FEED",
+      "distillate_stream_id": "DIST",
+      "bottoms_stream_id": "BOTTOM"
+    },
+    "module_basis": {
+      "condenser_duty_kw": {
+        "value": -187.870508,
+        "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / aspen_outputs/condenser_duty/value"
+      },
+      "reboiler_duty_kw": {
+        "value": 216.842592,
+        "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / aspen_outputs/reboiler_duty/value"
+      },
+      "theoretical_stages": {
+        "value": 20,
+        "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / requested_input/theoretical_stages"
+      },
+      "packing_sections": {
+        "value": [
+          {
+            "stage_from": 2,
+            "stage_to": 6
+          },
+          {
+            "stage_from": 7,
+            "stage_to": 7
+          }
+        ],
+        "source_reference": "sha256:d878a369235b60ee79b6cd39232b8a04b51e551a4a1604e580cc139e7988a8fd / requested_input/column_hydraulics/sections"
+      }
+    }
   }
 }

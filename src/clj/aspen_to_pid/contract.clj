@@ -45,10 +45,22 @@
    "src/cljs/aspen_to_pid/frontend/pfd-symbol-renderer-v1.js"
    "src/cljs/aspen_to_pid/frontend/pfd-symbol-renderer-v2.js"
    "src/cljs/aspen_to_pid/frontend/customer-vector.js"
+   "src/cljs/aspen_to_pid/frontend/customer-symbols.js"
+   "src/cljs/aspen_to_pid/frontend/customer-symbols-v2.js"
+   "src/cljs/aspen_to_pid/frontend/utility-symbols.js"
+   "src/cljs/aspen_to_pid/frontend/pid-signal-router.js"
+   "src/cljs/aspen_to_pid/frontend/pid-relief.js"
+   "src/cljs/aspen_to_pid/frontend/pid-inline-controls.js"
+   "src/cljs/aspen_to_pid/frontend/equipment-control-anchor.js"
+   "src/cljs/aspen_to_pid/frontend/distillation-interlocks.js" "src/cljs/aspen_to_pid/frontend/pump-station.js" "src/cljs/aspen_to_pid/frontend/pfd-control-model.js"
+   "src/cljs/aspen_to_pid/frontend/pfd-control-layer.js"
+   "src/cljs/aspen_to_pid/frontend/cad-route-capture.js"
+   "src/cljs/aspen_to_pid/frontend/unit-symbols.js"
    "src/cljs/aspen_to_pid/frontend/diagram.js"
    "src/cljs/aspen_to_pid/frontend/branch-diagram.js"
    "src/cljs/aspen_to_pid/frontend/adaptive-router.js" "src/cljs/aspen_to_pid/frontend/boundary-orientation.js"
    "src/cljs/aspen_to_pid/frontend/auto-labels.js"
+   "src/cljs/aspen_to_pid/frontend/spec-label.js"
    "src/cljs/aspen_to_pid/frontend/canvas.cljs"
    "src/cljs/aspen_to_pid/frontend/vertex-tools.js"
    "src/cljs/aspen_to_pid/frontend/pid_diagram.js"
@@ -58,7 +70,8 @@
    "src/cljs/aspen_to_pid/frontend/pid_drag.cljs"
    "src/cljs/aspen_to_pid/frontend/pid_label_placement.cljs"
    "src/cljs/aspen_to_pid/frontend/book_ui.cljs" "src/cljs/aspen_to_pid/frontend/sheet_frame.cljs"
-   "src/cljs/aspen_to_pid/frontend/print-preflight.js" "resources/public/style.css" "scripts/dxf_exchange.py" "scripts/dxf_layout.cjs"
+   "src/cljs/aspen_to_pid/frontend/print-preflight.js" "resources/public/style.css" "scripts/dxf_exchange.py" "scripts/cad_paper.py" "scripts/dxf_layout.cjs"
+   "scripts/dwg_verify.py" "scripts/dwg_converter/Program.cs"
    "package-lock.json" "requirements-poc.txt"])
 
 (defn renderer-fingerprint
@@ -215,12 +228,15 @@
 (defn- port?
   "校验端口标识和方向。"
   [x]
-  (and (valid-keys? x #{"id" "direction"} #{"id" "direction" "side" "offset" "symbol_binding" "field_provenance"})
-       (or (not (contains? x "field_provenance")) (field-provenance? (get x "field_provenance") #{"side" "offset" "symbol_binding"}))
+  (and (valid-keys? x #{"id" "direction"} #{"id" "direction" "side" "offset" "symbol_binding" "service" "phase" "process_role" "field_provenance"})
+       (or (not (contains? x "field_provenance")) (field-provenance? (get x "field_provenance") #{"side" "offset" "symbol_binding" "service" "phase" "process_role"}))
        (or (not (contains? x "symbol_binding"))
            (let [binding (get x "symbol_binding")]
              (and (valid-keys? binding #{"symbol_id" "port_id"} #{"symbol_id" "port_id"})
                   (id? (get binding "symbol_id")) (id? (get binding "port_id")))))
+       (or (not (contains? x "service")) (contains? #{"process" "utility" "unknown"} (get x "service")))
+       (or (not (contains? x "phase")) (contains? #{"vapor" "liquid" "mixed" "unknown"} (get x "phase")))
+       (or (not (contains? x "process_role")) (id? (get x "process_role")))
        (id? (get x "id")) (contains? #{"in" "out"} (get x "direction"))
        (or (not (contains? x "side")) (contains? #{"left" "right" "top" "bottom"} (get x "side")))
        (or (not (contains? x "offset")) (number-in? (get x "offset") 0.05 0.95))))
@@ -237,16 +253,42 @@
                       (number-in? (get entry "value") 0.000001 (if (= field "temperature_k") 1.0e12 1.0e15))
                       (text? (get entry "source_reference") 500))) conditions)))
 
+(def ^:private engineering-spec-text-fields #{"material"})
+
+(def ^:private engineering-spec-fields
+  "设备工程规格目录（施工级数据表字段）；数值字段为正数，塔板数为正整数，材质为文本。"
+  (into engineering-spec-text-fields
+        ["inner_diameter_mm" "tangent_height_mm" "length_mm" "volume_m3" "tray_count" "tray_spacing_mm"
+         "packing_height_mm" "heat_exchange_area_m2" "rated_flow_m3_h" "head_m" "motor_power_kw"
+         "weight_empty_kg" "weight_operating_kg"]))
+
+(defn- engineering-specs?
+  "设备工程规格须显式填写数值/文本和来源，缺失字段保持待定；不由几何或工况推断。"
+  [specs]
+  (and (map? specs) (seq specs)
+       (set/subset? (set (keys specs)) engineering-spec-fields)
+       (every? (fn [[field entry]]
+                 (and (valid-keys? entry #{"value" "source_reference"} #{"value" "source_reference"})
+                      (text? (get entry "source_reference") 500)
+                      (cond
+                        (contains? engineering-spec-text-fields field) (text? (get entry "value") 120)
+                        (= field "tray_count") (and (integer? (get entry "value"))
+                                                    (number-in? (get entry "value") 1 1000))
+                        :else (number-in? (get entry "value") 0.000001 1.0e12))))
+               specs)))
+
 (defn- unit?
   "校验单元类型和端口列表。"
   [unit]
   (let [ports (get unit "ports")]
-    (and (valid-keys? unit #{"id" "name" "type" "ports"} #{"id" "name" "type" "ports" "tag" "field_provenance" "design_conditions"})
+    (and (valid-keys? unit #{"id" "name" "type" "ports"} #{"id" "name" "type" "ports" "tag" "process_role" "field_provenance" "design_conditions" "engineering_specs"})
          (or (not (contains? unit "design_conditions")) (design-conditions? (get unit "design_conditions")))
+         (or (not (contains? unit "engineering_specs")) (engineering-specs? (get unit "engineering_specs")))
          (id? (get unit "id")) (text? (get unit "name") 200) (or (nil? (get unit "tag")) (text? (get unit "tag") 80))
+         (or (not (contains? unit "process_role")) (id? (get unit "process_role")))
          (id? (get unit "type")) (vector? ports) (<= 1 (count ports) 40)
          (every? port? ports) (unique-ids? ports)
-         (or (not (contains? unit "field_provenance")) (field-provenance? (get unit "field_provenance") #{"name" "tag" "type"})))))
+         (or (not (contains? unit "field_provenance")) (field-provenance? (get unit "field_provenance") #{"name" "tag" "type" "process_role"})))))
 
 (defn- endpoint?
   "判断端点是否存在并匹配流向；空值代表边界。"
@@ -376,10 +418,68 @@
        (set/subset? (set (keys basis)) #{"utilities" "controls" "layout_constraints" "unresolved"})
        (every? #(and (string? %) (<= (count %) 2000)) (vals basis))))
 
+(defn- module-stage? [value]
+  (and (number-in? value 1 10000) (== (double value) (Math/floor (double value)))))
+
+(defn- sourced-module-value? [record value?]
+  (and (valid-keys? record #{"value" "source_reference"} #{"value" "source_reference"})
+       (text? (get record "source_reference") 500) (value? (get record "value"))))
+
+(defn- module-basis? [basis]
+  (and (valid-keys? basis #{} #{"condenser_duty_kw" "reboiler_duty_kw" "theoretical_stages" "packing_sections"})
+       (every? (fn [[field record]]
+                 (sourced-module-value? record
+                   (case field
+                     ("condenser_duty_kw" "reboiler_duty_kw") #(number-in? % -1000000000000 1000000000000)
+                     "theoretical_stages" module-stage?
+                     "packing_sections" (fn [sections]
+                       (and (vector? sections) (<= (count sections) 100)
+                            (every? (fn [section]
+                                      (and (valid-keys? section #{"stage_from" "stage_to"} #{"stage_from" "stage_to"})
+                                           (module-stage? (get section "stage_from")) (module-stage? (get section "stage_to")))) sections)))))) basis)))
+
+(defn- candidate-scheme? [scheme]
+  (let [bindings (get scheme "bindings")
+        binding-keys #{"column_id" "feed_stream_id" "distillate_stream_id" "bottoms_stream_id"}]
+    (and (valid-keys? scheme #{"id" "version" "status" "source_reference" "bindings"}
+                      #{"id" "version" "status" "source_reference" "bindings" "module_basis"})
+         (or (not (contains? scheme "module_basis")) (module-basis? (get scheme "module_basis")))
+         (= "continuous-distillation" (get scheme "id")) (= "1.0.0" (get scheme "version"))
+         (= "assumption" (get scheme "status")) (text? (get scheme "source_reference") 500)
+         (valid-keys? bindings binding-keys binding-keys) (every? id? (vals bindings)))))
+
+(defn- unit-symbol-bindings? [bindings]
+  (and (map? bindings) (<= (count bindings) 100)
+       (every? (fn [[unit-id binding]]
+                 (and (id? unit-id) (valid-keys? binding #{"symbol_id" "source_reference"} #{"symbol_id" "source_reference"})
+                      (id? (get binding "symbol_id")) (text? (get binding "source_reference") 500))) bindings)))
+
+(defn unit-symbol-id
+  "图页上的设备专属选择优先；缺失引用不回退为其他图例。"
+  [model unit mapping]
+  (let [bindings (get-in model ["drawing_rules" "unit_symbols"])]
+    (if (contains? bindings (get unit "id"))
+      (get-in bindings [(get unit "id") "symbol_id"])
+      (get mapping (get unit "type")))))
+
+(defn- unit-symbols-compatible? [model snapshot]
+  (let [units (into {} (map (juxt #(get % "id") identity) (get model "units")))
+        symbols (into {} (map (juxt #(get % "id") identity) (get snapshot "symbols")))]
+    (every? (fn [[unit-id binding]]
+              (let [unit (get units unit-id) symbol (get symbols (get binding "symbol_id"))]
+                (and unit symbol (= (get unit "type") (get symbol "kind")))))
+            (get-in model ["drawing_rules" "unit_symbols"] {}))))
+
 (defn- drawing-rules? [rules]
   (let [flags #{"require_equipment_tags" "require_stream_tags" "require_port_sides" "require_connected_ports" "require_stream_conditions" "require_verified_balance" "require_equipment_design_conditions"}]
-    (and (map? rules) (set/subset? (set (keys rules)) (conj flags "basis"))
-         (every? (fn [[k v]] (if (= k "basis") (and (string? v) (<= (count v) 500)) (boolean? v))) rules))))
+    (and (map? rules) (set/subset? (set (keys rules)) (conj flags "basis" "crossing_style" "unit_symbols" "cad_route_streams" "pid_cad_route_streams"))
+         (every? (fn [[k v]] (case k
+                               "basis" (and (string? v) (<= (count v) 500))
+                               "crossing_style" (contains? #{"jump" "gap"} v)
+                               "unit_symbols" (unit-symbol-bindings? v)
+                               "cad_route_streams" (and (vector? v) (<= (count v) 300) (= (count v) (count (set v))) (every? id? v))
+                               "pid_cad_route_streams" (and (vector? v) (<= (count v) 300) (= (count v) (count (set v))) (every? id? v))
+                               (boolean? v))) rules))))
 (defn valid-case-projection?
   "候选拓扑内部使用：以显式虚拟端口校验旧格式投影；不允许作为生产保存入口。"
   [model virtual-units]
@@ -395,9 +495,10 @@
                           (vector? (get unit "ports")) (<= 1 (count (get unit "ports")) 40)
                           (every? port? (get unit "ports")) (unique-ids? (get unit "ports")))) virtual-units)
            (valid-keys? model #{"schema_version" "case_id" "title" "provenance" "simulation" "components" "units" "streams"}
-                              #{"schema_version" "case_id" "title" "provenance" "simulation" "components" "units" "streams" "engineering_basis" "field_provenance" "drawing_rules"})
+                              #{"schema_version" "case_id" "title" "provenance" "simulation" "components" "units" "streams" "engineering_basis" "field_provenance" "drawing_rules" "candidate_scheme"})
            (or (not (contains? model "drawing_rules")) (drawing-rules? (get model "drawing_rules")))
-           (or (not (contains? model "field_provenance")) (field-provenance? (get model "field_provenance") #{"title"}))
+           (or (not (contains? model "candidate_scheme")) (candidate-scheme? (get model "candidate_scheme")))
+           (or (not (contains? model "field_provenance")) (field-provenance? (get model "field_provenance") #{"title" "candidate_scheme"}))
            (contains? #{"0.1.0" "0.2.0"} (get model "schema_version"))
            (id? (get model "case_id")) (text? (get model "title") 200) (simulation? model)
            (or (not (contains? model "engineering_basis")) (engineering-basis? (get model "engineering_basis")))
@@ -599,6 +700,7 @@
                                          (valid-case? model))) "工艺数据或连接关系无效"
                                 (not (valid-library? snapshot)) "图纸中的图例快照无效"
                                 (not (every? #(contains? (get snapshot "mapping") (get % "type")) (get model "units"))) "设备类型未配置图例映射"
+                                (not (unit-symbols-compatible? model snapshot)) "设备专属图例不存在、类型不匹配或引用的设备已删除"
                                 (not (if branch? (and (:positions_valid layout) (:routes_valid layout))
                                          (valid-layout? model (get snapshot "positions") (get snapshot "routes")))) "画布位置或物流折线无效"
                                 (and (some? (get snapshot "pid_routes"))

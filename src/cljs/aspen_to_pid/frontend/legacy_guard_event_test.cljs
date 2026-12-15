@@ -9,7 +9,7 @@
             [aspen-to-pid.frontend.provenance]
             [aspen-to-pid.frontend.drawing-rules]
             [aspen-to-pid.frontend.drawing-basis]
-            [aspen-to-pid.frontend.change-proposal]
+            [aspen-to-pid.frontend.change-proposal :as proposal]
             [aspen-to-pid.frontend.dxf]
             [aspen-to-pid.frontend.remote :as remote]
             [clojure.string :as str]
@@ -95,6 +95,16 @@
           (reset! rf-db/app-db branch-state)
           (rf/dispatch-sync [:pid/move-route (assoc context :model branch) "stream:feed" vertices])
           (assert! (= vertices (get-in @rf-db/app-db [:pid_routes "stream:feed"])) "支路 P&ID 折点未保存")))
+      (let [marked (assoc-in base [:drawing_rules :pid_cad_route_streams] ["feed" "cooled"])
+            state (-> (state-for marked :stream)
+                      (assoc :drawing_book {:active_id "s1"} :routes {} :editor-server-features {:pid_independent_routes true})
+                      (assoc :remote {:drawing-id "drawing-a" :drawing-base 3 :drawing-head 3}))
+            context {:model marked :sheet "s1" :drawing-id "drawing-a" :version 3}]
+        (reset! rf-db/app-db state)
+        (rf/dispatch-sync [:pid/move-route context "stream:feed" [{:x 40 :y 50}]])
+        (assert! (= ["cooled"] (get-in @rf-db/app-db [:case :drawing_rules :pid_cad_route_streams])) "手工修改后未清除该 CAD 精确路线标记")
+        (rf/dispatch-sync [:reset-layout])
+        (assert! (nil? (get-in @rf-db/app-db [:case :drawing_rules :pid_cad_route_streams])) "重置布局后 CAD 精确路线标记残留"))
       (let [original {"stream:feed" [{:x 12 :y 34}] "stream:cooled" [{:x 56 :y 78}]}
             state (-> (state-for base :stream)
                       (assoc :drawing_book {:active_id "s1"} :routes original :editor-server-features {:pid_independent_routes true})
@@ -390,16 +400,26 @@
           (rf/dispatch-sync [:remote/save-drawing])
           (assert! (= 1 (count @requests)) "未保存图纸首次保存被错误阻止")
           (reset! requests []))
+        (let [command "整理本会话的出图要求"]
+          (reset! rf-db/app-db (assoc (state-for base :unit) :proposal-text "生成P&ID"))
+          (rf/dispatch-sync [:proposal/text command])
+          (proposal/send-command!)
+          (proposal/send-command!)
+          (assert! (= [command] (mapv :text (filter #(= "user" (:role %)) (:proposal-history @rf-db/app-db))))
+                   "立即提交应发送最新输入一次")
+          (assert! (= "" (:proposal-text @rf-db/app-db)) "提交后输入框应清空"))
         (let [invalid-text "把设备 column-01 向右移动"
               selected-text "把选中的设备向右移动 50"]
           (reset! rf-db/app-db (assoc (proposal-state base) :proposal nil :proposal-text invalid-text))
           (rf/dispatch-sync [:proposal/prepare])
-          (assert! (= invalid-text (:proposal-text @rf-db/app-db)) "无法解析的本地指令未保留")
+          (assert! (= "" (:proposal-text @rf-db/app-db)) "已发送的本地指令仍在输入框")
+          (assert! (= [invalid-text] (mapv :text (filter #(= "user" (:role %)) (:proposal-history @rf-db/app-db))))
+                   "无法解析的原指令应在历史消息中保留一次")
           (assert! (nil? (:proposal @rf-db/app-db)) "无法解析的本地指令生成了提案")
           (reset! requests [])
           (reset! rf-db/app-db (assoc (proposal-state base) :proposal nil :proposal-text selected-text :selected-element nil))
           (rf/dispatch-sync [:proposal/ai-start])
-          (assert! (= selected-text (:proposal-text @rf-db/app-db)) "模型请求前校验失败丢失指令")
+          (assert! (= "" (:proposal-text @rf-db/app-db)) "已记录的模型校验错误回填了输入框")
           (assert! (empty? @requests) "对象未选中仍发送模型请求"))
         (let [text "把设备 column-01 向右移动 50"
               initial (-> (proposal-state base)
@@ -407,13 +427,14 @@
                           (assoc-in [:remote :drawing-id] "drawing-a"))
               start! (fn [] (reset! requests []) (reset! rf-db/app-db initial)
                        (rf/dispatch-sync [:proposal/ai-start])
-                       (assert! (= 1 (count @requests)) "模型失败恢复测试未发送请求")
+                       (assert! (= 1 (count @requests)) "模型失败测试未发送请求")
                        (assert! (= "" (:proposal-text @rf-db/app-db)) "发送后输入框未清空")
                        (:failure (first @requests)))
               error {:error {:message "合成连接失败"}}]
           (let [failure (start!)]
             (rf/dispatch-sync (conj failure error))
-            (assert! (= text (:proposal-text @rf-db/app-db)) "模型失败后未恢复原指令")
+            (assert! (= "" (:proposal-text @rf-db/app-db)) "模型失败后回填了旧指令")
+            (assert! (= text (:text (first (:proposal-history @rf-db/app-db)))) "模型失败后原消息无法复用")
             (assert! (false? (:proposal-busy? @rf-db/app-db)) "失败后仍处于忙碌状态")
             (assert! (= base (:case @rf-db/app-db)) "模型失败修改了工艺模型"))
           (doseq [[path value] [[[:proposal-text] "新指令"] [[:drawing_book :active_id] "s2"]
@@ -525,7 +546,7 @@
             (rf/dispatch-sync [:proposal/ai-bulk-start])
             (let [request (last @requests)]
               (rf/dispatch-sync (conj (:failure request) {:error {:message "合成故障"}}))
-              (assert! (= (:proposal-text new-state) (:proposal-text @rf-db/app-db)) "多设备模型失败后未恢复指令"))
+              (assert! (= "" (:proposal-text @rf-db/app-db)) "多设备模型失败后回填了旧指令"))
             (reset! rf-db/app-db new-state)
             (rf/dispatch-sync [:proposal/ai-bulk-start])
             (let [request (last @requests)]
@@ -983,6 +1004,19 @@
         (assert! (= "新上游" (get-in @rf-db/app-db [:case :streams 0 :boundary :location])) "图外描述未更新")
         (assert! (= "from" (get-in @rf-db/app-db [:case :streams 0 :boundary :side])) "图外方向丢失")
         (assert! (str/includes? (get-in @rf-db/app-db [:case :streams 0 :field_provenance :boundary :original_json]) "旧上游") "图外描述原值未保留"))
+      (let [items [{:id "i" :kind "instrument" :status "proposed"}
+                   {:id "v" :kind "valve" :status "proposed"}]
+            utility {:id "cw" :unit_id "exchanger-01" :direction "supply"
+                     :tap {:side "right" :fraction 0.75}}]
+        (reset! rf-db/app-db {:case base :pid {:schema_version "0.4.0" :items items :signals [] :lines [] :utilities [utility]}
+                              :remote {} :pid-ui {:signal-form {:source "i" :target "v" :basis "待工程核对"}}})
+        (rf/dispatch-sync [:pid/add-signal "test-signal"])
+        (assert! (= "0.4.0" (get-in @rf-db/app-db [:pid :schema_version])) "新增信号时不得降级公用工程")
+        (assert! (= 1 (count (get-in @rf-db/app-db [:pid :signals]))) "信号未生成")
+        (rf/dispatch-sync [:pid/utility-tap "cw" :side "left"])
+        (assert! (= "left" (get-in @rf-db/app-db [:pid :utilities 0 :tap :side])) "公用工程接管修改未应用")
+        (rf/dispatch-sync [:pid/utility-tap "cw" :fraction 2])
+        (assert! (= 0.75 (get-in @rf-db/app-db [:pid :utilities 0 :tap :fraction])) "非法接管比例不应应用"))
       (println "PASS: legacy edit and proposal guards; DXF, drawing history and input concurrency guards"))
     (catch :default error
       (.error js/console (or (.-stack error) (.-message error)))

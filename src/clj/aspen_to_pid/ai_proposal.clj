@@ -1,6 +1,7 @@
 (ns aspen-to-pid.ai-proposal
   "可选大模型名称变更提案；服务端严格验证，不执行模型输出。"
   (:require [aspen-to-pid.api :as api]
+            [aspen-to-pid.session-store :as sessions]
             [aspen-to-pid.contract :as contract]
             [aspen-to-pid.branch-topology :as branch-topology]
             [clojure.data.json :as json]
@@ -29,7 +30,7 @@
   "公开是否启用及接收数据的主机，不公开密钥。"
   [_request]
   (api/execute #(let [config (configuration)]
-                  (api/json-response 200 (if config {:enabled true :host (:host config) :model (:model config) :proposal_validation_version 3}
+                  (api/json-response 200 (if config {:enabled true :host (:host config) :model (:model config) :proposal_validation_version 3 :edit_actions_version 1}
                                              {:enabled false})))))
 
 (defn- valid-id? [value]
@@ -74,11 +75,50 @@
                  "streams" (mapv #(select-keys % ["id" "from" "to"]) (get model "streams"))}}
     body))
 
+(defn- edit-messages [clauses]
+  (let [instructions (str "你负责读懂中文工艺改图指令。对每个分句判断用户要做的事。"
+                          "改名称或叫法=rename，改变外观图例符号=symbol，装或增加阀门=valve，"
+                          "把阀挂接到管线=bind，其他或不清楚=unknown。只输出 actions 数组，分类数量与分句数量一致。")
+        examples [["把热交换器的图例换成卧式换热器" ["symbol"]]
+                  ["把泵叫作备用泵" ["rename"]]
+                  ["在回流泵出口加个阀\n绑定到回流物流" ["valve" "bind"]]
+                  ["帮我看看" ["unknown"]]]]
+    (into [{:role "system" :content instructions}]
+          (concat (mapcat (fn [[text actions]]
+                            [{:role "user" :content text}
+                             {:role "assistant" :content (json/write-str {:actions actions})}]) examples)
+                  [{:role "user" :content (str/join "\n" clauses)}]))))
+
+(defn session-context [db id images?]
+  (when-not (and db (string? id))
+    (fail! :not-found "找不到当前会话。"))
+  (sessions/require-session (:datasource db) id)
+  (let [items (sessions/messages (:datasource db) id Long/MAX_VALUE true)
+        pictures (filter #(clojure.string/starts-with? (:media_type %) "image/") (mapcat :files items))]
+    (when (and images? (> (reduce + 0 (map :size pictures)) (* 32 1024 1024)))
+      (fail! :too-large "会话图片合计超过 32 MB，请选择模型文字模式使用图片说明。"))
+    (cond-> {"session_materials" (mapv (fn [m] (-> (select-keys m [:id :kind :text :source])
+                                                    (assoc :files (mapv #(select-keys % [:id :name :purpose :media_type]) (:files m))))) items)}
+      (and images? (seq pictures))
+      (assoc "reference_images"
+             (mapv (fn [f] (let [raw (:content (sessions/read-file db id (:id f)))]
+                             {:type "image_url" :image_url {:url (str "data:" (:media_type f) ";base64,"
+                                                                      (.encodeToString (java.util.Base64/getEncoder) raw))}})) pictures)))))
+
+(defn- user-content [input]
+  (let [text (json/write-str (dissoc input "reference_images") :escape-unicode false)]
+    (if-let [images (seq (get input "reference_images"))]
+      (into [{:type "text" :text text}] images) text)))
+
 (defn request-model
   "调用用户配置的 OpenAI 兼容聊天接口；限制时间和返回大小。"
   [config input]
   (let [client (-> (HttpClient/newBuilder) (.connectTimeout (Duration/ofSeconds 10)) (.followRedirects HttpClient$Redirect/NEVER) .build)
-        messages [{:role "system" :content (cond
+        messages (if-let [clauses (get input "clauses")]
+                   (edit-messages clauses)
+                   [{:role "system" :content (cond
+                                            (contains? input "reference_question")
+                                            "你是工艺绘图会话的资料助手。按用户的问题，引用各条原文或图片文件名说明适用的图例、布局参考、目标和值得核对的差异。区分设计目标和模拟事实。看不到原图时只用图片说明。示例中的设备、连接、控制关系应作为待核对项。返回 JSON 对象，answer 字段为简短中文答复。"
                                             (contains? input "symbol_items")
                                             (str "你是 PFD 设备示意图生成器，按公认 P&ID 惯例（ISO 10628 风格）为设备类型画简洁的描边轮廓。"
                                                  "坐标系宽 144、高 74，原点在左上角，横向 0 到 144、纵向 0 到 74。"
@@ -98,7 +138,7 @@
                                                  "只能返回 JSON：{\"operation\":\"move-text\"或\"move-annotation\"或\"edit-text\"或\"delete\",\"kind\":\"annotation\",\"id\":\"提供的精确 ID\"}。"
                                                  "文字移动返回 move-text，线条移动返回 move-annotation，文字内容修改返回 edit-text，删除返回 delete；不明确返回 {\"operation\":\"unsupported\"}。")
                                             :else (str (slurp (io/resource "ai/pfd-policy.txt")) "\n"
-                                                 "你是图纸修改提案解析器。history 是近期对话，仅作理解背景；只执行当前 text 中明确的修改。只能从当前提供的设备、物流或连接点中选择对象；"
+                                                 "session_materials 包含本会话的最初要求、参考图、用途说明和目标。图片按资料中的顺序提供。将这些作为设计参考，不把样图当作已确认的工艺关系。你是图纸修改提案解析器。history 是近期对话，仅作理解背景；只执行当前 text 中明确的修改。只能从当前提供的设备、物流或连接点中选择对象；"
                                                  "只返回 JSON：{\"operation\":\"rename\",\"kind\":\"unit\"或\"stream\",\"id\":\"精确ID\",\"name\":\"新名称\"}。"
                                                  "用户要求将一个设备放在另一个设备的上方、下方、左侧或右侧时，返回 {\"operation\":\"relative\",\"kind\":\"unit\",\"id\":\"目标ID\",\"reference_id\":\"参照ID\",\"direction\":\"above/below/left/right\"}；按名称或位号识别，不能猜测对象。"
                                                  "用户要求一个设备跟另一个设备靠近或紧挨着时，返回 {\"operation\":\"near\",\"kind\":\"unit\",\"id\":\"目标ID\",\"reference_id\":\"参照ID\"}，不推断工艺连接。"
@@ -111,12 +151,21 @@
                                                  "用户明确要求新增设备或物流时，只返回 {\"operation\":\"add\",\"kind\":\"unit\"或\"stream\",\"id\":\"明确给出的新ID\"}；其余字段只从明确指令解析。"
                                                  "用户明确要求删除指定现有设备或物流时返回 {\"operation\":\"delete\",\"kind\":\"unit\"或\"stream\",\"id\":\"精确ID\"}，不要推测删除关联对象。"
                                                  "禁止猜测移动距离。用户明确给出来源和去向端口时，物流重连返回 {\"operation\":\"reconnect\",\"kind\":\"stream\",\"id\":\"精确物流ID\",\"from\":端点或null,\"to\":端点或null}，端点是 {\"unit_id\":\"设备ID\",\"port_id\":\"端口ID\"}，null 表示边界。不能猜测端点。无法确定时返回 {\"operation\":\"unsupported\"}。不要编造连接、工艺参数或设备。"))}
-                  {:role "user" :content (json/write-str input)}]
+                  {:role "user" :content (user-content input)}])
         payload (json/write-str (cond-> {:model (:model config) :messages messages :temperature 0}
                                   (= "api.deepseek.com" (:host config))
                                   (assoc :response_format {:type "json_object"} :thinking {:type "disabled"} :max_tokens 1024)
                                   (contains? input "symbol_items")
-                                  (assoc :max_tokens 4096)))
+                                  (assoc :max_tokens 4096)
+                                  (contains? input "clauses")
+                                  (assoc :max_tokens 96 :response_format
+                                    (cond-> {:type "json_object"}
+                                      (and (= "aspen-qwen2.5-1.5b" (:model config))
+                                           (contains? #{"127.0.0.1" "localhost" "::1"} (:host config)))
+                                      (assoc :schema {:type "object" :required ["actions"] :additionalProperties false
+                                        :properties {:actions {:type "array" :minItems (count (get input "clauses"))
+                                          :maxItems (count (get input "clauses"))
+                                          :items {:enum ["rename" "symbol" "valve" "bind" "unknown"]}}}})))))
         builder (-> (HttpRequest/newBuilder (URI/create (:endpoint config)))
                     (.timeout (Duration/ofSeconds 30)) (.header "Content-Type" "application/json")
                     (.POST (HttpRequest$BodyPublishers/ofString payload)))
@@ -184,7 +233,8 @@
                             (and (or (nil? type) (= kind (get entity "kind")))
                                  (some #(and (string? %) (= needle (str/upper-case %)))
                                        [(get entity "id") (get entity "tag") (get entity "name")]))) entities)]
-      (and (or (nil? type) (= type (if (= kind "unit") "设备" "物流")))
+      (and (not (re-find #"[，,。；;！？!?\n]|同时|并且|然后|接着|顺便|另外|还要|也要|再(?:帮|把|将|给|换|改|移|向|往|加|设|检查)|并(?:把|将|给|换|改|移|向|往|加|设|绑定)" name))
+           (or (nil? type) (= type (if (= kind "unit") "设备" "物流")))
            (= 1 (count matches)) (= kind (get (first matches) "kind")) (= id (get (first matches) "id")) (= name new-name)))))
 
 (defn- exact-identifier? [entities kind id target]
@@ -405,10 +455,43 @@
 
 (defn propose
   "返回经验证的提案；不修改、保存或审批任何图纸。"
-  [request]
+  ([request] (propose nil request))
+  ([db request]
   (api/execute
-   #(let [body (api/body-json request) _ (validate-input! body)
+   #(let [raw (api/body-json request) body (dissoc raw "session_id" "include_images") _ (validate-input! body)
           config (or (configuration) (fail! :unavailable "尚未配置模型服务"))
-          context (model-context body)
+          context (cond-> (model-context body)
+                    (get raw "session_id") (merge (session-context db (get raw "session_id") (true? (get raw "include_images")))))
           content (request-model config context)]
-      (api/json-response 200 {:proposal (normalize-result! content (get context "entities") (get body "case") (get body "text"))}))))
+      (api/json-response 200 {:proposal (normalize-result! content (get context "entities") (get body "case") (get body "text"))})))))
+
+(defn discuss-materials [db request]
+  (api/execute
+   #(let [body (api/body-json request) question (get body "text") session (get-in request [:path-params :session])
+          _ (when-not (and (string? question) (<= 1 (count question) 300)) (fail! :invalid "请输入资料问题。"))
+          config (or (configuration) (fail! :unavailable "尚未配置模型服务"))
+          input (assoc (session-context db session (true? (get body "include_images"))) "reference_question" question)
+          answer (get (try (json/read-str (request-model config input))
+                           (catch java.io.IOException _ nil)
+                           (catch java.lang.RuntimeException e (if (ex-data e) (throw e) nil))) "answer")]
+      (when-not (and (string? answer) (not (str/blank? answer)) (<= (count answer) 12000))
+        (fail! :invalid "模型没有返回可用的资料答复。"))
+      (api/json-response 200 {:answer answer}))))
+
+(defn classify-edits [request]
+  (api/execute
+    #(let [body (api/body-json request) clauses (get body "clauses")]
+       (when-not (and (= #{"clauses"} (set (keys body))) (vector? clauses) (<= 1 (count clauses) 10)
+                      (every? (fn [s] (and (string? s) (<= 1 (count (str/trim s)) 300))) clauses)
+                      (<= (reduce + (map count clauses)) 300))
+         (fail! :invalid "请用 300 字以内描述要修改的对象和动作。"))
+       (let [config (or (configuration) (fail! :unavailable "模型未连接。"))
+             content (request-model config {"clauses" clauses})
+             response (try (json/read-str content) (catch Exception _ nil))
+             actions (get response "actions")]
+         (api/json-response 200
+           {:actions (if (and (map? response) (= #{"actions"} (set (keys response)))
+                              (vector? actions) (= (count clauses) (count actions))
+                              (every? #{"rename" "symbol" "valve" "bind" "unknown"} actions))
+                       actions
+                       (vec (repeat (count clauses) "unknown")))})))))

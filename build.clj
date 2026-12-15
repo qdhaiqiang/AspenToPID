@@ -13,6 +13,8 @@
     (throw (ex-info "前端未编译；请先运行 node scripts/prepare-build.mjs 和 npx shadow-cljs release app" {})))
   (b/delete {:path "target"})
   (b/copy-dir {:src-dirs ["src/clj" "src/cljc" "resources"] :target-dir class-dir})
+  ;; Exclude development modules left behind by shadow-cljs watch.
+  (b/delete {:path (str class-dir "/public/js/cljs-runtime")})
   (b/compile-clj {:basis @basis :src-dirs ["src/clj" "src/cljc"] :class-dir class-dir})
   (b/uber {:class-dir class-dir
            :uber-file uber-file

@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import review from '../src/cljs/aspen_to_pid/frontend/pfd-review.js';
 
+test('阀门及执行器采用实际绘制轮廓联合包围框，保留真实相交检测', () => {
+  assert.deepEqual(review.paintedBox([[20,36,56,28],[44,18,8,18]]),[19,17,58,48]);
+  assert.equal(review.paintedBox([]),null);
+  assert.deepEqual(review.paintedBox([[12,6,52,52],[NaN,0,1,1]]),[11,5,54,54]);
+});
+
 test('文字可读宽度仅按实际检查依据和字号估算', () => {
   assert.equal(review.readableWidthEstimate(420, 1.7),1236);
   assert.equal(review.readableWidthEstimate(1000, 4.05),1235);

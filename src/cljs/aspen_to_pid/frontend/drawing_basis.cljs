@@ -10,6 +10,8 @@
             [aspen-to-pid.frontend.t101-overlay :as t101-overlay]
             [aspen-to-pid.frontend.branch-preview :as branch-preview]
             [aspen-to-pid.frontend.result-reimport :as result-reimport]
+            [aspen-to-pid.frontend.session-ui :as session-ui]
+            [aspen-to-pid.frontend.session-log :as session-log]
             [clojure.string :as str]
             [re-frame.core :as rf]))
 
@@ -196,6 +198,9 @@
        [:div
         [:p (str "版本 V" version " · " (if (:reconstructed saved) "旧版本按当前规则重建，非保存时记录" "保存时冻结")
                  " · 数据门禁：" (if (= "blocked" (:gate evidence)) "未通过" "可进入人工复核"))]
+        (when-let [materials (seq (get-in saved [:session_basis :materials]))]
+          [:details [:summary (str "该版本的会话资料（" (count materials) " 条）")]
+           (for [m materials] ^{:key (:id m)} [session-ui/message (get-in saved [:session_basis :session_id]) m])])
         [:p (str "保存时检查器：" (or (:report_version evidence) "未知") " · 当前检查器：" (or (:current_report_version saved) "未知"))]
         [:p (str "按当前规则重新检查：" (if (= "ready-for-review" (:current_gate saved)) "可进入人工复核" "未通过"))]
         (when (pos? (added-issue-count new-blockers))
@@ -259,6 +264,11 @@
     [:span.basis-item-meta (str (:id unit) " · " (count (:ports unit)) " 个端口")]]
    [:div.basis-item-body
     [:p (str "图例：" (or (get-in unit [:symbol :name]) "未绑定") " · " (or (get-in unit [:symbol :source]) "来源待定"))]
+    [:p.hint (str "图例选择：" (if-let [source (get-in unit [:symbol_selection :source_reference])]
+                                 (str "单台设备专属；依据：" source) "使用设备类型默认图例"))]
+    [:p.hint (str "工艺用途：" (or (:process_role unit) "待定") "；来源："
+                  (or (get-in unit [:field_provenance :process_role :origin]) "待定")
+                  "；依据：" (or (get-in unit [:field_provenance :process_role :source_reference]) "待定"))]
     [:p.hint (str "名称来源：" (or (get-in unit [:field_provenance :name :origin]) "待定")
                   "；位号来源：" (or (get-in unit [:field_provenance :tag :origin]) "待定")
                   "；类型来源：" (or (get-in unit [:field_provenance :type :origin]) "待定"))]
@@ -279,10 +289,11 @@
     [:p.hint "图例和接管均须人工核对；图面锚点不是实际接管设计。"]
     [:div.basis-table-scroll
      [:table.basis-table
-      [:thead [:tr [:th "端口"] [:th "方向"] [:th "方位 / 偏移"] [:th "关联物流"] [:th "图例锚点"] [:th "锚点来源"]]]
+      [:thead [:tr [:th "端口"] [:th "方向"] [:th "用途 / 介质侧 / 相态"] [:th "方位 / 偏移"] [:th "关联物流"] [:th "图例锚点"] [:th "锚点来源"]]]
       [:tbody (for [port (:ports unit)]
                 ^{:key (:id port)}
                 [:tr [:td (:id port)] [:td (:direction port)]
+                 [:td (str (or (:process_role port) "待定") " / " (or (:service port) "待定") " / " (or (:phase port) "待定"))]
                  [:td (str (or (:side port) "待定") " / " (if (nil? (:offset port)) "待定" (:offset port)))]
                  [:td (if (seq (:streams port)) (str/join "、" (:streams port)) "未连接")]
                  [:td (case (:binding_status port) "matched" "已匹配（待核对）" "mismatch" "失配" "未绑定")]
@@ -317,11 +328,15 @@
         form (or (:basis-form db) (get-in db [:case :engineering_basis]) {})
         report (when (:case db)
                  (assoc (js->clj (drawing-basis/basis (clj->js (select-keys db [:case :symbols :mapping])))
-                                  :keywordize-keys true) :input_source (:input_source db)))]
+                                  :keywordize-keys true) :input_source (:input_source db)
+                        :session_basis {:session_id (get-in db [:session :id]) :materials (session-log/materials db)}))]
     [:section.storage-panel.basis-page
      [:div.section-heading
       [:div [:h2 "绘图依据"] [:p "按当前图页查看来源、规则、端口和待核对事项；保存后可检查对应版本。"]]
       (when report [:button {:on-click #(download! report)} "下载草稿依据 JSON"])]
+     (when-let [items (seq (session-log/materials db))]
+       [:details [:summary (str "本会话的出图要求和参考资料（" (count items) " 条）")]
+        (for [m items] ^{:key (:id m)} [session-ui/message (get-in db [:session :id]) m])])
      (if-not report
        [:p.hint "请先加载工艺数据。"]
        [:div
@@ -358,6 +373,18 @@
                           (when (:pending-input db) "首次保存会一并归档原文件；刷新或关闭页面前请先保存。"))]
             [:p.hint "当前图页未登记输入文件摘要（内置案例或旧图纸可能没有该记录）。"])
           [input-archive-panel db]
+          (when-let [basis (get-in report [:candidate_scheme :module_basis])]
+            [:div
+             [:h4 (if (= "aspen-export" (get-in report [:provenance :origin])) "Aspen 模块依据" "输入模块依据")]
+             [:p.hint "以下为带来源的模块数据，不代表候选设备的设计负荷或实际塔内件。"]
+             [:ul (for [[key label unit] [[:condenser_duty_kw "模块冷凝负荷" " kW"]
+                                          [:reboiler_duty_kw "模块再沸负荷" " kW"]
+                                          [:theoretical_stages "输入理论级" " 级"]]
+                        :let [record (get basis key)] :when record]
+                    ^{:key (name key)} [:li (str label "：" (:value record) unit "；来源：" (:source_reference record))])]
+             (when-let [sections (:packing_sections basis)]
+               [:p (str "输入填料段：" (str/join "、" (map #(str (:stage_from %) "–" (:stage_to %) " 级") (:value sections)))
+                        "；来源：" (:source_reference sections))])])
           (when-let [notes (not-empty (get-in db [:case :provenance :notes]))]
             [:div [:strong "原始来源说明"] [:p {:style {:white-space "pre-wrap"}} notes]])
           [:p (str "案例名称来源：" (or (get-in report [:field_provenance :title :origin]) "待定")

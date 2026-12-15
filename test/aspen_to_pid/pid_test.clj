@@ -1,6 +1,7 @@
 (ns aspen-to-pid.pid-test
   "验证 P&ID 候选与图纸版本和配套表格的关系。"
   (:require [aspen-to-pid.pid :as pid]
+            [aspen-to-pid.pid-contract :as contract]
             [aspen-to-pid.store :as store]
             [aspen-to-pid.pid-signal-history :as signal-history]
             [aspen-to-pid.tables :as tables]
@@ -35,6 +36,27 @@
   "提取预期业务异常的错误码。"
   [f]
   (try (f) nil (catch clojure.lang.ExceptionInfo error (:error/code (ex-data error)))))
+
+(deftest equipment-instrument-binding-is-validated-and-review-protected
+  (let [model (get (sample) "case")
+        base (pid/proposals {:snapshot {"case" model} :version 1})
+        tap {"unit_id" "column-01" "side" "left" "fraction" 0.5 "dx" -80 "dy" 20}
+        install (fn [pid anchor] (update pid "items" #(mapv (fn [x] (if (= "i-feed" (get x "id"))
+                                                                        (assoc x "equipment_anchor" anchor) x)) %)))
+        bound (install base tap)]
+    (is (contract/valid-pid? model bound))
+    (let [view (tables/project {:id "sample" :version 1 :snapshot (assoc (sample) "pid" bound)})
+          row (first (filter #(= "i-feed" (get % "id")) (get-in view [:pid_instruments :rows])))]
+      (is (str/starts-with? (get row "stream") "设备 "))
+      (is (str/includes? (get row "stream") "column-01")))
+    (doseq [bad [(assoc tap "unit_id" "missing") (assoc tap "fraction" 1.1)
+                 (assoc tap "dx" 1001) (assoc tap "side" "invalid")]]
+      (is (false? (contract/valid-pid? model (install base bad)))))
+    (is (false? (contract/valid-pid? model (assoc-in bound ["items" 1 "pfd_anchor"] {"distance" 0.5 "offset" 1}))))
+    (let [confirmed (update bound "items" #(mapv (fn [x] (if (= "i-feed" (get x "id"))
+                                                              (assoc x "status" "confirmed" "reviewer" "审核") x)) %))
+          moved (install confirmed (assoc tap "dx" -90))]
+      (is (string? (contract/transition-error {"case" model "pid" confirmed} {"case" model "pid" moved} 1))))))
 
 (deftest pfd-anchors-are-validated-versioned-and-preserve-review-history
   (with-database
@@ -114,7 +136,7 @@
           (is (= :invalid (code-of #(store/save-version! db "drawing" "pid-signal" 2 simultaneous-decision "关系与决定同时提交")))))
         (is (= 3 (:version (store/save-version! db "drawing" "pid-signal" 2 with-signal "明确关系草稿"))))
         (let [report (:evidence (store/get-drawing-evidence db "pid-signal" 3))]
-          (is (= "1.14.0" (get report "report_version")))
+          (is (= "1.18.0" (get report "report_version")))
           (is (= "blocked" (get report "gate")))
           (is (some #(and (= "PID_SIGNAL_REVIEW_PENDING" (get % "code")) (= "signal-1" (get % "entity"))) (get report "issues")))
           (is (= signal (get-in report ["pages" 0 "signal_relations" 0]))))
@@ -409,6 +431,49 @@
         (is (= "CW" (get-in (store/get-version db "drawing" "pid-utilities" 2) [:snapshot "pid" "utilities" 0 "fluid_code"])))
         (let [downgraded (-> draft (assoc-in ["pid" "schema_version"] "0.3.0") (update "pid" dissoc "utilities"))]
           (is (= :invalid (code-of #(store/save-version! db "drawing" "pid-utilities" 2 downgraded "降级")))))))))
+
+(deftest proposed-utility-pipes-are-validated
+  (let [model (get (sample) "case")
+        pipe {"id" "ut-cws" "fluid_code" "CWS" "unit_id" "exchanger-01" "basis" "典型候选，待核对"
+              "position" nil "direction" "supply" "tap" {"side" "right" "fraction" 0.75}}
+        pid {"schema_version" "0.4.0" "source_version" 1 "items" [] "signals" [] "lines" [] "utilities" [pipe]}]
+    (is (contract/valid-pid? model pid))
+    (is (contract/valid-pid? model (assoc-in pid ["utilities" 0 "position"] {"x" 42 "y" 100})))
+    (doseq [bad [(dissoc pipe "tap") (assoc pipe "direction" "unknown")
+                 (assoc-in pipe ["tap" "fraction"] 1.5) (assoc-in pipe ["tap" "side"] "invalid")]]
+      (is (not (contract/valid-pid? model (assoc pid "utilities" [bad])))))))
+
+(deftest relief-candidates-require-explicit-protected-device-and-offset
+  (let [model (get (sample) "case")
+        relief {"id" "psv-candidate" "fluid_code" "PSV" "unit_id" "column-01" "basis" "典型候选，待审核"
+                "position" nil "direction" "return" "tap" {"side" "top" "fraction" 0.5}
+                "kind" "relief" "valve_offset" {"x" -130 "y" -180}}
+        pid {"schema_version" "0.4.0" "source_version" 1 "items" [] "signals" [] "lines" [] "utilities" [relief]}]
+    (is (contract/valid-pid? model pid))
+    (is (contract/valid-pid? model (assoc-in pid ["utilities" 0 "tag"] "PSV-101")))
+    (is (not (contract/valid-pid? model (assoc pid "utilities" [(assoc relief "tag" "PSV-101")
+                                                                     (assoc relief "id" "other" "tag" "psv-101")]))))
+    (let [view (tables/project {:id "sample" :version 1 :snapshot (assoc (sample) "pid" pid)})
+          row (first (filter #(= "pid-relief:psv-candidate" (get % "id")) (get-in view [:pid_valves :rows])))]
+      (is (= "安全阀（泄放候选）" (get row "function")))
+      (is (= "待审核" (get row "status")))
+      (is (str/includes? (get row "stream") "column-01")))
+    (doseq [bad [(dissoc relief "valve_offset") (assoc relief "unit_id" "missing")
+                 (assoc relief "direction" "supply") (assoc-in relief ["valve_offset" "x"] 1001)]]
+      (is (not (contract/valid-pid? model (assoc pid "utilities" [bad])))))))
+
+(deftest utility-valves-require-an-existing-directed-utility
+  (let [model (get (sample) "case")
+        utility {"id" "ut-cws" "fluid_code" "CWS" "unit_id" "exchanger-01" "basis" "待工程核对"
+                 "position" nil "direction" "supply" "tap" {"side" "right" "fraction" 0.75}}
+        valve {"id" "cv" "kind" "valve" "stream_id" "utility:ut-cws" "function" "调节阀" "tag" nil
+               "status" "proposed" "reviewer" nil "note" "候选" "position" nil
+               "pfd_anchor" {"distance" 0.5 "offset" 0}}
+        pid {"schema_version" "0.4.0" "source_version" 1 "items" [valve] "signals" [] "lines" [] "utilities" [utility]}]
+    (is (contract/valid-pid? model pid))
+    (is (not (contract/valid-pid? model (assoc pid "utilities" []))))
+    (is (not (contract/valid-pid? model (assoc-in pid ["items" 0 "stream_id"] "utility:missing"))))
+    (is (not (contract/valid-pid? model (assoc-in pid ["utilities" 0] (dissoc utility "direction" "tap")))))))
 
 (deftest candidate-specifications-require-basis-and-invalidate-review
   (with-database

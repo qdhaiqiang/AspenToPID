@@ -1,5 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import portExit from '../src/cljs/aspen_to_pid/frontend/port-exit-router.js';
+
+test('相向端口上的两条独立自动管线分开转弯，手工折点保持原值', () => {
+  function unit(id, x, y, height, ports) {
+    const box = {x, y, width:144, height};
+    return {id, getBBox: () => box, getData: () => ({entityKind:'unit', portPositions:ports})};
+  }
+  function stream(id, source, sourcePort, target, targetPort) {
+    return {id, getSource: () => ({cell:source.id, port:sourcePort}), getTarget: () => ({cell:target.id, port:targetPort}),
+      getData: () => ({entityKind:'stream'})};
+  }
+  const tower = unit('tower',0,350,470,[{id:'top',side:'top',x:72,y:0}]);
+  const cooler = unit('cooler',0,50,200,[{id:'in',side:'top',x:72,y:0},{id:'out',side:'bottom',x:72,y:200}]);
+  const drum = unit('drum',450,320,120,[{id:'in',side:'left',x:0,y:60}]);
+  const vapor = stream('vapor',tower,'top',cooler,'in'), liquid = stream('liquid',cooler,'out',drum,'in');
+  const nodes = {tower,cooler,drum};
+  const graph = {getCellById:id=>nodes[id], getNeighbors:n=>n===cooler ? [tower,drum] : [cooler],
+    getConnectedEdges:n=>[vapor,liquid].filter(e=>[e.getSource().cell,e.getTarget().cell].includes(n.id))};
+  const route = (cell,vertices=[]) => portExit.route(points=>points,null,vertices,{}, {cell,graph});
+  const [top] = route(vapor), [bottom] = route(liquid);
+  assert.ok(top.y > bottom.y && top.y < 350 && bottom.y > 250);
+  assert.ok(top.x < 0 && bottom.x > 144);
+  const manual = [{x:125,y:235}];
+  assert.equal(route(vapor,manual),manual);
+  cooler.getBBox().x += 100;
+  assert.deepEqual(route(vapor),[]);
+});
 import router from '../src/cljs/aspen_to_pid/frontend/adaptive-router.js';
 
 test('自动走线依次缩小间距及加大网格，只有最终正交回退才标记提示', () => {

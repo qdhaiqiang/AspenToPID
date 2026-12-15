@@ -32,6 +32,21 @@ test('生成的可编辑图包含映射图例、物流名称及独立连接', as
   assert.equal(edge.labels[0].attrs.label.text, '换热后物流');
 });
 
+test('同类型设备可独立选择图例，丢失绑定不得静默回退', async () => {
+  const model = structuredClone(data);
+  const original = model.units.find(unit => unit.id === 'exchanger-01');
+  model.units.push({...structuredClone(original), id:'exchanger-02'});
+  const library = [...symbols, {id:'heat-alt', kind:'heat-exchanger', shape:'rect', color:'#ffffff'}];
+  model.drawing_rules = {unit_symbols:{'exchanger-01':{symbol_id:'heat-alt', source_reference:'用户选择'}}};
+  const graph = await diagram.layoutDiagram(model, library, mapping);
+  assert.equal(graph.nodes.find(node => node.id === 'unit:exchanger-01').data.symbolId, 'heat-alt');
+  assert.equal(graph.nodes.find(node => node.id === 'unit:exchanger-02').data.symbolId, 'heat');
+  model.drawing_rules.unit_symbols['exchanger-01'].symbol_id = 'missing';
+  const missing = await diagram.layoutDiagram(model, library, mapping);
+  assert.equal(missing.nodes.find(node => node.id === 'unit:exchanger-01').data.missingSymbol, true);
+  assert.equal(missing.nodes.find(node => node.id === 'unit:exchanger-02').data.symbolId, 'heat');
+});
+
 test('带底部端口的通用设备名称保持居中，长标签缩小以减少溢出', async () => {
   const model=structuredClone(data),unit=model.units[0];
   unit.tag='PRODUCT-MANIFOLD';unit.name='三产品批次切换歧管';
@@ -70,7 +85,41 @@ test('保留用户调整的节点位置和物流折点', async () => {
   assert.deepEqual(graph.edges.find(e => e.id === 'stream:cooled').vertices, [{ x: 50, y: 60 }]);
 });
 
-test('客户参考图按明确依据使用断线交叉，其余流程保持原有线型', async () => {
+test('明确汽化返回的再沸器默认放在塔下方，已保存位置不变', async () => {
+  const model=JSON.parse(await readFile('fixtures/synthetic/methanol-water-30-99-simulation.json','utf8'));
+  const library=[...symbols,{id:'vessel',kind:'vessel',shape:'rect',color:'#ffffff'}];
+  const map={...mapping,vessel:'vessel'};
+  const graph=await diagram.layoutDiagram(model,library,map);
+  const column=graph.nodes.find(n=>n.id==='unit:column-01'),reboiler=graph.nodes.find(n=>n.id==='unit:reboiler-01');
+  assert.ok(reboiler.y>=column.y+column.height);
+  const cooler=graph.nodes.find(n=>n.id==='unit:bottom-cooler-01');
+  assert.equal(cooler.y,reboiler.y);
+  assert.ok(cooler.x>reboiler.x+reboiler.width);
+  const outlet=graph.nodes.find(n=>n.id==='boundary:out:bottoms-export');
+  assert.equal(outlet.y+outlet.height/2,cooler.y+cooler.height/2);
+  const fixed=await diagram.layoutDiagram(model,library,map,{'unit:reboiler-01':{x:20,y:40},'unit:bottom-cooler-01':{x:500,y:20}});
+  assert.deepEqual(((n)=>({x:n.x,y:n.y}))(fixed.nodes.find(n=>n.id==='unit:reboiler-01')),{x:20,y:40});
+  assert.deepEqual(((n)=>({x:n.x,y:n.y}))(fixed.nodes.find(n=>n.id==='unit:bottom-cooler-01')),{x:500,y:20});
+  const coolerFixed=await diagram.layoutDiagram(model,library,map,{'unit:bottom-cooler-01':{x:500,y:20}});
+  assert.deepEqual(((n)=>({x:n.x,y:n.y}))(coolerFixed.nodes.find(n=>n.id==='unit:bottom-cooler-01')),{x:500,y:20});
+  const routed=await diagram.layoutDiagram(model,library,map,{}, {'stream:boilup':[{x:50,y:60}]});
+  assert.deepEqual(routed.edges.find(e=>e.id==='stream:boilup').vertices,[{x:50,y:60}]);
+});
+
+test('经审核导入的 CAD 折点使用直连路由，普通折点仍保留自动路由', async () => {
+  const model = structuredClone(data);
+  const id = model.streams[0].id;
+  model.drawing_rules = {...model.drawing_rules, cad_route_streams: [id]};
+  const vertices = [{x: 200, y: 240}, {x: 300, y: 240}];
+  const graph = await diagram.layoutDiagram(model, symbols, mapping, {}, {[`stream:${id}`]: vertices});
+  const edge = graph.edges.find(e => e.id === `stream:${id}`);
+  assert.equal(edge.router.name, 'normal');
+  assert.deepEqual(edge.vertices, vertices);
+  const auto = await diagram.layoutDiagram(model, symbols, mapping);
+  assert.equal(auto.edges.find(e => e.id === `stream:${id}`).router.name, 'manhattan');
+});
+
+test('跨线样式按结构化规则选择，兼容历史参考图', async () => {
   const book = JSON.parse(await readFile('fixtures/project/t101-reference-book.json', 'utf8'));
   const s = book.book.sheets[0].snapshot;
   const reference = await diagram.layoutDiagram(s.case, s.symbols, s.mapping, s.positions, s.routes, s.label_offsets);
@@ -87,8 +136,21 @@ test('客户参考图按明确依据使用断线交叉，其余流程保持原�
   assert.ok(other.edges.every(edge => edge.connector.args.type === undefined));
   const changed = structuredClone(s.case);
   changed.engineering_basis.layout_constraints = '';
-  const noRule = await diagram.layoutDiagram(changed, s.symbols, s.mapping, s.positions, s.routes, s.label_offsets);
-  assert.ok(noRule.edges.every(edge => edge.connector.args.type === undefined));
+  changed.provenance.source_reference = '人工登记的另一个来源';
+  const stillGap = await diagram.layoutDiagram(changed, s.symbols, s.mapping, s.positions, s.routes, s.label_offsets);
+  assert.ok(stillGap.edges.every(edge => edge.connector.args.type === 'gap'));
+  changed.drawing_rules.crossing_style = 'jump';
+  const explicitJump = await diagram.layoutDiagram(changed, s.symbols, s.mapping, s.positions, s.routes, s.label_offsets);
+  assert.ok(explicitJump.edges.every(edge => edge.connector.args.type === undefined));
+  const legacy = structuredClone(s.case); delete legacy.drawing_rules.crossing_style;
+  const historical = await diagram.layoutDiagram(legacy, s.symbols, s.mapping, s.positions, s.routes, s.label_offsets);
+  assert.ok(historical.edges.every(edge => edge.connector.args.type === 'gap'));
+  legacy.drawing_rules.crossing_style = 'jump';
+  const legacyOverride = await diagram.layoutDiagram(legacy, s.symbols, s.mapping, s.positions, s.routes, s.label_offsets);
+  assert.ok(legacyOverride.edges.every(edge => edge.connector.args.type === undefined));
+  const generalGap = structuredClone(data); generalGap.drawing_rules = {crossing_style:'gap'};
+  const general = await diagram.layoutDiagram(generalGap, symbols, mapping);
+  assert.ok(general.edges.every(edge => edge.connector.args.type === 'gap'));
 });
 
 test('固定图例定义在预置数据变化后仍保留原轮廓及端口引线', async () => {
@@ -140,7 +202,7 @@ test('连续精馏参考设备图形保留显式接口方位、位号和待定�
   const stream = result.edges.find(e => e.id === 'stream:overhead');
   assert.equal(stream.source.port, 'port:column-01:top');
   assert.equal(stream.labels[1].attrs.label.text, 'S-102');
-  assert.match(stream.labels[0].attrs.label.text, /待定/);
+  assert.equal(stream.labels[0].attrs.label.text, '塔顶气相\nF: 100 kg/h');
   assert.equal(result.edges.length, demo.streams.length);
 });
 

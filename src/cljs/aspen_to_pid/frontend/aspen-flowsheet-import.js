@@ -27,15 +27,18 @@ function mapFlowsheet(source, digest) {
   unique(components.map(c=>c.id),'组分');
   const componentIds = new Set(components.map(c=>c.id));
   const units = source.blocks.map((b,index) => {
-    checkKeys(b,['id','name','tag','model_class','pfd_type','ports'],`/blocks/${index}`);
+    checkKeys(b,['id','name','tag','model_class','pfd_type','process_role','ports'],`/blocks/${index}`);
     id(b.id,'设备'); name(b.name,'设备');
     if (!Array.isArray(b.ports) || !b.ports.length) fail(`${b.id} 缺少已知端口`);
-    const ports = b.ports.map((p,portIndex) => { checkKeys(p,['id','direction','side','offset'],`/blocks/${index}/ports/${portIndex}`); id(p.id, `${b.id} 端口`); if (!['in','out'].includes(p.direction)) fail(`${b.id}/${p.id} 方向无效`);
+    const ports = b.ports.map((p,portIndex) => { checkKeys(p,['id','direction','side','offset','service','phase','process_role'],`/blocks/${index}/ports/${portIndex}`); id(p.id, `${b.id} 端口`); if (!['in','out'].includes(p.direction)) fail(`${b.id}/${p.id} 方向无效`);
       if (p.side != null && !['left','right','top','bottom'].includes(p.side)) fail(`${b.id}/${p.id} 方位无效`);
       if (p.offset != null && (typeof p.offset !== 'number' || !Number.isFinite(p.offset) || p.offset < 0.05 || p.offset > 0.95)) fail(`${b.id}/${p.id} 偏移无效`);
+      if (p.service != null && !['process','utility','unknown'].includes(p.service)) fail(`${b.id}/${p.id} 介质用途无效`);
+      if (p.phase != null && !['vapor','liquid','mixed','unknown'].includes(p.phase)) fail(`${b.id}/${p.id} 相态无效`);
+      if (p.process_role != null) id(p.process_role, `${b.id}/${p.id} 工艺角色`);
       const provenance = {};
-      for (const k of ['side','offset']) if (p[k] != null) provenance[k]={origin:'imported',source_reference:`${ref} /blocks/${index}/ports/${portIndex}/${k}`};
-      return {id:p.id,direction:p.direction,...(p.side != null ? {side:p.side} : {}),...(p.offset != null ? {offset:p.offset} : {}),...(Object.keys(provenance).length ? {field_provenance:provenance} : {})}; });
+      for (const k of ['side','offset','service','phase','process_role']) if (p[k] != null) provenance[k]={origin:'imported',source_reference:`${ref} /blocks/${index}/ports/${portIndex}/${k}`};
+      return {id:p.id,direction:p.direction,...Object.fromEntries(['side','offset','service','phase','process_role'].filter(k=>p[k] != null).map(k=>[k,p[k]])),...(Object.keys(provenance).length ? {field_provenance:provenance} : {})}; });
     unique(ports.map(p=>p.id),`${b.id} 端口`);
     // Model class alone does not establish engineering equipment or symbol.
     const type = b.pfd_type ?? 'other';
@@ -43,9 +46,11 @@ function mapFlowsheet(source, digest) {
     if (b.model_class != null && (typeof b.model_class !== 'string' || b.model_class.length > 150))
       fail(`/blocks/${index}/model_class 必须是长度不超过 150 的字符串`);
     const modelClass = b.model_class ?? '未提供';
-    return {id:b.id,name:b.name,type,ports,...(b.tag != null ? {tag:b.tag} : {}),field_provenance:{
+    if (b.process_role != null) id(b.process_role, `${b.id} 工艺角色`);
+    return {id:b.id,name:b.name,type,ports,...(b.tag != null ? {tag:b.tag} : {}),...(b.process_role != null ? {process_role:b.process_role} : {}),field_provenance:{
       name:{origin:'imported',source_reference:`${ref} /blocks/${index}/name; Aspen 模型类别: ${modelClass}`},
       type:{origin:b.pfd_type == null ? 'unknown' : 'imported',source_reference:`${ref} /blocks/${index}/pfd_type`},
+      ...(b.process_role != null ? {process_role:{origin:'imported',source_reference:`${ref} /blocks/${index}/process_role`}} : {}),
       ...(b.tag != null ? {tag:{origin:'imported',source_reference:`${ref} /blocks/${index}/tag`}} : {})
     }};
   });

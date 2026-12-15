@@ -2,7 +2,8 @@
   "DXF 读取及比较使用请求标识，过期响应不能覆盖新的审核。")
 
 (defn context [db]
-  {:drawing_id (get-in db [:remote :drawing-id]) :version (get-in db [:remote :drawing-base])})
+  (cond-> {:drawing_id (get-in db [:remote :drawing-id]) :version (get-in db [:remote :drawing-base])}
+    (get-in db [:drawing_book :active_id]) (assoc :sheet_id (get-in db [:drawing_book :active_id]))))
 
 (defn active? [db token]
   (and (some? token) (= token (get-in db [:dxf :token]))))

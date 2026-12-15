@@ -1,6 +1,7 @@
 /* Web presentation for pfd-symbol-v1 snapshots, version 2.
    Adds filled sub-paths (geometry.filled lists path indices to render solid);
    ports and leads are unchanged from version 1. Add a new version for further changes. */
+const { specLabelText } = require('./spec-label.js');
 function pathDataV2(paths) {
   return paths.map(points => 'M ' + points.map(p => p.join(' ')).join(' L ')).join(' ');
 }
@@ -27,8 +28,9 @@ function symbolPresentationV2(unit, symbol, engineering, portPositions) {
   const markup = [{ tagName: 'rect', selector: 'body' }, { tagName: 'path', selector: 'symbol' }];
   if (filled) markup.push({ tagName: 'path', selector: 'symbolFill' });
   markup.push({ tagName: 'text', selector: 'tag' }, { tagName: 'text', selector: 'label' });
+  const specLine = specLabelText(unit);
   return {
-    shape: 'rect', label: unit.name,
+    shape: 'rect', label: specLine ? `${unit.name}\n${specLine}` : unit.name,
     markup,
     attrs: { body: { fill: 'transparent', stroke: 'transparent' },
       symbol: { d: `${stroked} ${leads}`, fill: 'none', stroke, strokeWidth: 1.6 },

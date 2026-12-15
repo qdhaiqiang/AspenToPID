@@ -203,3 +203,33 @@ test('本地文字提案长度限制阻止会下溢为零的超长小数', async
   assert.throws(()=>proposal.proposeChange(`把物流 feed 质量流量设为 ${underflow} kg/h`,manual,{}),/过长/);
   assert.equal(manual.streams[0].mass_flow_kg_h,model.streams[0].mass_flow_kg_h);
 });
+test('理论级数来源的历史塔板数需要复核，人工塔板数不误报', () => {
+  const value = structuredClone(model);
+  value.units[0].engineering_specs = {tray_count:{value:20,source_reference:'sha256:abc / requested_input/theoretical_stages'}};
+  const inspect = () => drawingBasis.basis({case:value,symbols:[],mapping:{}}).unresolved;
+  assert.ok(inspect().some(message => message.includes('不能直接视为实际塔板数')));
+  value.units[0].engineering_specs.tray_count.source_reference = '塔内件图';
+  assert.ok(!inspect().some(message => message.includes('不能直接视为实际塔板数')));
+  assert.equal(value.units[0].engineering_specs.tray_count.value,20);
+});
+test('填料段级数倒置时提示核对，不自动改写输入', () => {
+  const value=structuredClone(model);
+  value.candidate_scheme={module_basis:{packing_sections:{value:[{stage_from:7,stage_to:2}]}}};
+  const issues=drawingBasis.basis({case:value,symbols:[],mapping:{}}).unresolved;
+  assert.ok(issues.some(message=>message.includes('起始级大于结束级')));
+  assert.equal(value.candidate_scheme.module_basis.packing_sections.value[0].stage_from,7);
+});
+test('静态模块标注与结构化依据不一致时提示，删除标注不会误报', () => {
+  const value=structuredClone(model);
+  value.candidate_scheme={module_basis:{condenser_duty_kw:{value:-12},theoretical_stages:{value:20},
+    packing_sections:{value:[{stage_from:2,stage_to:6}]}}};
+  const annotations=[{id:'candidate-condenser-duty',kind:'text',text:'Aspen 模块冷凝负荷 -12 kW'},
+    {id:'candidate-column-basis',kind:'text',text:'Aspen 输入：20 理论级；填料段 2–6级（图示待核）'}];
+  const issues=()=>drawingBasis.basis({case:value,symbols:[],mapping:{},annotations}).unresolved;
+  assert.ok(!issues().some(x=>x.includes('标注与结构化依据不一致')));
+  value.candidate_scheme.module_basis.condenser_duty_kw.value=-13;
+  value.candidate_scheme.module_basis.packing_sections.value[0].stage_to=7;
+  assert.equal(issues().filter(x=>x.includes('标注与结构化依据不一致')).length,2);
+  annotations.length=0;
+  assert.ok(!issues().some(x=>x.includes('标注与结构化依据不一致')));
+});

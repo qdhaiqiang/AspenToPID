@@ -1,5 +1,5 @@
 -- :name find-asset :? :1
-SELECT id, kind, name, head_version, created_at, updated_at
+SELECT *
 FROM assets WHERE kind = :kind AND id = :id;
 
 -- :name list-assets :? :*
@@ -112,3 +112,9 @@ FROM branch_preview_records WHERE id = :id;
 -- :name list-branch-preview-records :? :*
 SELECT id, drawing_id, base_version, page_id, name, created_at
 FROM branch_preview_records WHERE drawing_id = :drawing_id ORDER BY created_at DESC, id;
+-- :name insert-cad-export-baseline! :! :n
+INSERT INTO cad_export_baselines (id, drawing_id, version, rendered_json, rendered_sha256, created_at)
+VALUES (:id, :drawing_id, :version, :rendered_json, :rendered_sha256, :created_at)
+
+-- :name find-cad-export-baseline :? :1
+SELECT id, drawing_id, version, rendered_json, rendered_sha256 FROM cad_export_baselines WHERE id = :id

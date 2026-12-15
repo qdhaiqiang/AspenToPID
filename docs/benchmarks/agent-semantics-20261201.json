@@ -1,0 +1,619 @@
+{
+  "schema_version": "synthetic-orchestration-benchmark/1",
+  "scope": "仅合成端口语义检查；不能推断完整 PFD 能力",
+  "model": "deepseek-flash",
+  "knowledge_revision": "distillation-semantics/1.0.0",
+  "cases": 6,
+  "repeats": 2,
+  "cost": "未提供计价数据，仅记录服务返回的 token 数",
+  "limitations": [
+    "不读取用户工艺数据",
+    "Pi 禁用内置工具及自动发现，但没有操作系统网络或文件系统沙箱",
+    "http-single 是同任务单次请求基准，不是现有生产意图解析器",
+    "需要另行验证复杂工艺、CAD、取消和故障边界"
+  ],
+  "results": [
+    {
+      "mode": "http-single",
+      "case_id": "total-condensation-candidate",
+      "expected": [],
+      "actual": null,
+      "correct": false,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 649,
+        "output": 512
+      },
+      "elapsed_seconds": 4.19,
+      "repeat": 1
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "total-condensation-candidate",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 2390,
+        "output": 526
+      },
+      "elapsed_seconds": 5.29,
+      "repeat": 1
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "total-condensation-candidate",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1131,
+        "output": 107
+      },
+      "elapsed_seconds": 2.67,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 1
+    },
+    {
+      "mode": "http-single",
+      "case_id": "partial-condensation-extra-vapor-product",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 672,
+        "output": 285
+      },
+      "elapsed_seconds": 2.52,
+      "repeat": 1
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "partial-condensation-extra-vapor-product",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1982,
+        "output": 152
+      },
+      "elapsed_seconds": 2.67,
+      "repeat": 1
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "partial-condensation-extra-vapor-product",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1164,
+        "output": 168
+      },
+      "elapsed_seconds": 3.07,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 1
+    },
+    {
+      "mode": "http-single",
+      "case_id": "reversed-and-contradictory-role",
+      "expected": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "actual": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 630,
+        "output": 264
+      },
+      "elapsed_seconds": 2.49,
+      "repeat": 1
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "reversed-and-contradictory-role",
+      "expected": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "actual": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 2019,
+        "output": 177
+      },
+      "elapsed_seconds": 3.88,
+      "repeat": 1
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "reversed-and-contradictory-role",
+      "expected": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "actual": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1116,
+        "output": 206
+      },
+      "elapsed_seconds": 3.34,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 1
+    },
+    {
+      "mode": "http-single",
+      "case_id": "unknown-phase",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 623,
+        "output": 304
+      },
+      "elapsed_seconds": 3.01,
+      "repeat": 1
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "unknown-phase",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1901,
+        "output": 118
+      },
+      "elapsed_seconds": 2.75,
+      "repeat": 1
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "unknown-phase",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1144,
+        "output": 118
+      },
+      "elapsed_seconds": 3.12,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 1
+    },
+    {
+      "mode": "http-single",
+      "case_id": "two-phase-reboiler",
+      "expected": [],
+      "actual": [
+        "REBOILER_BOILUP_OUT_DIRECTION"
+      ],
+      "correct": false,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 625,
+        "output": 289
+      },
+      "elapsed_seconds": 2.74,
+      "repeat": 1
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "two-phase-reboiler",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1947,
+        "output": 160
+      },
+      "elapsed_seconds": 2.81,
+      "repeat": 1
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "two-phase-reboiler",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1156,
+        "output": 299
+      },
+      "elapsed_seconds": 4.11,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 1
+    },
+    {
+      "mode": "http-single",
+      "case_id": "no-explicit-role-no-inference",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 618,
+        "output": 330
+      },
+      "elapsed_seconds": 3.02,
+      "repeat": 1
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "no-explicit-role-no-inference",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1990,
+        "output": 172
+      },
+      "elapsed_seconds": 3.28,
+      "repeat": 1
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "no-explicit-role-no-inference",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1096,
+        "output": 91
+      },
+      "elapsed_seconds": 3.07,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 1
+    },
+    {
+      "mode": "http-single",
+      "case_id": "total-condensation-candidate",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 649,
+        "output": 356
+      },
+      "elapsed_seconds": 3.22,
+      "repeat": 2
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "total-condensation-candidate",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1975,
+        "output": 513
+      },
+      "elapsed_seconds": 4.92,
+      "repeat": 2
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "total-condensation-candidate",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1149,
+        "output": 93
+      },
+      "elapsed_seconds": 2.11,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 2
+    },
+    {
+      "mode": "http-single",
+      "case_id": "partial-condensation-extra-vapor-product",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 672,
+        "output": 289
+      },
+      "elapsed_seconds": 2.75,
+      "repeat": 2
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "partial-condensation-extra-vapor-product",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 2004,
+        "output": 114
+      },
+      "elapsed_seconds": 2.21,
+      "repeat": 2
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "partial-condensation-extra-vapor-product",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1182,
+        "output": 145
+      },
+      "elapsed_seconds": 2.39,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 2
+    },
+    {
+      "mode": "http-single",
+      "case_id": "reversed-and-contradictory-role",
+      "expected": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "actual": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 630,
+        "output": 219
+      },
+      "elapsed_seconds": 2.1,
+      "repeat": 2
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "reversed-and-contradictory-role",
+      "expected": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "actual": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1921,
+        "output": 83
+      },
+      "elapsed_seconds": 2.26,
+      "repeat": 2
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "reversed-and-contradictory-role",
+      "expected": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "actual": [
+        "CONDENSER_VAPOR_IN_DIRECTION",
+        "CONDENSER_VAPOR_IN_PHASE"
+      ],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1097,
+        "output": 187
+      },
+      "elapsed_seconds": 2.83,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 2
+    },
+    {
+      "mode": "http-single",
+      "case_id": "unknown-phase",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 623,
+        "output": 223
+      },
+      "elapsed_seconds": 2.32,
+      "repeat": 2
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "unknown-phase",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 2006,
+        "output": 198
+      },
+      "elapsed_seconds": 2.94,
+      "repeat": 2
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "unknown-phase",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1210,
+        "output": 83
+      },
+      "elapsed_seconds": 2.43,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 2
+    },
+    {
+      "mode": "http-single",
+      "case_id": "two-phase-reboiler",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 625,
+        "output": 433
+      },
+      "elapsed_seconds": 3.56,
+      "repeat": 2
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "two-phase-reboiler",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 2018,
+        "output": 211
+      },
+      "elapsed_seconds": 2.91,
+      "repeat": 2
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "two-phase-reboiler",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1208,
+        "output": 121
+      },
+      "elapsed_seconds": 2.21,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 2
+    },
+    {
+      "mode": "http-single",
+      "case_id": "no-explicit-role-no-inference",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 1,
+      "tool_calls": 0,
+      "tokens": {
+        "input": 618,
+        "output": 211
+      },
+      "elapsed_seconds": 2.4,
+      "repeat": 2
+    },
+    {
+      "mode": "http-tool-loop",
+      "case_id": "no-explicit-role-no-inference",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1898,
+        "output": 92
+      },
+      "elapsed_seconds": 1.97,
+      "repeat": 2
+    },
+    {
+      "mode": "pi-tool-loop",
+      "case_id": "no-explicit-role-no-inference",
+      "expected": [],
+      "actual": [],
+      "correct": true,
+      "provider_calls": 2,
+      "tool_calls": 1,
+      "tokens": {
+        "input": 1201,
+        "output": 75
+      },
+      "elapsed_seconds": 1.7,
+      "exit_code": 0,
+      "error": null,
+      "repeat": 2
+    }
+  ]
+}

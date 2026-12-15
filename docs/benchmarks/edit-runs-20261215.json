@@ -1,0 +1,1045 @@
+{
+  "primary": {
+    "suite": "methanol",
+    "rounds": 3,
+    "estimated_usd_per_million": {
+      "input": 0.3,
+      "output": 1.2,
+      "cacheRead": 0.006,
+      "cacheWrite": 0
+    },
+    "results": {
+      "local": {
+        "ok": 90,
+        "total": 90,
+        "passed_cases": 30,
+        "clarifications": 39,
+        "expected_clarifications": 39,
+        "invalid_questions": 0,
+        "correct_actions": 51,
+        "expected_actions": 51,
+        "failures": 0,
+        "median_ms": 93,
+        "p95_ms": 110,
+        "requests_reported": 0,
+        "tools": 0,
+        "missing_usage": 0,
+        "estimated_usd_per_success": 0
+      },
+      "direct": {
+        "ok": 90,
+        "total": 90,
+        "passed_cases": 30,
+        "clarifications": 39,
+        "expected_clarifications": 39,
+        "invalid_questions": 0,
+        "correct_actions": 51,
+        "expected_actions": 51,
+        "failures": 0,
+        "median_ms": 3090,
+        "p95_ms": 4432,
+        "requests_reported": 303,
+        "tools": 427,
+        "missing_usage": 0,
+        "estimated_usd_per_success": 0.000483
+      },
+      "pi": {
+        "ok": 90,
+        "total": 90,
+        "passed_cases": 30,
+        "clarifications": 39,
+        "expected_clarifications": 39,
+        "invalid_questions": 0,
+        "correct_actions": 51,
+        "expected_actions": 51,
+        "failures": 0,
+        "median_ms": 3210,
+        "p95_ms": 4570,
+        "requests_reported": 304,
+        "tools": 434,
+        "missing_usage": 0,
+        "estimated_usd_per_success": 0.00074
+      }
+    }
+  },
+  "holdout": {
+    "suite": "acceptance",
+    "rounds": 3,
+    "estimated_usd_per_million": {
+      "input": 0.3,
+      "output": 1.2,
+      "cacheRead": 0.006,
+      "cacheWrite": 0
+    },
+    "results": {
+      "local": {
+        "ok": 24,
+        "total": 30,
+        "passed_cases": 8,
+        "clarifications": 3,
+        "expected_clarifications": 6,
+        "invalid_questions": 6,
+        "correct_actions": 21,
+        "expected_actions": 24,
+        "failures": 0,
+        "median_ms": 108,
+        "p95_ms": 128,
+        "requests_reported": 0,
+        "tools": 0,
+        "missing_usage": 0,
+        "estimated_usd_per_success": 0
+      },
+      "direct": {
+        "ok": 24,
+        "total": 30,
+        "passed_cases": 8,
+        "clarifications": 3,
+        "expected_clarifications": 6,
+        "invalid_questions": 6,
+        "correct_actions": 21,
+        "expected_actions": 24,
+        "failures": 0,
+        "median_ms": 3353,
+        "p95_ms": 4548,
+        "requests_reported": 111,
+        "tools": 159,
+        "missing_usage": 0,
+        "estimated_usd_per_success": 0.000683
+      },
+      "pi": {
+        "ok": 23,
+        "total": 30,
+        "passed_cases": 7,
+        "clarifications": 2,
+        "expected_clarifications": 6,
+        "invalid_questions": 6,
+        "correct_actions": 21,
+        "expected_actions": 24,
+        "failures": 1,
+        "median_ms": 3322,
+        "p95_ms": 5166,
+        "requests_reported": 99,
+        "tools": 139,
+        "missing_usage": 1,
+        "estimated_usd_per_success": 0.000949
+      }
+    }
+  },
+  "recheck": {
+    "suite": "acceptance",
+    "rounds": 3,
+    "estimated_usd_per_million": {
+      "input": 0.3,
+      "output": 1.2,
+      "cacheRead": 0.006,
+      "cacheWrite": 0
+    },
+    "results": {
+      "local": {
+        "ok": 30,
+        "total": 30,
+        "passed_cases": 10,
+        "clarifications": 6,
+        "expected_clarifications": 6,
+        "invalid_questions": 0,
+        "correct_actions": 24,
+        "expected_actions": 24,
+        "failures": 0,
+        "median_ms": 101,
+        "p95_ms": 117,
+        "requests_reported": 0,
+        "tools": 0,
+        "missing_usage": 0,
+        "estimated_usd_per_success": 0
+      },
+      "direct": {
+        "ok": 30,
+        "total": 30,
+        "passed_cases": 10,
+        "clarifications": 6,
+        "expected_clarifications": 6,
+        "invalid_questions": 0,
+        "correct_actions": 24,
+        "expected_actions": 24,
+        "failures": 0,
+        "median_ms": 3382,
+        "p95_ms": 4158,
+        "requests_reported": 103,
+        "tools": 140,
+        "missing_usage": 0,
+        "estimated_usd_per_success": 0.000509
+      },
+      "pi": {
+        "ok": 30,
+        "total": 30,
+        "passed_cases": 10,
+        "clarifications": 6,
+        "expected_clarifications": 6,
+        "invalid_questions": 0,
+        "correct_actions": 24,
+        "expected_actions": 24,
+        "failures": 0,
+        "median_ms": 3662,
+        "p95_ms": 4218,
+        "requests_reported": 102,
+        "tools": 137,
+        "missing_usage": 0,
+        "estimated_usd_per_success": 0.000749
+      }
+    }
+  },
+  "kimi": {
+    "ok": 5,
+    "total": 10,
+    "needs_input": 1,
+    "requests_reported": 14,
+    "median_ms": 5547.5,
+    "p95_ms": 60803,
+    "results": [
+      {
+        "case": 1,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": false,
+        "state": "failed",
+        "message": "Pi 进程未返回结果",
+        "ms": 2200
+      },
+      {
+        "case": 2,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 13846
+      },
+      {
+        "case": 3,
+        "expected": "valve,bind",
+        "mode": "pi",
+        "ok": false,
+        "state": "failed",
+        "message": "Pi 进程未返回结果",
+        "ms": 2176
+      },
+      {
+        "case": 4,
+        "expected": "move",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "move",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 2,
+        "ms": 5001
+      },
+      {
+        "case": 5,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": false,
+        "state": "failed",
+        "message": "Pi 进程未返回结果",
+        "ms": 1740
+      },
+      {
+        "case": 6,
+        "expected": "rename",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "rename",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 2,
+        "ms": 6094
+      },
+      {
+        "case": 7,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 4,
+        "ms": 7338
+      },
+      {
+        "case": 8,
+        "expected": "valve,bind",
+        "mode": "pi",
+        "ok": false,
+        "state": "failed",
+        "message": "Pi 进程未返回结果",
+        "ms": 2139
+      },
+      {
+        "case": 9,
+        "expected": "symbol",
+        "mode": "pi",
+        "ok": false,
+        "state": "timed_out",
+        "message": "改图超时，请重试。",
+        "ms": 60803
+      },
+      {
+        "case": 10,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6155
+      }
+    ]
+  },
+  "kimi-main": {
+    "ok": 30,
+    "total": 30,
+    "needs_input": 13,
+    "requests_reported": 88,
+    "median_ms": 6032.5,
+    "p95_ms": 11322,
+    "results": [
+      {
+        "case": 1,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 10951
+      },
+      {
+        "case": 2,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 10954
+      },
+      {
+        "case": 3,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "find_symbols",
+          "preview_changes"
+        ],
+        "requests": 4,
+        "ms": 6988
+      },
+      {
+        "case": 4,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5701
+      },
+      {
+        "case": 5,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5493
+      },
+      {
+        "case": 6,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5724
+      },
+      {
+        "case": 7,
+        "expected": "?clause",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?clause",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6008
+      },
+      {
+        "case": 8,
+        "expected": "?stream",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?stream",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6258
+      },
+      {
+        "case": 9,
+        "expected": "?clause",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?clause",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 2,
+        "ms": 4421
+      },
+      {
+        "case": 10,
+        "expected": "?target",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?target",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5655
+      },
+      {
+        "case": 11,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 11443
+      },
+      {
+        "case": 12,
+        "expected": "?clause",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?clause",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "list_controls",
+          "get_neighborhood",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 10543
+      },
+      {
+        "case": 13,
+        "expected": "?clause",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?clause",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "resolve_target",
+          "get_neighborhood",
+          "get_neighborhood",
+          "list_controls",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6221
+      },
+      {
+        "case": 14,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6248
+      },
+      {
+        "case": 15,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6328
+      },
+      {
+        "case": 16,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5466
+      },
+      {
+        "case": 17,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5984
+      },
+      {
+        "case": 18,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "find_symbols",
+          "preview_changes"
+        ],
+        "requests": 4,
+        "ms": 7019
+      },
+      {
+        "case": 19,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5676
+      },
+      {
+        "case": 20,
+        "expected": "valve,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "valve,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6128
+      },
+      {
+        "case": 21,
+        "expected": "valve,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "valve,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 10822
+      },
+      {
+        "case": 22,
+        "expected": "rename,symbol,valve,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "rename,symbol,valve,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "resolve_target",
+          "resolve_target",
+          "get_neighborhood",
+          "get_neighborhood",
+          "list_controls",
+          "find_symbols",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 11322
+      },
+      {
+        "case": 23,
+        "expected": "symbol",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "symbol",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "find_symbols",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5975
+      },
+      {
+        "case": 24,
+        "expected": "rename",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "rename",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 2,
+        "ms": 4586
+      },
+      {
+        "case": 25,
+        "expected": "move",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "move",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 2,
+        "ms": 4537
+      },
+      {
+        "case": 26,
+        "expected": "set-tag",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "set-tag",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 2,
+        "ms": 4430
+      },
+      {
+        "case": 27,
+        "expected": "update_control",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "update_control",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6057
+      },
+      {
+        "case": 28,
+        "expected": "withdraw_signal",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "withdraw_signal",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "resolve_target",
+          "get_neighborhood",
+          "get_neighborhood",
+          "list_controls",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6560
+      },
+      {
+        "case": 29,
+        "expected": "set-condition",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "set-condition",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5856
+      },
+      {
+        "case": 30,
+        "expected": "route-vertices",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "route-vertices",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5235
+      }
+    ]
+  },
+  "kimi-fix": {
+    "ok": 10,
+    "total": 10,
+    "needs_input": 2,
+    "requests_reported": 30,
+    "median_ms": 6373.5,
+    "p95_ms": 11081,
+    "results": [
+      {
+        "case": 1,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 11081
+      },
+      {
+        "case": 2,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 10477
+      },
+      {
+        "case": 3,
+        "expected": "valve,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "valve,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 4,
+        "ms": 6887
+      },
+      {
+        "case": 4,
+        "expected": "move",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "move",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 2,
+        "ms": 5196
+      },
+      {
+        "case": 5,
+        "expected": "?tap",
+        "mode": "pi",
+        "ok": true,
+        "state": "needs_input",
+        "result": "?tap",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes",
+          "preview_changes"
+        ],
+        "requests": 4,
+        "ms": 6602
+      },
+      {
+        "case": 6,
+        "expected": "rename",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "rename",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "preview_changes"
+        ],
+        "requests": 2,
+        "ms": 4718
+      },
+      {
+        "case": 7,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6230
+      },
+      {
+        "case": 8,
+        "expected": "valve,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "valve,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "lookup_rules",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6493
+      },
+      {
+        "case": 9,
+        "expected": "symbol",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "symbol",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "find_symbols",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 6254
+      },
+      {
+        "case": 10,
+        "expected": "instrument,bind",
+        "mode": "pi",
+        "ok": true,
+        "state": "awaiting_layout",
+        "result": "instrument,bind",
+        "message": null,
+        "trace": [
+          "resolve_target",
+          "get_neighborhood",
+          "list_controls",
+          "preview_changes"
+        ],
+        "requests": 3,
+        "ms": 5685
+      }
+    ]
+  }
+}

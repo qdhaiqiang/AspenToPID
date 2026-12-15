@@ -76,12 +76,26 @@ def without_ai(environ):
 def main():
     parser = argparse.ArgumentParser(description='启动 AspenToPID，按需读取本机模型配置')
     parser.add_argument('--check', action='store_true', help='仅显示配置状态，不启动服务')
-    parser.add_argument('--no-ai', action='store_true', help='忽略模型配置，仅使用本地规则')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--pi', action='store_true', help='启用本机 Pi 改图试点，使用 Pi 账户中的 DeepSeek 配置')
+    mode.add_argument('--no-ai', action='store_true', help='忽略模型配置，仅使用本地规则')
     args = parser.parse_args()
     try:
         os.chdir(ROOT)
-        env = without_ai(os.environ) if args.no_ai else resolve_environment(os.environ, read_env(ROOT / '.env', False))
+        if args.pi:
+            if not (ROOT / 'scripts/ai-edit-worker/node_modules/@earendil-works/pi-coding-agent/package.json').is_file():
+                raise ValueError('请先运行 npm ci --prefix scripts/ai-edit-worker --ignore-scripts')
+            env = without_ai(os.environ)
+            env.update(ASPEN_EDIT_RUNS='pilot', ASPEN_P0_HOST='127.0.0.1')
+        elif args.no_ai:
+            env = without_ai(os.environ)
+            env['ASPEN_EDIT_RUNS'] = 'off'
+        else:
+            env = resolve_environment(os.environ, read_env(ROOT / '.env', False))
         if args.check:
+            if args.pi:
+                print('已安装 Pi 改图组件，限本机访问。模型为 DeepSeek Flash，调用时验证 Pi 授权。')
+                return
             endpoint = env.get('ASPEN_AI_ENDPOINT')
             print('模型：' + (env.get('ASPEN_AI_MODEL', '未配置')))
             print('服务主机：' + (urlsplit(endpoint).hostname if endpoint else '未配置'))

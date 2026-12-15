@@ -312,6 +312,8 @@
           (deliver start true)
           (is (= sha (:source_sha256 @first-write) (:source_sha256 @second-write)))
           (is (= (seq raw) (seq (:source_bytes (store/get-t101-overlay-evidence db "overlay-race" 1 "legacy" sha))))))
+        (migratus/rollback {:store :database :migration-dir "migrations" :db {:datasource (:datasource db)}}) ;; 先回退仅含迁移记录的会话表。
+        (migratus/rollback {:store :database :migration-dir "migrations" :db {:datasource (:datasource db)}}) ;; 空 CAD 基线表。
         (is (thrown? Exception (migratus/rollback {:store :database :migration-dir "migrations" :db {:datasource (:datasource db)}})))
         (is (= (seq raw) (seq (:source_bytes (store/get-t101-overlay-evidence db "overlay-test" 1 "legacy" sha)))))))))
 

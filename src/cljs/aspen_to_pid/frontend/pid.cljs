@@ -9,8 +9,12 @@
             [aspen-to-pid.frontend.remote :as remote]
             [aspen-to-pid.sheet-snapshot :as sheet-snapshot]
             ["./customer-symbols.js" :as customer-symbols]
+            ["./pump-station.js" :as pump-station]
+            ["./continuous-candidate.js" :as continuous]
             [clojure.string :as str]
             [re-frame.core :as rf]))
+
+(defn capture-before-exit! [] (canvas/capture-before-exit!))
 
 (def ^:private status-labels
   {"proposed" "待审核" "confirmed" "已确认候选" "rejected" "已拒绝" "needs-review" "待复核"})
@@ -28,10 +32,10 @@
 (defn- field-values
   "提取影响候选工程语义的字段。"
   [item]
-  (merge {:specification nil :specification_basis nil :symbol_code nil :pfd_anchor nil :symbol nil}
-         (select-keys item [:function :tag :stream_id :note :specification :specification_basis :symbol_code :pfd_anchor :symbol])))
+  (merge {:specification nil :specification_basis nil :symbol_code nil :pfd_anchor nil :equipment_anchor nil :symbol nil}
+         (select-keys item [:function :tag :stream_id :note :specification :specification_basis :symbol_code :pfd_anchor :equipment_anchor :symbol])))
 
-(def ^:private customer-symbol-options (js->clj customer-symbols/symbols :keywordize-keys true))
+(def ^:private customer-symbol-options (conj (js->clj customer-symbols/symbols :keywordize-keys true) {:file 1 :name "蒸汽疏水阀"}))
 
 (defn- symbol-option-value [file name] (str file ":" name))
 
@@ -56,7 +60,8 @@
         (and (not (str/blank? tag)) (<= (count tag) 80)
              (not-any? #(and (not= (:id item) (:id %)) (:tag %)
                              (= (str/lower-case tag) (str/lower-case (:tag %))))
-                       (get-in db [:pid :items]))))))
+                       (concat (get-in db [:pid :items])
+                               (filter #(= "relief" (:kind %)) (get-in db [:pid :utilities]))))))))
 
 (rf/reg-event-db :pid/error
                  (fn [db [_ message]] (assoc-in db [:pid-ui :message] message)))
@@ -69,8 +74,8 @@
                    (assoc-in db [:pid-ui :placement-warning]
                              (when (seq ids)
                                (str (when budget-exceeded "自动避让达到计算上限，未完成。 ")
-                                    "有 " (count ids) " 个候选无法自动避开对象包围框："
-                                    (str/join "、" (take 3 ids)) (when (> (count ids) 3) "等") "；请检查布局。")))))
+                                    "有 " (count ids) " 个候选需要调整或核对："
+                                    (str/join "、" (take 3 ids)) (when (> (count ids) 3) "等") "；请检查接点和布局。")))))
 
 (rf/reg-event-fx :pid/generate
                  (fn [{:keys [db]} _]
@@ -94,7 +99,8 @@
                    (if (and (= id (get-in db [:remote :drawing-id])) (= version (get-in db [:remote :drawing-base]))
                             (= before (remote/drawing-snapshot db)) (nil? (:pid db)))
                      (-> db (assoc :pid (:pid result)) (update :pid-ui-revision (fnil inc 0))
-                         (assoc :pid-ui {:busy? false :message "已生成候选草稿，请逐项审核并保存图纸版本。"}))
+                         (assoc :pid-ui {:busy? false :message (str "已生成候选草稿，依据图纸 V" version
+                           (when-let [items (seq (get-in result [:session_basis :materials]))] (str " 及 " (count items) " 条会话资料")) "，请逐项核对。")}))
                      (update db :pid-ui merge {:busy? false :message "生成期间图纸发生变化，未覆盖当前草稿。"}))))
 
 (rf/reg-event-db :pid/select
@@ -192,13 +198,71 @@
                            (update :pid-ui merge {:utility-form {:unit_id unit_id}
                                                   :message "已新增公用工程候选（仅声明与设备的关联，非接管）；请审核后保存图纸版本。"}))))))
 
+(rf/reg-event-db :pid/move-utility
+                 (fn [db [_ id x y context]]
+                   (let [current (first (filter #(= id (:id %)) (get-in db [:pid :utilities])))]
+                     (if (and current (= current (:before context)) (pid-drag/current? db context)
+                              (pid-drag/point? x y))
+                       (-> db (update-in [:pid :utilities]
+                                         #(mapv (fn [u] (if (= id (:id u)) (assoc u :position {:x x :y y}) u)) %))
+                           (update :pid-ui-revision (fnil inc 0)))
+                       (pid-drag/reject db context "公用工程对象已变化或版本不可编辑，请重新打开后重试。")))))
+
+(rf/reg-event-db :pid/move-relief
+                 (fn [db [_ id x y unit-x unit-y context]]
+                   (let [current (first (filter #(= id (:id %)) (get-in db [:pid :utilities])))
+                         dx (- x unit-x) dy (- y unit-y)]
+                     (if (and (= "relief" (:kind current)) (= current (:before context))
+                              (pid-drag/current? db context) (pid-drag/point? x y)
+                              (pid-drag/point? unit-x unit-y) (<= -1000 dx 1000) (<= -1000 dy 1000))
+                       (-> db (update-in [:pid :utilities]
+                                         #(mapv (fn [u] (if (= id (:id u)) (assoc u :valve_offset {:x dx :y dy}) u)) %))
+                           (update :pid-ui-revision (fnil inc 0)))
+                       (pid-drag/reject db context "泄放候选已变化或位置无效，请重新打开后重试。")))))
+
+(rf/reg-event-db :pid/relief-tag
+                 (fn [db [_ id value]]
+                   (let [current (first (filter #(= id (:id %)) (get-in db [:pid :utilities])))
+                         tag (not-empty (str/trim (or value ""))) updated (assoc current :tag tag)]
+                     (if (and (= "relief" (:kind current)) (pid-drag/editable-version? db)
+                              (true? (get-in db [:editor-server-features :pid_relief_candidates])) (valid-tag? db updated))
+                       (-> db (update-in [:pid :utilities]
+                                         #(mapv (fn [u] (if (= id (:id u)) updated u)) %))
+                           (update :pid-ui-revision (fnil inc 0)))
+                       (assoc-in db [:pid-ui :message] "泄放候选位号无效或重复。")))))
+
+(rf/reg-event-db :pid/relief-destination
+  (fn [db [_ uid value]]
+    (if (and (string? value) (<= (count value) 24) (pid-drag/editable-version? db))
+      (-> db (update-in [:pid :utilities]
+                        #(mapv (fn [u] (if (and (= uid (:id u)) (= "relief" (:kind u)))
+                                         (if (str/blank? value) (dissoc u :destination) (assoc u :destination (str/trim value))) u)) %))
+          (update :pid-ui-revision (fnil inc 0))) db)))
+
+(rf/reg-event-db :pid/utility-tap
+                 (fn [db [_ id key value]]
+                   (let [utility (first (filter #(= id (:id %)) (get-in db [:pid :utilities])))
+                         valid? (case key
+                                  :side (contains? #{"left" "right" "top" "bottom"} value)
+                                  :fraction (and (number? value) (js/Number.isFinite value) (<= 0.05 value 0.95))
+                                  false)]
+                     (if (and (:direction utility) valid? (pid-drag/editable-version? db))
+                       (-> db (update-in [:pid :utilities]
+                                         #(mapv (fn [u] (if (= id (:id u)) (assoc-in u [:tap key] value) u)) %))
+                           (update :pid-ui-revision (fnil inc 0))) db))))
+
 (rf/reg-event-db :pid/remove-utility
                  (fn [db [_ id]]
-                   (if (and (:pid db) (true? (get-in db [:editor-server-features :pid_utilities])))
+                   (cond
+                     (some #(and (= "utility" (:source_kind %)) (= id (:source_id %))) (get-in db [:pid :interlocks]))
+                     (assoc-in db [:pid-ui :message] "这条管线是保护联锁的测量来源，须保留其对象关联。")
+                     (some #(= (str "utility:" id) (:stream_id %)) (get-in db [:pid :items]))
+                     (assoc-in db [:pid-ui :message] "此管线仍有关联阀门或仪表，不能删除；请保留候选并审核关联对象。")
+                     (and (:pid db) (true? (get-in db [:editor-server-features :pid_utilities])))
                      (-> db (update-in [:pid :utilities] #(vec (remove (fn [utility] (= id (:id utility))) %)))
                          (update :pid-ui-revision (fnil inc 0))
                          (update :pid-ui merge {:message "已移除公用工程候选；已保存版本中的记录保留在历史中。"}))
-                     db)))
+                     :else db)))
 
 (rf/reg-event-db :pid/remove-line
                  (fn [db [_ stream-id]]
@@ -220,9 +284,9 @@
 (rf/reg-event-db :pid/add
                  (fn [db [_ kind id bind?]]
                    (let [stream-id (or (get-in db [:pid-ui :new-stream]) (get-in db [:case :streams 0 :id]))
-                         item (cond-> {:id id :kind kind :stream_id stream-id :function (if (= kind "valve") "阀门候选" "仪表候选")
-                                       :tag nil :status "proposed" :reviewer nil :note "人工新增候选，规格和必要性待审核" :position nil}
-                                bind? (assoc :pfd_anchor {:distance 0.5 :offset (if (= kind "valve") 0 -65)}))]
+                         item (controls/pipe-item id kind stream-id (if (= kind "valve") "阀门候选" "仪表候选")
+                                                 "人工新增候选，规格和必要性待审核"
+                                                 (when bind? {:distance 0.5 :offset (if (= kind "valve") 0 -65)}))]
                      (if (and (:pid db) stream-id (< (count (get-in db [:pid :items])) 600)
                               (or (not bind?) (true? (get-in db [:editor-server-features :pfd_control_objects]))))
                        (-> db (update-in [:pid :items] conj item) (update :pid-ui-revision (fnil inc 0))
@@ -239,18 +303,24 @@
                          values {:function function :tag (when-not (str/blank? raw-tag) raw-tag)
                                  :stream_id (:stream_id draft) :note (or (:note draft) "")
                                  :specification specification :specification_basis specification-basis
-                                 :symbol_code code :pfd_anchor (:pfd_anchor old) :symbol (:symbol draft)}
+                                 :symbol_code code :pfd_anchor (:pfd_anchor old) :equipment_anchor (:equipment_anchor old) :symbol (:symbol draft)}
                          updated (merge old values)
                          changed? (not= (field-values old) values)
                          reset? (and changed? (contains? #{"confirmed" "rejected"} (:status old)))
                          updated (cond-> updated reset? (assoc :status "needs-review" :reviewer nil))]
                      (cond
                        (nil? old) db
+                       (and (= {:file 1 :name "蒸汽疏水阀"} (:symbol values))
+                            (or (not= "valve" (:kind old))
+                                (not (str/starts-with? (or (:stream_id values) "") "utility:"))))
+                       (assoc-in db [:pid-ui :message] "蒸汽疏水阀图例目前仅支持 P&ID 公用工程候选管线。")
                        (or (str/blank? function) (> (count function) 100) (> (count (:note values)) 500)
                            (and code (or (not= "instrument" (:kind old)) (not (re-matches #"[A-Z0-9-]{1,12}" code))))
                            (not= (some? specification) (some? specification-basis))
                            (> (count (or specification "")) 500) (> (count (or specification-basis "")) 500)
-                           (not (some #(= (:id %) (:stream_id values)) (get-in db [:case :streams]))))
+                           (not (or (some #(= (:id %) (:stream_id values)) (get-in db [:case :streams]))
+                                    (some #(and (:direction %) (= (str "utility:" (:id %)) (:stream_id values)))
+                                          (get-in db [:pid :utilities])))))
                        (assoc-in db [:pid-ui :message] "请填写有效功能和关联物流；规格或量程与其依据须同时填写。")
                        (not (valid-symbol? (:symbol values))) (assoc-in db [:pid-ui :message] "图形选择无效。")
                        (not (valid-tag? db updated)) (assoc-in db [:pid-ui :message] "位号无效或与其他候选重复（含已拒绝项）。")
@@ -276,7 +346,7 @@
                #(mapv (fn [item] (if (and (contains? ids (:id item)) (contains? #{"confirmed" "rejected"} (:status item)))
                                    (assoc item :status "needs-review" :reviewer nil) item)) %))))
 
-(rf/reg-event-db :pid/add-signal
+(def add-signal
                  (fn [db [_ id]]
                    (let [{:keys [source target basis signal_type source_terminal target_terminal detail_basis]} (get-in db [:pid-ui :signal-form])
                          basis (str/trim (or basis "")) source-item (candidate db source) target-item (candidate db target)
@@ -304,11 +374,13 @@
                        (assoc-in db [:pid-ui :message] "信号类型或接点与详情依据须同时填写；详情不超过 100 字，依据不超过 500 字。")
                        (or same-pair? (>= (count signals) 600)) (assoc-in db [:pid-ui :message] "相同方向的信号草稿已存在，或关系数量已达上限。")
                        (some #(= (str/lower-case (:id %)) (str/lower-case id)) signals) (assoc-in db [:pid-ui :message] "信号关系 ID 已存在。")
-                       :else (-> db (assoc-in [:pid :schema_version] "0.2.0") (update-in [:pid :signals] (fnil conj []) signal)
+                       :else (-> db (update :pid #(assoc % :schema_version (if (contains? #{"0.3.0" "0.4.0"} (:schema_version %)) (:schema_version %) "0.2.0"))) (update-in [:pid :signals] (fnil conj []) signal)
                                  (invalidate-signal-candidates signal)
                                  (update :pid-ui-revision (fnil inc 0))
                                  (update :pid-ui merge {:signal-form {} :signal-page (quot (count signals) 20)
                                                         :message "已新增信号关系草稿，相关已决定候选退回待复核；未填写的详情仍待定，请保存。"}))))))
+
+(rf/reg-event-db :pid/add-signal add-signal)
 
 (rf/reg-event-db :pid/start-signal-edit
   (fn [db [_ id]]
@@ -375,7 +447,7 @@
               (update :pid-ui-revision (fnil inc 0))
               (update :pid-ui merge {:editing-signal nil :signal-form {} :message "已更新关系草稿；原已保存关系保留撤回记录，请保存图纸。"})))))))
 
-(rf/reg-event-db :pid/withdraw-signal
+(def withdraw-signal
                  (fn [db [_ id]]
                    (let [signal (first (filter #(= id (:id %)) (get-in db [:pid :signals])))
                          basis (str/trim (or (get-in db [:pid-ui :signal-withdrawal id]) ""))]
@@ -388,6 +460,8 @@
                                  (invalidate-signal-candidates signal)
                                  (update :pid-ui-revision (fnil inc 0))
                                  (update :pid-ui merge {:message "已撤回信号关系草稿，相关已决定候选退回待复核；原记录保留，请保存。"}))))))
+
+(rf/reg-event-db :pid/withdraw-signal withdraw-signal)
 
 (rf/reg-event-db :pid/decide
                  (fn [db [_ decision]]
@@ -411,6 +485,12 @@
                                 (not= (:kind saved-item) (:kind item))
                                 (not= (field-values saved-item) (field-values item))))
                        (assoc-in db [:pid-ui :message] "工艺或候选尚未保存或发生变化；请先保存待审核或待复核版本，再记录审核决定。")
+                       (and (= decision "rejected") (some #(= id (:sensor_id %)) (get-in db [:pid :interlocks])))
+                       (assoc-in db [:pid-ui :message] "此仪表是保护联锁的测点。请先复核联锁配置。")
+                       (and (= decision "rejected")
+                            (some (fn [row] (some #(and (= "valve" (:kind %)) (= id (:id %))) (:effects row)))
+                                  (get-in db [:pid :interlocks])))
+                       (assoc-in db [:pid-ui :message] "先在保护联锁因果矩阵中解除这个阀门的动作，再拒绝该阀门。")
                        (and (= decision "rejected")
                             (some #(and (= "draft" (:state %)) (or (= id (:source_id %)) (= id (:target_id %)))) (get-in db [:pid :signals])))
                        (assoc-in db [:pid-ui :message] "该候选仍被信号关系草稿引用，请先撤回关系。")
@@ -440,14 +520,19 @@
               [field "候选功能" :function (:function draft) 100]
               [field "位号（可待定）" :tag (:tag draft) 80]
               (when (= "instrument" (:kind item)) [field "仪表字母代号" :symbol_code (:symbol_code draft) 12])
-              (if (:pfd_anchor item)
-                [:p.hint "已绑定 PFD 物流；拖动对象可调整在线路上的位置。"]
-                [:button {:disabled (= "rejected" (:status item)) :on-click #(rf/dispatch [:pfd-control/bind (:id item)])} "绑定到 PFD 管线"])
+              (cond
+                (:equipment_anchor item) [:p.hint (str "已绑定设备 " (get-in item [:equipment_anchor :unit_id]) "；轮廓测点为待确认候选。")]
+                (:pfd_anchor item) [:p.hint (if (str/starts-with? (or (:stream_id item) "") "utility:")
+                                              "已绑定 P&ID 公用工程候选管线；拖动对象可调整位置。"
+                                              "已绑定 PFD 物流；拖动对象可调整在线路上的位置。") ]
+                :else [:button {:disabled (= "rejected" (:status item)) :on-click #(rf/dispatch [:pfd-control/bind (:id item)])} "绑定到 PFD 管线"])
               [field "规格或量程（可待定）" :specification (:specification draft) 500]
               [field "规格或量程依据" :specification_basis (:specification_basis draft) 500]
-              [:label.form-field [:span "关联物流"]
+              [:label.form-field [:span (if (:equipment_anchor item) "参考物流（测点绑定设备）" "关联物流")]
                [:select {:value (:stream_id draft) :on-change #(rf/dispatch-sync [:pid/field :stream_id (.. % -target -value)])}
-                (for [stream streams] ^{:key (:id stream)} [:option {:value (:id stream)} (str (:name stream) " [" (:id stream) "]")])]]
+                (for [stream streams] ^{:key (:id stream)} [:option {:value (:id stream)} (str (:name stream) " [" (:id stream) "]")])
+                (for [utility (get-in db [:pid :utilities]) :when (:direction utility)]
+                  ^{:key (:id utility)} [:option {:value (str "utility:" (:id utility))} (str "公用工程 " (:fluid_code utility) " [" (:id utility) "]")])]]
               [:label.form-field [:span "图面图形（客户图例；图形适用性需核对）"]
                [:select {:value (if-let [symbol (:symbol draft)] (symbol-option-value (:file symbol) (:name symbol)) "")
                          :on-change #(rf/dispatch-sync [:pid/field :symbol (parse-symbol-option (.. % -target -value))])}
@@ -474,7 +559,9 @@
 (defn- candidate-list
   "显示所有候选，包括拒绝的历史决定。"
   [db]
-  (let [items (get-in db [:pid :items]) streams (into {} (map (juxt :id :name) (get-in db [:case :streams])))]
+  (let [items (get-in db [:pid :items])
+        streams (into (into {} (map (juxt :id :name) (get-in db [:case :streams])))
+                      (map (fn [u] [(str "utility:" (:id u)) (str "公用工程 " (:fluid_code u))]) (get-in db [:pid :utilities])))]
     [:div.pid-list
      [:h3 (str "阀门与仪表候选 · " (count items))]
      (for [item items]
@@ -482,7 +569,7 @@
        [:button.pid-list-item {:class (when (= (:id item) (get-in db [:pid-ui :selected])) "selected")
                                :on-click #(rf/dispatch [:pid/select (:id item)])}
         [:span [:strong (or (:tag item) "位号待定")] " · " (:function item)
-         [:small (str (get streams (:stream_id item)) " [" (:stream_id item) "]")]]
+         [:small (if-let [unit (get-in item [:equipment_anchor :unit_id])] (str "设备 " unit " · 测点待确认") (str (get streams (:stream_id item)) " [" (:stream_id item) "]"))]]
         [:span.pid-status (get status-labels (:status item))]])]))
 
 (defn- signal-panel [db]
@@ -497,12 +584,12 @@
        [:select {:value (or (:source form) "") :on-change #(rf/dispatch-sync [:pid/signal-field :source (.. % -target -value)])}
         [:option {:value ""} "请选择起点"]
         (for [item available] ^{:key (:id item)}
-             [:option {:value (:id item)} (str (:id item) " · " (or (:tag item) "位号待定") " · 物流 " (:stream_id item))])]]
+             [:option {:value (:id item)} (str (:id item) " · " (or (:tag item) "位号待定") " · " (if-let [unit (get-in item [:equipment_anchor :unit_id])] (str "设备 " unit) (str "物流 " (:stream_id item))))])]]
       [:label.form-field [:span "信号终点候选"]
        [:select {:value (or (:target form) "") :on-change #(rf/dispatch-sync [:pid/signal-field :target (.. % -target -value)])}
         [:option {:value ""} "请选择终点"]
         (for [item available] ^{:key (:id item)}
-             [:option {:value (:id item)} (str (:id item) " · " (or (:tag item) "位号待定") " · 物流 " (:stream_id item))])]]
+             [:option {:value (:id item)} (str (:id item) " · " (or (:tag item) "位号待定") " · " (if-let [unit (get-in item [:equipment_anchor :unit_id])] (str "设备 " unit) (str "物流 " (:stream_id item))))])]]
       [:label.form-field [:span "信号关系依据"]
        [:input {:value (or (:basis form) "") :max-length 500
                 :on-change #(rf/dispatch-sync [:pid/signal-field :basis (.. % -target -value)])}]]
@@ -568,7 +655,11 @@
       (for [[key label] [[:fluid_code "介质代号（可留空）"] [:dn "DN（可留空）"] [:pipe_class "管道等级（可留空）"] [:insulation "隔热代号（可留空）"]]]
         ^{:key (name key)} [:label.form-field [:span label]
                             [:input {:value (or (get form key) "") :max-length 100 :disabled (not enabled?)
+                                     :list (when (= key :dn) "pid-dn-series")
                                      :on-change #(rf/dispatch-sync [:pid/line-field key (.. % -target -value)])}]])
+      [:datalist {:id "pid-dn-series"}
+       (for [dn [15 20 25 32 40 50 65 80 100 125 150 200 250 300 350 400 450 500 600]]
+         ^{:key dn} [:option {:value (str dn)}])]
       [:label.form-field [:span "字段依据（必填）"]
        [:input {:value (or (:basis form) "") :max-length 500 :disabled (not enabled?)
                 :on-change #(rf/dispatch-sync [:pid/line-field :basis (.. % -target -value)])}]]]
@@ -592,8 +683,8 @@
         unit-names (into {} (map (juxt :id :name) units))
         selected (or (:unit_id form) (get-in units [0 :id]))]
     [:div.pid-utilities
-     [:h3 (str "公用工程候选 · " (count utilities))]
-     [:p.hint "冷却水、蒸汽、氮气等以旗帜标注在关联设备旁，点线仅声明关联，不代表已确认接管；接管与管口待工程核对。"]
+     [:h3 (str "公用工程与泄放候选 · " (count utilities))]
+     [:p.hint "供回管线及接管位置为待确认候选；可拖动边界并调整接管位置。历史旗帜的点线仍仅表示关联。"]
      [:div.branch-form-grid
       [:label.form-field [:span "关联设备"]
        [:select {:value (or selected "") :disabled (not enabled?)
@@ -611,10 +702,194 @@
      (when (seq utilities)
        [:ul (for [utility utilities]
               ^{:key (:id utility)}
-              [:li [:p (str (:fluid_code utility) " → " (get unit-names (:unit_id utility) (:unit_id utility))
+              [:li [:p (str (if (= "relief" (:kind utility)) "保护泄放候选" (:fluid_code utility)) " → " (get unit-names (:unit_id utility) (:unit_id utility))
                             " [" (:unit_id utility) "]")]
                [:p.hint (str "依据：" (:basis utility))]
+               (when (= "relief" (:kind utility))
+                 [:label.form-field [:span "安全阀位号（待确认）"]
+                  [:input {:value (or (:tag utility) "") :max-length 80 :disabled (not enabled?)
+                           :on-change #(rf/dispatch-sync [:pid/relief-tag (:id utility) (.. % -target -value)])}]])
+               (when (:direction utility)
+                 [:div.branch-form-grid
+                  [:label.form-field [:span "候选接管方位"]
+                   [:select {:value (get-in utility [:tap :side]) :disabled (not enabled?)
+                             :on-change #(rf/dispatch [:pid/utility-tap (:id utility) :side (.. % -target -value)])}
+                    (for [[v label] [["left" "左"] ["right" "右"] ["top" "上"] ["bottom" "下"]]]
+                      ^{:key v} [:option {:value v} label])]]
+                  [:label.form-field [:span "候选接管比例（0.05–0.95）"]
+                   [:input {:type "number" :min 0.05 :max 0.95 :step 0.05 :value (get-in utility [:tap :fraction])
+                            :disabled (not enabled?)
+                            :on-change #(rf/dispatch [:pid/utility-tap (:id utility) :fraction (js/parseFloat (.. % -target -value))])}]]])
+               (when (= "relief" (:kind utility))
+                 [:label.form-field [:span "候选泄放界区"]
+                  [:input {:key (:destination utility) :default-value (:destination utility) :max-length 24 :disabled (not enabled?)
+                           :on-blur #(rf/dispatch [:pid/relief-destination (:id utility) (.. % -target -value)])}]])
                [:button {:disabled (not enabled?) :on-click #(rf/dispatch [:pid/remove-utility (:id utility)])} "移除"]])])]))
+
+(defn detail-editable? [db]
+  (and (pid-drag/editable-version? db) (not (:input-loading? db)) (not (get-in db [:remote :drawing-busy?]))))
+
+(defn- missing-project-details [model pid]
+  (when (and (= "0.4.0" (:schema_version pid)) (not (and (contains? pid :pump_stations) (contains? pid :interlocks))))
+    (let [previous (clj->js pid)
+          updated (continuous/completeProjectDetails (clj->js model) previous)]
+      (when-not (identical? previous updated) (js->clj updated :keywordize-keys true)))))
+
+(rf/reg-event-db :pid/complete-project-details
+  (fn [db _]
+    (if-let [updated (and (detail-editable? db) (missing-project-details (:case db) (:pid db)))]
+      (-> db (assoc :pid updated) (update :pid-ui-revision (fnil inc 0)))
+      db)))
+
+(rf/reg-event-db :pid/interlock-action
+  (fn [db [_ row-id kind id action active?]]
+    (if (or (not (detail-editable? db))
+            (not (some #(= row-id (:id %)) (get-in db [:pid :interlocks]))))
+      db
+      (-> db
+          (update-in [:pid :interlocks]
+                     (fn [rows]
+                       (mapv (fn [row]
+                               (if (= row-id (:id row))
+                                 (update row :effects
+                                         (fn [effects]
+                                           (let [remaining (filterv #(not (and (= id (:id %)) (= kind (:kind %)))) effects)]
+                                             (cond-> remaining active? (conj {:id id :kind kind :action action})))))
+                                 row)) rows)))
+          (update :pid-ui-revision (fnil inc 0))))))
+
+(defn- pump-tag-error [db uid part value]
+  (let [model (:case db) pid (:pid db)
+        used (concat (keep :tag (concat (:units model) (:streams model) (:items pid) (:utilities pid) (:interlocks pid)))
+                     (for [station (:pump_stations pid) [key tag] (:tags station)
+                           :when (not= [uid part] [(:unit_id station) key])] tag))]
+    (cond
+      (not (and (string? value) (re-matches #"[A-Za-z0-9][A-Za-z0-9._/-]{0,23}" value)))
+      "位号应以字母或数字开头，最长 24 个字符，可使用点、下划线、斜杠和连字符。"
+      (some #(= (str/upper-case value) (str/upper-case %)) used)
+      (str "图纸中已有位号 " value "，请填写唯一位号。"))))
+
+(rf/reg-event-db :pid/pump-detail
+  (fn [db [_ uid field value part]]
+    (let [station (first (filter #(= uid (:unit_id %)) (get-in db [:pid :pump_stations])))
+          tag? (= field :tags)]
+      (if-not (and (detail-editable? db) station
+                   (if tag? (contains? (:tags station) part)
+                       (and (#{:standby :filter :minimum_flow :closed_vent :closed_drain :thermal_relief} field)
+                            (boolean? value))))
+        db
+        (if-let [message (when tag? (pump-tag-error db uid part value))]
+          (assoc-in db [:pid-ui :pump-tag-error] {:unit_id uid :message message})
+          (cond-> (update db :pid-ui dissoc :pump-tag-error)
+            (not= value (if tag? (get-in station [:tags part]) (get station field)))
+            (-> (update-in [:pid :pump_stations]
+                           #(mapv (fn [s] (if (= uid (:unit_id s))
+                                            (if tag? (assoc-in s [:tags part] value) (assoc s field value)) s)) %))
+                (update :pid-ui-revision (fnil inc 0)))))))))
+
+(defn- pump-panel [db selected-unit]
+  (let [stations (filter #(or (nil? selected-unit) (= selected-unit (:unit_id %))) (get-in db [:pid :pump_stations]))
+        disabled? (not (detail-editable? db))
+        error (get-in db [:pid-ui :pump-tag-error])]
+    (when (seq stations)
+      [(if selected-unit :div.panel :details.panel)
+       (when-not selected-unit [:summary "泵组配管详图"])
+       (for [station stations
+             :let [uid (:unit_id station)
+                   drawing (js->clj (pump-station/schematic (clj->js (:case db)) (clj->js station)) :keywordize-keys true)]]
+         ^{:key uid}
+         [:section {:data-pump-station uid}
+          [:h3 (:title drawing)]
+          [:p.hint (:basis station)]
+          [:div.form-actions
+           (for [[field name] [[:standby "备用支路 B"] [:filter "吸入口过滤器"] [:minimum_flow "最小流量返回"]
+                               [:closed_vent "密闭放空"] [:closed_drain "密闭排液"] [:thermal_relief "隔离液段热泄放"]]]
+             ^{:key field}
+             [:label [:input {:type "checkbox" :checked (get station field) :disabled disabled?
+                              :on-change #(rf/dispatch [:pid/pump-detail uid field (.. % -target -checked) nil])}] name])]
+          [:svg {:view-box "0 0 800 390" :width "100%" :role "img" :aria-label (:title drawing)}
+           (for [p (:paths drawing)]
+             ^{:key (:id p)}
+             (if-let [d (:svg p)]
+               [:path {:d d :stroke "#203c50" :fill "none" :stroke-width 0.65}]
+               [:polyline {:points (str/join " " (map #(str/join "," %) (:points p))) :stroke "#203c50" :fill "none" :stroke-width 0.65}]))
+           (for [[x y] (:dots drawing)] ^{:key [x y]} [:circle {:cx x :cy y :r 1.4 :fill "#203c50"}])
+           (for [d (:devices drawing) :let [g (get (:glyphs drawing) (keyword (:kind d)))]]
+             ^{:key (:id d)}
+             [:g
+              [:g {:transform (str "translate(" (:x d) " " (:y d) ") rotate(" (:angle d) ")")}
+               (for [[i p] (map-indexed vector (:paths g))]
+                 ^{:key i} [:path {:d (:d p) :fill (case (:fill p) "ink" "#203c50" "paper" "#fff" "none")
+                                   :stroke (if (= "ink" (:stroke p)) "#203c50" "none") :stroke-width 0.65}])
+               (for [[i t] (map-indexed vector (:texts g))]
+                 ^{:key i} [:text {:x (:x t) :y (:y t) :font-size (/ (:height t) 0.716)} (:text t)])]
+              [:text {:x (:labelX d) :y (:labelY d) :text-anchor "middle" :font-size 5.1} (:tag d)]])
+           (for [[i t] (map-indexed vector (:labels drawing))]
+             ^{:key i} [:text {:x (:x t) :y (:y t) :text-anchor (:align t) :font-size (* 1.28 (:height t))} (:text t)])]
+          [(if selected-unit :div :details)
+           [(if selected-unit :h4 :summary) "编辑支路设备与阀门位号"]
+           (when (= uid (:unit_id error)) [:p.plot-error {:role "alert"} (:message error)])
+           [:div.form-grid
+            (for [d (:devices drawing)]
+              ^{:key [(:id d) (:tag d)]}
+              [:label (str (:train d) "　" (:name d))
+               [:input {:default-value (:tag d) :max-length 24 :disabled disabled? :data-part (:id d)
+                        :on-key-down #(when (= "Enter" (.-key %)) (.blur (.-target %)))
+                        :on-blur (fn [e]
+                                   (let [input (.-target e) value (.-value input)]
+                                     (when (not= value (:tag d))
+                                       (set! (.-value input) (:tag d))
+                                       (rf/dispatch-sync [:pid/pump-detail uid :tags value (keyword (:id d))]))))}]])]]])])))
+
+(defn- interlock-panel [db target]
+  (let [pid (:pid db) model (:case db) all-rows (:interlocks pid)
+        rows (if target (filter (comp (set (:row_ids target)) :id) all-rows) all-rows)
+        disabled? (not (detail-editable? db))
+        linked (set (mapcat #(map (juxt :kind :id) (:effects %)) all-rows))
+        valves (filter #(and (= "valve" (:kind %)) (not= "rejected" (:status %))
+                             (or (contains? linked ["valve" (:id %)]) (str/starts-with? (or (:tag %) "") "SDV-")))
+                       (:items pid))
+        pumps (filter #(= "pump" (:type %)) (:units model))
+        targets (concat (for [v valves] ["valve" (:id v) "close" (str "关闭 " (or (:tag v) (:function v)))])
+                        (for [p pumps] ["pump" (:id p) "stop" (str "停 " (or (:tag p) (:name p)))]))
+        ;; Put the columns printed on this sheet first and keep other possible actions available.
+        col-order (zipmap (:columns target) (range))
+        ordered-targets (if target (sort-by #(get col-order (subvec % 0 3) (count col-order)) targets) targets)
+        sensors (into {} (map (juxt :id :tag) (:items pid)))
+        unit-names (into {} (map (juxt :id #(or (:tag %) (:name %))) (:units model)))
+        sources (into {} (concat (for [u (:units model)] [["unit" (:id u)] (or (:tag u) (:name u))])
+                                 (for [u (:utilities pid)] [["utility" (:id u)] (str (:fluid_code u) " / " (get unit-names (:unit_id u) (:unit_id u)))])))]
+    (when (seq rows)
+      [(if target :section.panel :details.panel)
+       [(if target :h3 :summary) "保护联锁因果矩阵"]
+       [:p.hint "核对起因和拟采取的动作。勾选变更后保存图纸版本，A1 图册会同步更新。"]
+       (when-let [tags (seq (map :tag (filter #(not= "manual" (:source_kind %)) rows)))]
+         [:p.hint (str "待核定设定值与单位　" (str/join "、" tags))])
+       [:div.pid-interlock-table
+        [:table
+         [:thead [:tr [:th {:scope "col"} "起因位号"] [:th {:scope "col"} "触发条件"] [:th {:scope "col"} "测点 / 对象"]
+                  (for [[kind id _ label] ordered-targets]
+                    ^{:key [kind id]} [:th {:scope "col"} label])]]
+         [:tbody
+          (for [row rows
+                :let [effects (set (map (juxt :kind :id :action) (:effects row)))]]
+            ^{:key (:id row)}
+            [:tr {:data-interlock (:id row)}
+             [:th {:scope "row"} (:tag row)] [:td (:cause row)]
+             [:td (str (when-let [tag (get sensors (:sensor_id row))] (str tag " / "))
+                       (get sources [(:source_kind row) (:source_id row)] "现场"))]
+             (for [[kind id action label] ordered-targets]
+               ^{:key [kind id]}
+               [:td [:input {:type "checkbox" :disabled disabled?
+                             :aria-label (str (:tag row) " " label) :data-effect-kind kind :data-effect-id id
+                             :checked (contains? effects [kind id action])
+                             :on-change #(rf/dispatch [:pid/interlock-action (:id row) kind id action (.. % -target -checked)])}]])])]]]])))
+
+(defn page-editor [db target]
+  (case (:kind target)
+    "pump" [pump-panel db (:unit_id target)]
+    "interlocks" [interlock-panel db target]
+    nil))
 
 (defn pfd-panel
   "在 PFD 工作区维护与物流绑定的对象及信号关系。"
@@ -646,17 +921,19 @@
   [active?]
   (let [db @(rf/subscribe [:app]) {:keys [case symbols mapping positions routes pid generation pid-ui-revision]} db
         {:keys [drawing-id drawing-base drawing-head drawing-saved drawing-busy?]} (:remote db)
-        ui (:pid-ui db) streams (:streams case) dirty? (not= (remote/drawing-snapshot db) drawing-saved)]
+        ui (:pid-ui db) streams (:streams case) dirty? (not (remote/saved-view? (remote/drawing-snapshot db) drawing-saved))]
     [:section.storage-panel.pid-panel
      [:div.section-heading [:div [:h2 "P&ID 初稿与候选审核"]
-                            [:p "阀门和仪表为独立候选，仅标明关联物流；未明确的接管和控制线不会自动绘制。"]]]
+                            [:p "已绑定的阀门随管线定位，仪表测点以引线关联；控制关系与接管仍须审核。"]]]
      [:div.form-actions
       [:button {:disabled (nil? pid) :on-click #(do (reset! shared/inspector-mode :tools) (reset! shared/show-inspector? true))} "绘图编辑"]
-      [:button {:disabled (nil? pid) :on-click #(do (reset! shared/inspector-mode :ai) (reset! shared/show-inspector? true))} "AI 自然语言改图"]
+      [:button {:on-click #(rf/dispatch [:workspace/focus-chat])} "在会话中改图"]
       [:button {:disabled (empty? (:undo-stack db)) :on-click #(rf/dispatch [:editor/undo])} "撤销"]
       [:button {:disabled (empty? (:redo-stack db)) :on-click #(rf/dispatch [:editor/redo])} "重做"]
       [:button.primary {:disabled (or (:busy? ui) (some? pid) (nil? drawing-id) (not= drawing-base drawing-head))
                         :on-click #(rf/dispatch [:pid/generate])} "生成阀门与仪表候选"]
+      (when (and active? (detail-editable? db) (missing-project-details case pid))
+        [:button {:on-click #(rf/dispatch [:pid/complete-project-details])} "补全泵组与联锁候选"])
       [:button {:disabled (or drawing-busy? (nil? drawing-id) (nil? pid) (not= drawing-base drawing-head))
                 :on-click #(rf/dispatch [:remote/save-drawing])} "保存图纸版本"]]
      (when (and drawing-id (not= drawing-base drawing-head)) [:p.table-notice "当前查看历史版本；请先恢复为最新版本后再编辑和保存。"])
@@ -685,6 +962,8 @@
          [editor db]]
         [line-panel db]
         [utility-panel db]
+        [interlock-panel db nil]
+        [pump-panel db nil]
         [:div.pid-add
          [:label "关联物流 "
           [:select {:value (or (:new-stream ui) (get-in streams [0 :id]))

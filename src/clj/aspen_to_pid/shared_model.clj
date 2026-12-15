@@ -246,6 +246,8 @@
                          (and (= "0.1.0" (get old "schema_version")) (= "0.2.0" (get model "schema_version"))))
                      (= "unreviewed" (get-in model ["provenance" "review_status"])))
         (invalid! "设备仍连接物流或含其他工艺变更；请先单独处理"))
+      (when (some #(get-in % ["case_local" "drawing_rules" "unit_symbols" unit-id]) affected)
+        (invalid! "设备在共享图页中有专属图例；请先逐页恢复类型默认图例"))
       (let [impact (mapv (fn [page] {:sheet_id (get-in page ["sheet" "id"])
                                       :position_will_remove (contains? (get-in page ["content" "positions"]) position-key)
                                       :decisions_needing_review (decided-count (get page "content"))}) affected)
@@ -411,7 +413,8 @@
         (invalid! "端口方位变更须保留最初来源；其他工艺修改请单独同步"))
       (when binding
         (doseq [page affected]
-          (let [content (get page "content") symbol-id (get-in content ["mapping" (get unit "type")])
+          (let [content (get page "content") symbol-id (or (get-in page ["case_local" "drawing_rules" "unit_symbols" unit-id "symbol_id"])
+                                                            (get-in content ["mapping" (get unit "type")]))
                 symbol (first (filter #(= symbol-id (get % "id")) (get content "symbols")))
                 anchor (first (filter #(= (get binding "port_id") (get % "id")) (get-in symbol ["catalog" "port_definitions"])))]
             (when-not (and (= symbol-id (get binding "symbol_id")) anchor
@@ -473,6 +476,8 @@
                                          (get-in b ["field_provenance" "symbol_binding"])))))
                              (map vector old-ports new-ports)))
         (invalid! "类型变更须保留首次来源、清除旧图例锚点；其他工艺修改请单独同步"))
+      (when (some #(get-in % ["case_local" "drawing_rules" "unit_symbols" unit-id]) affected)
+        (invalid! "设备在共享图页中有专属图例；请先逐页恢复类型默认图例"))
       (doseq [page affected]
         (let [content (get page "content") kind (get current "type") symbol-id (get-in content ["mapping" kind])]
           (when-not (some #(and (= symbol-id (get % "id")) (= kind (get % "kind"))) (get content "symbols"))

@@ -14,8 +14,10 @@
   (some #(= {:unit_id unit-id :port_id port-id} (get stream %)) [:from :to]))
 
 (defn- unit-symbol [db unit]
-  (let [id (get (:mapping db) (:type unit))]
-    (first (filter #(= id (:id %)) (:symbols db)))))
+  (let [bindings (get-in db [:case :drawing_rules :unit_symbols])
+        binding (or (get bindings (:id unit)) (get bindings (keyword (:id unit))))
+        id (if binding (:symbol_id binding) (get (:mapping db) (:type unit)))]
+    (first (filter #(and (= id (:id %)) (= (:kind %) (:type unit))) (:symbols db)))))
 
 (defn- record-port-changes [old updated reason]
   (reduce (fn [result field]

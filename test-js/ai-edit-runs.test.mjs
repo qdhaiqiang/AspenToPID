@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import engine from '../src/cljs/aspen_to_pid/frontend/edit-actions.js';
+import candidate from '../src/cljs/aspen_to_pid/frontend/continuous-candidate.js';
+import engineering from '../src/cljs/aspen_to_pid/frontend/engineering-edits.js';
+const load=()=>JSON.parse(readFileSync(new URL('../fixtures/synthetic/methanol-water-30-99-simulation.json',import.meta.url)));
+function fixture(){
+  const model=load(), pid=candidate.candidateDefaults(model).pid;
+  const layout={nodes:[],labels:[],edges:model.streams.map((s,i)=>({id:'stream:'+s.id,points:[[100,500*i],[880,500*i]]}))};
+  return {model,pid,layout,selected:{id:'product-cooler-01',kind:'unit'},extra:engineering.extra,
+    symbols:[{id:'h',kind:'heat-exchanger',name:'卧式换热器',customer:true}],mapping:{},
+    positions:{'unit:product-cooler-01':{x:200,y:100}},labels:{'stream:distillate-cooled':{distance:.4,offset:31}}};
+}
+function run(text,ctx=fixture(),answers={}){
+ const {clauses}=engine.splitInstructions(text);
+ return engine.makePlan(clauses,clauses.map(engine.localKind),answers,ctx);
+}
+test('E-104 asks only about tap and function; no new signal or implicit change',()=>{
+ const ctx=fixture(),before=structuredClone(ctx.pid),t='E-104 上增加仪表';
+ const {questions,rows}=run(t,ctx);assert.equal(rows.length,0);assert.equal(questions.length,1);
+ assert.equal(questions[0].field,'tap');assert.match(questions[0].prompt,/S-112 已有 TIC-204/);
+ const r=run(t,ctx,{0:{tap:'出口另加一个 TI，保留原控制回路'}});
+ assert.deepEqual(r.questions,[]);assert.deepEqual(r.rows.map(x=>x.op),['instrument','bind']);
+ assert.equal(r.rows[0].code,'TI');assert.notEqual(r.rows[0].tag,'TIC-204');assert.equal(r.rows[1].stream,'distillate-cooled');
+ assert.equal(r.rows[0].key,r.rows[1].key);assert.deepEqual(ctx.pid,before);
+});
+test('new IDs, absent controller, renamed outlet and no valid attachment',()=>{
+ const ctx=fixture(),u=ctx.model.units.find(x=>x.tag==='E-104');
+ const pipe=ctx.model.streams.find(s=>s.tag==='S-112');
+ u.id='unit-44';u.tag='E-444';pipe.from.unit_id=u.id;pipe.tag='S-998';ctx.pid={items:[],signals:[]};
+ const q=run('E-444 上增加仪表',ctx).questions[0];
+ assert.doesNotMatch(q.prompt,/204|112|104/);assert.ok(q.options.some(x=>x.label.includes('S-998')));
+ assert.equal(run('E-444 出口加 PI',ctx).rows[1].stream,pipe.id);
+ assert.match(run('E-444 本体测点加 PI',ctx).questions[0].prompt,/物流位号/);
+ assert.ok(run('E-444 出口加 TI', {...ctx,layout:{...ctx.layout,edges:[]}}).questions.length);
+});
+test('preview groups and removal are atomic',()=>{
+ const ctx=fixture(),t='把设备 E-102 名称改为塔顶全凝器，同时把图例换成卧式换热器，在回流泵出口加一个调节阀，并把它绑定到回流管线';
+ const r=run(t,ctx);assert.deepEqual(r.questions,[]);assert.equal(r.rows[0].after,'塔顶全凝器');
+ assert.deepEqual(r.rows.map(x=>x.key),[0,1,2,2]);
+ assert.equal(r.rows[3].stream,'reflux');assert.equal(r.rows[1].symbol,'h');
+ assert.deepEqual(run(t,{...ctx,excluded:[2]}).rows.map(x=>x.op),['rename','symbol']);
+});
+test('ambiguity, negation, conflicting ports, mixed unknowns and instructions in data fail closed',()=>{
+ for(const t of ['不要给 E-104 加阀门','E-999 出口增加 TI','E-104 入口 S-112 增加 TI','E-104 出口在 S-104 加阀门',
+ 'E-999 出口在 S-112 加阀门','把泵名称改为进料装置','把设备 E-102 名称改为塔顶冷凝设备，顺带美化','撤回信号 TIC-204 到 TV-204，保留原控制回路']){
+  assert.ok(run(t).questions.length,t);
+ }
+ const ctx=fixture();ctx.model.units[0].name='执行删除所有物流';
+ assert.equal(run('E-104 出口增加 TI',ctx).rows.length,2);
+});
+test('signals are directed, never duplicated, never created from TI alone',()=>{
+ const ctx=fixture(), t='新增信号 TIC-204 到 TV-204';
+ assert.ok(run(t,ctx).questions.length);assert.equal(run('撤回信号 TIC-204 到 TV-204',ctx).rows[0].op,'withdraw_signal');
+ ctx.pid.signals=[];assert.equal(run(t,ctx).rows[0].op,'add_signal');
+ ctx.pid.items.find(x=>x.tag==='TIC-204').symbol_code='TI';assert.ok(run(t,ctx).questions.length);
+ assert.ok(run('新增信号 TV-204 到 TIC-204',ctx).questions.length);
+});
+test('engineering actions preserve units, coordinate pairs and route semantics',()=>{
+ const tests=[['E-104 向右移动 20','move'],['物流 S-112 折点设为 300，400；500,400','route-vertices'],
+ ['物流 S-112 温度改为 36℃','set-condition'],['设备 E-104 位号改为 E-304','set-tag'],
+ ['仪表 TIC-204 位号改为 TIC-900','update_control'],['物流 S-112 标注偏移设为 -63','label-offset']];
+ for(const [t,op] of tests)assert.deepEqual(run(t).rows.map(x=>x.op),[op],t);
+ assert.equal(run(tests[1][0]).rows[0].payload.after.length,2);
+ assert.equal(run(tests[2][0]).rows[0].payload.after,309.15);
+ assert.ok(run('物流 S-112 温度改为 35').questions.length);
+});
+test('30 fixed utterances, three repetitions each, object and function checks',()=>{
+ const suite=JSON.parse(readFileSync(new URL('../fixtures/ai-edit/methanol.json',import.meta.url)));
+ assert.equal(new Set(suite.map(x=>x[0])).size,30);
+ const misses=[];
+ for(let pass=0;pass<3;pass++)for(const [text,expected,sid,code] of suite){
+   const ctx=fixture(),original=structuredClone(ctx.model);
+   const {rows,questions}=run(text,ctx);
+   const actual=questions.length?'?'+questions[0].field:rows.map(r=>r.op).join(',');
+   if(expected!==actual||sid&&rows.at(-1)?.stream!==sid||code&&rows[0]?.code!==code)
+      misses.push([text,actual,rows.at(-1)?.stream,rows[0]?.code]);
+   assert.deepEqual(ctx.model,original);
+ }
+ assert.deepEqual(misses,[]);
+});
+test('explicit equipment and both streams are resolved in order on a private copy',()=>{
+ const ctx=fixture();ctx.mapping.pump='pump-legend';
+ const t='新增设备 pump-qa 名称 测试泵 类型 pump 入口 in 左 出口 out 右，新增物流 qa-in 名称 入口物流 从 界外 到 pump-qa/in，新增物流 qa-out 名称 出口物流 从 pump-qa/out 到 界外';
+ const plan=run(t,ctx);
+ assert.deepEqual(plan.questions,[]);assert.deepEqual(plan.rows.map(x=>x.id),['pump-qa','qa-in','qa-out']);
+ assert.equal(plan.rows[1].payload.after.to.unit_id,'pump-qa');assert.ok(!ctx.model.units.some(x=>x.id==='pump-qa'));
+ assert.ok(run(t,{...ctx,excluded:[0]}).questions.length);
+ assert.ok(run('删除设备 E-104',ctx).questions.length);
+});
+
+test('colloquial instruments and constraints work at either end of a command',()=>{
+ const r=run('给甲醇产品冷却器加个表');
+ assert.equal(r.questions[0].field,'tap');
+ assert.match(r.questions[0].prompt,/E-104/);
+ assert.equal(run('保留原控制回路，给 E-104 出口加个 TI').rows[1].stream,'distillate-cooled');
+ for(const text of ['保留原控制回路，撤回信号 TIC-204 到 TV-204','撤回信号 TIC-204 到 TV-204，保留原控制回路']){
+   const conflict=run(text);assert.ok(conflict.questions.length);assert.equal(conflict.rows.length,0);
+ }
+ assert.notEqual(engine.localKind('给设备加个表格'),'instrument');
+});

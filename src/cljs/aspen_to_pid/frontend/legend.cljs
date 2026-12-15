@@ -5,7 +5,7 @@
             [re-frame.core :as rf]
             ["./diagram.js" :as diagram] ["./customer-symbols-v2.js" :as customer-symbols] ["./symbol-fingerprint.js" :as symbol-fingerprint]))
 
-(defn- symbol-preview
+(defn symbol-preview
   "显示设备图例及自定义矢量图形。"
   [symbol]
   (let [snapshot (when (:geometry_snapshot symbol) (clj->js (:geometry_snapshot symbol)))
@@ -300,7 +300,7 @@
         kinds (state/all-kinds db)]
     [:section.legend-panel
      [:div.section-heading [:div [:h2 "图例管理"]
-                            [:p "编辑先保存在本地草稿；请在“图纸版本”中保存图例版本。示意图例未经规范审核。"]]]
+                            [:p "图例和设备类型映射由所有会话共享。编辑后点击“保存图例版本”。"]]]
      (when library-error [:p.error-message {:role "alert"} library-error])
      (when library-message [:p.hint {:role "status"} library-message])
      [customer-symbol-library]

@@ -29,6 +29,112 @@
       "maxLength": 200,
       "pattern": "\\S"
     },
+    "candidate_scheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "status",
+        "source_reference",
+        "bindings"
+      ],
+      "properties": {
+        "id": {
+          "const": "continuous-distillation"
+        },
+        "version": {
+          "const": "1.0.0"
+        },
+        "status": {
+          "const": "assumption"
+        },
+        "source_reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        },
+        "module_basis": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "condenser_duty_kw": {
+              "$ref": "#/$defs/sourced-module-duty"
+            },
+            "reboiler_duty_kw": {
+              "$ref": "#/$defs/sourced-module-duty"
+            },
+            "theoretical_stages": {
+              "$ref": "#/$defs/sourced-module-stages"
+            },
+            "packing_sections": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "source_reference"
+              ],
+              "properties": {
+                "source_reference": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "pattern": "\\S"
+                },
+                "value": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "stage_from",
+                      "stage_to"
+                    ],
+                    "properties": {
+                      "stage_from": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      "stage_to": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "bindings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "column_id",
+            "feed_stream_id",
+            "distillate_stream_id",
+            "bottoms_stream_id"
+          ],
+          "properties": {
+            "column_id": {
+              "$ref": "#/$defs/id"
+            },
+            "feed_stream_id": {
+              "$ref": "#/$defs/id"
+            },
+            "distillate_stream_id": {
+              "$ref": "#/$defs/id"
+            },
+            "bottoms_stream_id": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      }
+    },
     "provenance": {
       "type": "object",
       "additionalProperties": false,
@@ -301,6 +407,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "candidate_scheme": {
+          "$ref": "#/properties/field_provenance/properties/title"
+        },
         "title": {
           "type": "object",
           "additionalProperties": false,
@@ -376,6 +485,53 @@
         "require_verified_balance": {
           "type": "boolean"
         },
+        "crossing_style": {
+          "enum": [
+            "jump",
+            "gap"
+          ]
+        },
+        "cad_route_streams": {
+          "type": "array",
+          "maxItems": 300,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "pid_cad_route_streams": {
+          "type": "array",
+          "maxItems": 300,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "unit_symbols": {
+          "type": "object",
+          "maxProperties": 100,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "symbol_id",
+              "source_reference"
+            ],
+            "properties": {
+              "symbol_id": {
+                "$ref": "#/$defs/id"
+              },
+              "source_reference": {
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
         "basis": {
           "type": "string",
           "maxLength": 500
@@ -391,6 +547,46 @@
     }
   },
   "$defs": {
+    "sourced-module-duty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "source_reference"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": -1000000000000,
+          "maximum": 1000000000000
+        },
+        "source_reference": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "sourced-module-stages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "source_reference"
+      ],
+      "properties": {
+        "value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "source_reference": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "\\S"
+        }
+      }
+    },
     "id": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
@@ -576,10 +772,37 @@
             }
           }
         },
+        "service": {
+          "enum": [
+            "process",
+            "utility",
+            "unknown"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "vapor",
+            "liquid",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "process_role": {
+          "$ref": "#/$defs/id"
+        },
         "field_provenance": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "service": {
+              "$ref": "#/$defs/port/properties/field_provenance/properties/side"
+            },
+            "phase": {
+              "$ref": "#/$defs/port/properties/field_provenance/properties/side"
+            },
+            "process_role": {
+              "$ref": "#/$defs/port/properties/field_provenance/properties/side"
+            },
             "side": {
               "type": "object",
               "additionalProperties": false,
@@ -759,6 +982,9 @@
         "type": {
           "$ref": "#/$defs/id"
         },
+        "process_role": {
+          "$ref": "#/$defs/id"
+        },
         "ports": {
           "type": "array",
           "minItems": 1,
@@ -780,6 +1006,9 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "process_role": {
+              "$ref": "#/$defs/unit/properties/field_provenance/properties/type"
+            },
             "name": {
               "type": "object",
               "additionalProperties": false,
@@ -983,6 +1212,113 @@
               }
             }
           }
+        },
+        "engineering_specs": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "material": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "source_reference"
+              ],
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "\\S"
+                },
+                "source_reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "pattern": "\\S"
+                }
+              }
+            },
+            "inner_diameter_mm": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "tangent_height_mm": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "length_mm": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "volume_m3": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "tray_count": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "source_reference"
+              ],
+              "properties": {
+                "value": {
+                  "type": "integer",
+                  "maximum": 1000,
+                  "minimum": 1
+                },
+                "source_reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "pattern": "\\S"
+                }
+              }
+            },
+            "tray_spacing_mm": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "packing_height_mm": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "heat_exchange_area_m2": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "rated_flow_m3_h": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "head_m": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "motor_power_kw": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "weight_empty_kg": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            },
+            "weight_operating_kg": {
+              "$ref": "#/$defs/engineering_spec_entry"
+            }
+          }
+        }
+      }
+    },
+    "engineering_spec_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "source_reference"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "maximum": 1000000000000,
+          "minimum": 0.000001
+        },
+        "source_reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
         }
       }
     },

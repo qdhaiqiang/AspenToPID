@@ -25,7 +25,9 @@ class SnapshotTest(unittest.TestCase):
             self.db.executescript(file.read_text())
         self.db.execute('CREATE TABLE schema_migrations (id INTEGER PRIMARY KEY)')
         self.db.executemany('INSERT INTO schema_migrations VALUES (?)', [(x,) for x in snapshot.MIGRATIONS])
-        self.db.execute("INSERT INTO assets VALUES ('a','drawing','示例',2,'t','t')")
+        self.db.execute("INSERT INTO work_sessions VALUES ('s','示例','t','t')")
+        self.db.execute("INSERT INTO session_messages(id,session_id,role,kind,text,created_at) VALUES ('first','s','user','opening','原始要求','t')")
+        self.db.execute("INSERT INTO assets VALUES ('a','drawing','示例',2,'t','t','s')")
         for version in (1, 2):
             self.db.execute("INSERT INTO asset_versions VALUES ('a','drawing',?,?,NULL,'',?, 't')", (version, version - 1 or None, '{}'))
         raw = b'synthetic source'
@@ -47,6 +49,21 @@ class SnapshotTest(unittest.TestCase):
             self.assertEqual(conn.execute('SELECT source_bytes FROM input_source_evidence').fetchone()[0], b'synthetic source')
             self.assertEqual(conn.execute('SELECT count(*) FROM asset_versions').fetchone()[0], 2)
         self.assertFalse(Path(str(restored) + '-wal').exists())
+
+    def test_session_attachments_and_original_message_survive_restore(self):
+        content = b'synthetic attachment'
+        self.db.execute("INSERT INTO session_files(message_seq,name,media_type,purpose,sha256,content) VALUES (1,'a.png','image/png','图例',?,?)",
+                        (hashlib.sha256(content).hexdigest(), content))
+        self.db.commit()
+        self.assertEqual(snapshot.snapshot(self.source, self.out)['session_files'], 1)
+        with closing(snapshot.open_readonly(self.out)) as restored:
+            self.assertEqual(restored.execute('SELECT text,content FROM session_files JOIN session_messages ON message_seq=seq').fetchone(),
+                             ('原始要求', content))
+        self.out.unlink()
+        self.db.execute("UPDATE session_files SET content=x'01'")
+        self.db.commit()
+        with self.assertRaisesRegex(ValueError, '会话附件摘要'):
+            snapshot.snapshot(self.source, self.out)
 
     def test_reviewed_migration_list_matches_project(self):
         actual = tuple(sorted(int(path.name.split('-', 1)[0]) for path in
@@ -77,6 +94,21 @@ class SnapshotTest(unittest.TestCase):
         self.out.unlink()
         Path(str(self.out) + '-wal').write_bytes(b'keep')
         with self.assertRaises(FileExistsError): snapshot.snapshot(self.source, self.out)
+        self.assertFalse(self.out.exists())
+
+    def test_cad_baseline_is_backed_up_and_corruption_is_detected(self):
+        data = '{"version":2}'
+        digest = hashlib.sha256(data.encode()).hexdigest()
+        self.db.execute("INSERT INTO cad_export_baselines (id,drawing_id,version,rendered_json,rendered_sha256,created_at) VALUES ('b','a',2,?,?, 't')", (data, digest))
+        self.db.commit()
+        self.assertEqual(snapshot.snapshot(self.source, self.out)['cad_export_baselines'], 1)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.executescript((ROOT / 'resources/migrations/202612010001-create-cad-export-baselines.down.sql').read_text())
+        self.out.unlink()
+        self.db.execute('DROP TRIGGER cad_export_baselines_no_update')
+        self.db.execute("UPDATE cad_export_baselines SET rendered_json='{}'")
+        self.db.commit()
+        with self.assertRaisesRegex(ValueError, 'CAD 导出基线摘要'): snapshot.snapshot(self.source, self.out)
         self.assertFalse(self.out.exists())
 
     def test_bad_source_hash_rejected_without_output(self):

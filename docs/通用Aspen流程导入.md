@@ -14,7 +14,7 @@ node scripts/import-aspen-flowsheet.mjs 输入.json 新输出.json
 
 文件顶层包含 `format`、`origin`（`synthetic`、`manual` 或 `aspen-export`）、`case_id`、`title`、`simulation`、`components`、`blocks` 和 `streams`。ID 暂限定为字母、数字、点、下划线和连字符，最长 80 字符。组分包括 `id/name/cas`；设备包括 `id/name/model_class/ports`，端口包括 `id/direction`。`pfd_type` 可显式给出 `distillation-column`、`heat-exchanger`、`pump`、`vessel`、`other`，也可以填写图例管理中已登记的自定义类型编码。不指定则使用通用矩形；不会仅凭 Aspen 模型类别推测工程设备。导入自定义类型前须在当前图例库中建立该类型及默认图例；工艺 JSON 不携带图例库，需另存图例版本或完整图册以保留定义。
 
-交换文件顶层及设备、端口、物流、组分、模拟信息和量值对象中的未支持字段会被拒绝并提示位置，不会静默丢弃。可选字段还包括设备和物流 `tag`、端口 `side/offset`、模拟信息 `run_status/property_method/aspen_version`。`model_class` 最长 150 个字符，超长或类型错误会被拒绝。请在源系统保留原始文件，并在扩展约定之前确认其余字段的用途和映射。
+交换文件顶层及设备、端口、物流、组分、模拟信息和量值对象中的未支持字段会被拒绝并提示位置，不会静默丢弃。可选字段还包括设备和物流 `tag`、设备用途 `process_role`、端口 `side/offset/process_role/service/phase`、模拟信息 `run_status/property_method/aspen_version`。用途是 80 字内的标识符，`service` 可为 `process`、`utility`、`unknown`，`phase` 可为 `vapor`、`liquid`、`mixed`、`unknown`。这些字段只保留输入明确提供的数据及原始字段路径；缺失不自动推断。选中设备后可在“设备用途与端口介质”填写或修改，并记录依据；设备表投影设备用途及依据。重新导入的结构差异预览会单独列出这些字段，供用户选择。`model_class` 最长 150 个字符，超长或类型错误会被拒绝。请在源系统保留原始文件，并在扩展约定之前确认其余字段的用途和映射。
 
 物流包括 `id/name/from/to/temperature/pressure/mass_flow/mass_fractions`。每个端点必须是 `{ "kind": "boundary" }` 或 `{ "kind": "port", "unit_id": "设备 ID", "port_id": "端口 ID" }`；缺失或未知端点会被拒绝，不能当作边界。每个端口只能被一条物流使用，方向必须匹配。流量、质量分数和组分列表允许缺失，统一保留为待定；不能用零或默认组分代替。缺失流量或组成时，界面逐项提示，并列出因此无法检查质量平衡的合成单元，不将未检查误报为通过。温度与压力允许 `null`；若有值使用 `{ "value": 数字, "unit": "单位" }`。支持温度 `K`/`C`、绝压 `Pa(abs)`/`kPa(abs)`/`bar(abs)`、质量流量 `kg/h`/`kg/s`/`t/h`；表压不会当成绝压。质量分数应引用全部已列组分且合计为 1，确认不存在的组分须显式填零；部分缺项不能自动视为零，可以将整项组成留为待定。不做静默归一化。单位换算保留原始量及源路径引用。既有图纸中的部分组成保持原样，绘图依据会提示缺项；涉及的组分平衡不判为已检查。
 

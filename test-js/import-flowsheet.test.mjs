@@ -9,6 +9,19 @@ const source=JSON.parse(fs.readFileSync(new URL('../fixtures/import/synthetic-fl
 const schema=JSON.parse(fs.readFileSync(new URL('../schema/aspen-result.schema.json',import.meta.url)));
 const convert=x=>mapFlowsheet(x,'a'.repeat(64));
 const copy=()=>structuredClone(source);
+test('设备和端口工艺语义按输入保留并记录来源，未知相态不会被猜测',()=>{
+  const input=copy();
+  input.blocks[0].process_role='distillation-column';
+  Object.assign(input.blocks[0].ports[0],{service:'process',phase:'liquid',process_role:'feed'});
+  const out=convert(input), unit=out.units[0], port=unit.ports[0];
+  assert.equal(unit.process_role,'distillation-column');
+  assert.deepEqual([port.service,port.phase,port.process_role],['process','liquid','feed']);
+  assert.match(unit.field_provenance.process_role.source_reference,/\/blocks\/0\/process_role$/);
+  assert.match(port.field_provenance.phase.source_reference,/\/blocks\/0\/ports\/0\/phase$/);
+  assert.equal(createValidator(schema)(out).valid,true);
+  const missing=copy(); assert.equal(convert(missing).units[0].ports[0].phase,undefined);
+  for(const bad of ['gas','steam','']) { const data=copy(); data.blocks[0].ports[0].phase=bad; assert.throws(()=>convert(data),/相态/); }
+});
 test('multi-block topology and documented quantities survive import',()=>{
   const input=copy(); input.streams[0].temperature={value:25,unit:'C'}; input.streams[0].pressure={value:1,unit:'bar(abs)'}; input.streams[0].mass_flow={value:100/3600,unit:'kg/s'};
   const out=convert(input); assert.equal(out.units.length,3); assert.equal(out.streams[0].temperature_k,298.15); assert.equal(out.streams[0].pressure_pa_abs,100000); assert.ok(Math.abs(out.streams[0].mass_flow_kg_h-100)<1e-10);

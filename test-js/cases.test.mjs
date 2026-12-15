@@ -11,6 +11,20 @@ test('合成案例通过结构、引用与质量守恒检查', () => {
   assert.equal(validate(valid).valid, true);
   assert.deepEqual(checkSyntheticBalance(valid), []);
 });
+test('跨线样式只接受已支持的图面规则', () => {
+  for (const style of ['gap', 'jump']) assert.equal(validate({...valid,drawing_rules:{crossing_style:style}}).valid,true);
+  assert.equal(validate({...valid,drawing_rules:{crossing_style:'invented'}}).valid,false);
+});
+test('设备专属图例绑定需要明确设备、图例和选择依据', () => {
+  const value = structuredClone(valid);
+  value.drawing_rules = {unit_symbols:{'exchanger-01':{symbol_id:'heat-alt',source_reference:'客户图例'}}};
+  assert.equal(validate(value).valid, true);
+  for (const binding of [{symbol_id:'heat-alt'}, {symbol_id:'heat-alt',source_reference:' '},
+    {symbol_id:'heat-alt',source_reference:'客户图例',extra:true}]) {
+    value.drawing_rules.unit_symbols['exchanger-01'] = binding;
+    assert.equal(validate(value).valid, false);
+  }
+});
 test('当前客户端拒绝尚未支持的支路模型版本和新字段', () => {
   const versionOnly = structuredClone(valid);
   versionOnly.schema_version = '0.3.0';
@@ -108,4 +122,29 @@ test('图外描述只属于其明确的界外端，并保留来源字段', () =>
   assert.equal(validate(value).valid,true);
   value.streams[0].boundary.side='to';assert.equal(validate(value).valid,false);
   value.streams[0].boundary.side='from';value.streams[0].boundary.area='UNKNOWN';assert.equal(validate(value).valid,false);
+});
+
+test('设备工程规格导入校验：来源必填、未知字段与越界数值被拒绝', () => {
+  const value = structuredClone(valid);
+  value.units[0].engineering_specs = {
+    material: { value: 'S30408', source_reference: '设备数据表' },
+    inner_diameter_mm: { value: 1200, source_reference: '设备数据表' },
+    tray_count: { value: 32, source_reference: '塔内件图' },
+  };
+  assert.equal(validate(value).valid, true);
+  const cases = [
+    specs => { specs.material = { value: 'S30408' }; },
+    specs => { specs.tray_count = { value: 32.5, source_reference: 'x' }; },
+    specs => { specs.tray_count = { value: 1001, source_reference: 'x' }; },
+    specs => { specs.inner_diameter_mm = { value: 1200, source_reference: ' ' }; },
+    specs => { specs.unknown_field = { value: 1, source_reference: 'x' }; },
+  ];
+  for (const mutate of cases) {
+    const broken = structuredClone(value);
+    mutate(broken.units[0].engineering_specs);
+    assert.equal(validate(broken).valid, false);
+  }
+  const empty = structuredClone(value);
+  empty.units[0].engineering_specs = {};
+  assert.equal(validate(empty).valid, false);
 });

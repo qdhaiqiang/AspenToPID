@@ -6,6 +6,11 @@
             ["./pfd-control-model.js" :as control-model]
             ["./legacy-model-guard.js" :as legacy]))
 
+(defn pipe-item [id kind stream-id description note anchor]
+  (cond-> {:id id :kind kind :stream_id stream-id :function description :tag nil
+           :status "proposed" :reviewer nil :note note :position nil}
+    anchor (assoc :pfd_anchor anchor)))
+
 (defn invalidate-related
   "对象的关联或位置变化时，将相关已决定候选退回复核。"
   [db id]
@@ -38,6 +43,7 @@
       (cond (not (enabled? db)) (assoc-in db [:pid-ui :message] "当前服务或图纸不支持编辑管线对象。")
             (or (nil? item) (= "rejected" (:status item))) (assoc-in db [:pid-ui :message] "请选择未拒绝的候选对象。")
             (:pfd_anchor item) db
+            (:equipment_anchor item) (assoc-in db [:pid-ui :message] "该仪表已绑定设备测点，不能同时绑定管线。")
             :else (-> db
                       (update-in [:pid :items] #(mapv (fn [x] (if (= id (:id x))
                          (assoc x :pfd_anchor {:distance 0.5 :offset (if (= "valve" (:kind x)) 0 -65)}) x)) %))
@@ -60,6 +66,21 @@
             (update :pid-ui-revision (fnil inc 0))
             (assoc-in [:pid-ui :message] "管线对象位置已更新；关联和审核状态请复核并保存。"))
         (drag/reject db context "图纸、管线或对象已变化，或位置无效；本次拖动未应用。")))))
+
+(rf/reg-event-db :pfd-control/move-equipment
+  (fn [db [_ id anchor context]]
+    (let [item (first (filter #(= id (:id %)) (get-in db [:pid :items])))
+          old (:equipment_anchor item) dx (:dx anchor) dy (:dy anchor)
+          valid? (and old (= (select-keys old [:unit_id :side :fraction])
+                             (select-keys anchor [:unit_id :side :fraction]))
+                      (every? #(and (number? %) (js/Number.isFinite %) (<= -1000 % 1000)) [dx dy]))]
+      (if (and (enabled? db) (drag/current? db context) item (= item (:before context)) valid?)
+        (-> db
+            (update-in [:pid :items] #(mapv (fn [x] (if (= id (:id x)) (assoc x :equipment_anchor anchor) x)) %))
+            (invalidate-related id)
+            (update :pid-ui-revision (fnil inc 0))
+            (assoc-in [:pid-ui :message] "设备仪表位置已更新，测点和审核状态待复核。"))
+        (drag/reject db context "图纸或设备仪表已变化，或位置无效；本次拖动未应用。")))))
 
 (rf/reg-event-db :pfd-control/upgrade
   (fn [db [_ routes]]

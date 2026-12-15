@@ -85,6 +85,18 @@
     (is (= "ISBL" (get row "boundary_area")))
     (is (str/includes? (get row "boundary_source") "连接表"))))
 
+(deftest equipment-role-and-source-follow-the-saved-model
+  (let [model (-> (get (sample) "case")
+                  (assoc-in ["units" 0 "process_role"] "overhead-condenser")
+                  (assoc-in ["units" 0 "field_provenance" "process_role"]
+                            {"origin" "assumption" "source_reference" "典型方案待确认"}))
+        report (tables/project {:snapshot {"case" model}})
+        row (get-in report [:equipment :rows 0])]
+    (is (= "overhead-condenser" (get row "process_role")))
+    (is (str/includes? (get row "process_role_source") "典型方案待确认"))
+    (is (some #(= "process_role" (:key %)) (get-in report [:equipment :columns])))
+    (is (nil? (get-in report [:equipment :rows 1 "process_role"])))))
+
 (deftest table-projection
   (let [model (get (sample) "case")
         result (tables/project {:id "draw" :version 1 :head_version 1 :snapshot {"case" model}})
@@ -134,10 +146,10 @@
               book-csv (get-route "/api/drawings/precision/versions/2/book-tables/streams/csv")
               xlsx (get-route "/api/drawings/precision/versions/2/tables.xlsx")
               label (get-in v2 ["streams" "rows" 0 "mass_fractions"])]
-          (is (= "8" (get v2 "projection_version")))
-          (is (= "8" (get-in csv [:headers "X-Aspen-Projection-Version"])))
-          (is (= "book-6" (get-in book-csv [:headers "X-Aspen-Projection-Version"])))
-          (is (= "8" (get-in xlsx [:headers "X-Aspen-Projection-Version"])))
+          (is (= "9" (get v2 "projection_version")))
+          (is (= "9" (get-in csv [:headers "X-Aspen-Projection-Version"])))
+          (is (= "book-7" (get-in book-csv [:headers "X-Aspen-Projection-Version"])))
+          (is (= "9" (get-in xlsx [:headers "X-Aspen-Projection-Version"])))
           (is (str/includes? (get v2 "fraction_precision") "非源文件原始文本"))
           (is (str/includes? (get-in v1 ["streams" "rows" 0 "mass_fractions"]) "0.5"))
           (is (str/includes? label "0.12345678901234566"))
@@ -310,6 +322,32 @@
 
 
 
+(deftest engineering-specs-are-versioned-with-sources-and-material
+  (with-database
+    (fn [db]
+      (let [specs {"material" {"value" "S30408" "source_reference" "设备数据表 V-101"}
+                   "inner_diameter_mm" {"value" 1200 "source_reference" "设备数据表 V-101"}
+                   "tray_count" {"value" 32 "source_reference" "塔内件图"}}
+            original (assoc-in (sample) ["case" "units" 0 "engineering_specs"] specs)
+            changed (assoc-in original ["case" "units" 0 "engineering_specs" "tray_count" "value"] 40)
+            get-tables (fn [v] (tables/project (store/get-version db "drawing" "spec-test" v)))]
+        (store/create-asset! db "drawing" "spec-test" "工程规格" original "初始")
+        (store/save-version! db "drawing" "spec-test" 1 changed "更新塔板数" nil)
+        (let [row1 (get-in (get-tables 1) [:equipment :rows 0])
+              row2 (get-in (get-tables 2) [:equipment :rows 0])]
+          (is (= "S30408" (get row1 "material")))
+          (is (= "设备数据表 V-101" (get row1 "material_source")))
+          (is (= "内径 1200 mm · 塔板数 32 块" (get row1 "engineering_specs")))
+          (is (= "设备数据表 V-101；塔内件图" (get row1 "engineering_spec_sources")))
+          (is (= "内径 1200 mm · 塔板数 40 块" (get row2 "engineering_specs"))))
+        (doseq [invalid [{"material" {"value" "S30408"}}
+                         {"tray_count" {"value" 0 "source_reference" "x"}}
+                         {"unknown" {"value" 1 "source_reference" "x"}}
+                         {}]]
+          (is (thrown? Exception (store/save-version! db "drawing" "spec-test" 2
+                                 (assoc-in changed ["case" "units" 0 "engineering_specs"] invalid) "无效" nil))))))))
+
+
 (deftest book-workbook-keeps-each-page-and-selected-version
   (with-database
     (fn [db]
@@ -333,8 +371,8 @@
               book2 (json/read-str (:body (route 2 "/book-tables")))
               csv (:body (route 1 "/book-tables/equipment/csv"))]
           (is (= [200 200] [(:status v1) (:status v2)]))
-          (is (= "book-6" (get book1 "projection_version")))
-          (is (= "book-6" (get-in v1 [:headers "X-Aspen-Projection-Version"])))
+          (is (= "book-7" (get book1 "projection_version")))
+          (is (= "book-7" (get-in v1 [:headers "X-Aspen-Projection-Version"])))
           (is (= "4" (get-in v1 [:headers "X-Aspen-Workbook-Version"])))
           (is (str/includes? (get book1 "fraction_precision") "非源文件原始文本"))
           (is (= 2 (get book1 "sheet_count")))
@@ -423,13 +461,13 @@
         version {:id "test" :version 1 :head_version 1 :snapshot {"case" branch}}
         result (tables/project version) rows (get-in result [:streams :rows])
         first-stream (first rows) added (last rows)]
-    (is (= "8-preview-branch" (:projection_version result)))
+    (is (= "9-preview-branch" (:projection_version result)))
     (is (= "输入边界" (get first-stream "from")))
     (is (= "连接点 合成连接点 [j1 / in]" (get first-stream "to")))
     (is (= "连接点 合成连接点 [j1 / out]" (get added "from")))
     (is (str/includes? (get added "to") "column-01 / feed"))
     (is (nil? (get first-stream "temperature_k")))
-    (is (= "8" (:projection_version (tables/project {:snapshot {"case" old}}))))
+    (is (= "9" (:projection_version (tables/project {:snapshot {"case" old}}))))
     (doseq [bad [(assoc-in branch ["streams" 0 "to" "junction_id"] "missing")
                  (assoc-in branch ["streams" 0 "to" "port_id"] "out")
                  (assoc-in branch ["streams" 0 "to" "extra"] true)
@@ -442,7 +480,7 @@
         (is (str/includes? (:body response) "连接点 合成连接点 [j1 / out]")))
       (let [response (tables/get-xlsx nil {:path-params {:id "test" :version "1"}})]
         (is (= 200 (:status response)))
-        (is (= "9-branch" (get-in response [:headers "X-Aspen-Projection-Version"])))
+        (is (= "10-branch" (get-in response [:headers "X-Aspen-Projection-Version"])))
         (with-open [book (org.apache.poi.xssf.usermodel.XSSFWorkbook. (:body response))]
           (let [sheet (.getSheet book "物流表")]
             (is (= "连接点 合成连接点 [j1 / in]" (.getStringCellValue (.getCell (.getRow sheet 4) 4))))
@@ -451,6 +489,6 @@
                           [{"id" "s1" "title" "支路" "kind" "pfd" "snapshot" {"case" branch}}
                            {"id" "s2" "title" "旧图" "kind" "pfd" "snapshot" {"case" old}}]}}}
           projected (tables/project-book book-version)]
-      (is (= "book-7-preview-branch" (:projection_version projected)))
+      (is (= "book-8-preview-branch" (:projection_version projected)))
       (is (= 11 (count (get-in projected [:streams :rows]))))
       (is (= "连接点 合成连接点 [j1 / in]" (get-in projected [:streams :rows 0 "to"]))))))

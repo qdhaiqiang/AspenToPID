@@ -13,6 +13,7 @@
             [aspen-to-pid.reimport-source :as reimport-source]
             [aspen-to-pid.cad :as cad]
             [aspen-to-pid.store :as store]
+            [aspen-to-pid.repository :as repo]
             [clojure.data.json :as json]
             [clojure.string :as str]
             [ring.util.response :as response]))
@@ -31,7 +32,7 @@
       (response/status status)
       (response/content-type "application/json; charset=utf-8")))
 
-(defn- same-origin? [request]
+(defn same-origin? [request]
   (let [headers (:headers request) origin (get headers "origin") host (get headers "host")]
     (or (nil? origin) (= origin (str "http://" host)) (= origin (str "https://" host)))))
 
@@ -900,9 +901,11 @@
                 (fail! :invalid "缺少输入文件字节"))
               (json-response 201
                              (try (store/create-asset! db kind id name (get body "snapshot") message editor assignments source
-                                                       (= "branch_model=1" (:query-string request)))
+                                                       (= "branch_model=1" (:query-string request)) (get body "session_id"))
                                   (catch clojure.lang.ExceptionInfo error
-                                    (if (and client-id (= :conflict (:error/code (ex-data error))))
+                                    (if (and client-id (= :conflict (:error/code (ex-data error)))
+                                             (= (or (get body "session_id") id)
+                                                (:session_id (repo/find-asset (:datasource db) {:kind kind :id id}))))
                                       (store/retry-initial-source-save db id name (get body "snapshot") message editor assignments source)
                                       (throw error))))))))
 

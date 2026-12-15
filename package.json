@@ -8,7 +8,7 @@
     "dev": "shadow-cljs watch app",
     "build": "shadow-cljs release app",
     "prepare:assets": "node scripts/prepare-assets.mjs",
-    "test": "node --test test-js/*.test.mjs && python3 -m unittest test-js/sqlite_snapshot_test.py test-js/pfd_layout_test.py",
+    "test": "node --test test-js/*.test.mjs && python3 -m unittest test-js/sqlite_snapshot_test.py test-js/pfd_layout_test.py test-js/agent_benchmark_test.py",
     "validate:cases": "node scripts/validate-cases.mjs",
     "layout:poc": "node scripts/layout-poc.mjs",
     "cad:poc": "python3 scripts/cad_roundtrip.py",

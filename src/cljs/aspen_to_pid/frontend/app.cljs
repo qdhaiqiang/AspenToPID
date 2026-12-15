@@ -1,15 +1,23 @@
 (ns aspen-to-pid.frontend.app
   "P0 工业工作站、图纸版本和图例管理入口。"
   (:require [aspen-to-pid.frontend.journal]
-            [aspen-to-pid.frontend.draft-recovery]
+            [aspen-to-pid.frontend.draft-recovery :as recovery]
             [aspen-to-pid.frontend.book-ui :as book-ui]
             [aspen-to-pid.frontend.sheet-book :as book]
             [aspen-to-pid.frontend.canvas :as canvas]
             [aspen-to-pid.frontend.pid-drag :as drag]
             [aspen-to-pid.frontend.dxf :as dxf]
+            [aspen-to-pid.frontend.plot-browser :as plot-browser]
             [aspen-to-pid.frontend.drawing-basis :as basis]
             [aspen-to-pid.frontend.design-conditions :as design]
+            [aspen-to-pid.frontend.engineering-specs :as eng-specs]
+            [aspen-to-pid.frontend.engineering-semantics :as eng-semantics]
+            [aspen-to-pid.frontend.unit-symbol :as unit-symbol]
+            [aspen-to-pid.frontend.continuous-candidate-ui :as candidate-ui]
             [aspen-to-pid.frontend.change-proposal :as proposal]
+            [aspen-to-pid.frontend.work-sessions :as sessions]
+            [aspen-to-pid.frontend.workspace-panels :as panels]
+            [aspen-to-pid.frontend.session-ui :as session-ui]
             [aspen-to-pid.frontend.editor :as editor]
             [aspen-to-pid.frontend.legend :as legend]
             [aspen-to-pid.frontend.provenance :as provenance]
@@ -24,15 +32,6 @@
             [reagent.core :as r]
             [reagent.dom.client :as rdc]
             [re-frame.core :as rf]))
-
-(def ^:private cases
-  [{:value "t101-continuous" :label "T101 连续精馏（可编辑候选，待确认）"}
-   {:value "t101-single-module" :label "T101 Aspen 单模块原始映射"}
-   {:value "continuous-methanol-water-demo" :label "连续精馏：甲醇 / 水（合成演示）"}
-   {:value "fine-methanol-water" :label "精细化工：甲醇 / 水"}
-   {:value "fine-ethanol-water" :label "精细化工：乙醇 / 水"}
-   {:value "petrochemical-benzene-toluene" :label "石化：苯 / 甲苯"}
-   {:value "petrochemical-propane-butane" :label "石化：丙烷 / 正丁烷"}])
 
 (def ^:private views
   [{:id :drawing :label "流程图" :hint "流程图工作台"}
@@ -57,20 +56,34 @@
         (= (remote/drawing-snapshot db) (get-in db [:remote :drawing-saved]))
         (js/confirm "当前画布或图册有未保存的修改，加载新案例会替换它们。继续吗？"))))
 
-(defn- load-builtin!
-  "选择并加载内置工艺数据。"
-  [value]
-  (when (replace-input?)
-    (rf/dispatch [:load-input {:url (str "/fixtures/" value ".json?v=3") :selection value}])) )
-
 (defn- expand-single-candidate!
   "将当前单模块展开为独立的待审核候选草稿，保留工况和名称。"
   [_event]
-  (when (replace-input?)
-    (let [model (:case @(rf/subscribe [:app]))
-          candidate (continuous-candidate/expandSingle (clj->js model))]
-      (reset! active-view :drawing)
-      (rf/dispatch [:load-input {:prepared (js->clj candidate :keywordize-keys true) :selection ""}]))))
+  (let [db @(rf/subscribe [:app]) model (:case db)
+        reason (continuous-candidate/expansionProtection (clj->js model))]
+    (if reason
+      (js/alert reason)
+      (when (replace-input?)
+        (let [candidate (continuous-candidate/expandSingle (clj->js model))]
+          (reset! active-view :drawing)
+          (rf/dispatch [:load-input {:prepared (js->clj candidate :keywordize-keys true) :selection ""
+                                     :prepared-source (:input_source db) :prepared-bytes (get-in db [:pending-input :bytes])}]))))))
+
+(defn- expand-selected-candidate!
+  "按用户明确选择生成独立候选；工艺变化或端口资料无法继承时拒绝。"
+  [base selection]
+  (let [db @(rf/subscribe [:app]) model (:case db)
+        reason (continuous-candidate/expansionProtection (clj->js model))]
+    (when-not (= base model) (throw (js/Error. "当前工艺已变化，请重新选择物流。")))
+    (when reason (throw (js/Error. reason)))
+    (if (replace-input?)
+      (let [candidate (continuous-candidate/expandSelected (clj->js model) (clj->js selection))]
+        (reset! active-view :drawing)
+        (reset! more-open? false)
+        (rf/dispatch [:load-input {:prepared (js->clj candidate :keywordize-keys true) :selection ""
+                                   :prepared-source (:input_source db) :prepared-bytes (get-in db [:pending-input :bytes])}])
+        true)
+      false)))
 
 (defn- open-customer-reference!
   "打开独立的客户间歇参考图册；不改变连续模拟数据。"
@@ -79,21 +92,6 @@
     (reset! active-view :drawing)
     (rf/dispatch [:book/import (js/File. #js [customer-reference/fileText] "t101-reference-book.json"
                                         #js {:type "application/json"})])))
-
-(defn- import-file!
-  "读取用户从本机选中的 JSON 文件。"
-  [event]
-  (let [input (.-target event)
-        file (aget (.-files input) 0)]
-    (when (and file (replace-input?)) (rf/dispatch [:load-input {:file file}]))
-    (set! (.-value input) "")))
-
-(defn- import-legacy!
-  "从旧工程单块运行生成可编辑连续流程候选。"
-  [event]
-  (let [input (.-target event) file (aget (.-files input) 0)]
-    (when (and file (replace-input?)) (rf/dispatch [:load-input {:file file :legacy? true}]))
-    (set! (.-value input) "")))
 
 (def ^:private view-icons
   {:drawing "M3 5h6v5H3z M15 14h6v5h-6z M9 7.5h4v9h2 M15 5h6v5h-6z M13 7.5h2"
@@ -109,6 +107,9 @@
 (defn- activate-view!
   "切换工作区，并在存在对应图页时同步当前图页。"
   [id]
+  (when (or (= id :legends) (= @active-view :legends)) (rf/dispatch [:session/legend-mode (= id :legends)]))
+  (when (and (= @active-view :pid) (not= id :pid))
+    (pid/capture-before-exit!))
   (when (contains? #{:drawing :pid} id)
     (let [db @(rf/subscribe [:app])
           wanted (if (= id :pid) "pid" "pfd")
@@ -127,13 +128,17 @@
        (set! (.-open section) true)
        (.scrollIntoView section #js {:block "start"})))))
 
-(rf/reg-fx :workspace/activate activate-view!)
+(rf/reg-fx :workspace/activate (fn [view] (reset! show-inspector? false) (activate-view! view)))
+
+(rf/reg-fx :workspace/focus-chat (fn [_] (panels/set-open! :chat true)
+                                    (r/after-render #(some-> (.getElementById js/document "proposal-command") .focus))))
+(rf/reg-event-fx :workspace/focus-chat (fn [_ _] {:workspace/focus-chat true}))
 
 (defn- nav-button
   "以图标和文字显示工作区入口。"
   [{:keys [id label hint]}]
   [:button {:type "button" :class (when (= @active-view id) "active") :title hint
-            :aria-current (when (= @active-view id) "page") :on-click #(activate-view! id)}
+            :aria-current (when (= @active-view id) "page") :on-click #(do (panels/close-compact-menu!) (activate-view! id))}
    [:svg.workspace-icon {:viewBox "0 0 24 24" :aria-hidden true :focusable false}
     [:path {:d (get view-icons id)}]]
    [:span label]])
@@ -183,6 +188,11 @@
                       :disabled (or (:input-loading? db) (:book-import-request db) (get-in db [:remote :drawing-busy?]))
                       :title "根据当前单模块新建待审核候选；保留工况、名称和编号，原图面、附件及审核记录不自动继承"
                       :on-click #(do (reset! more-open? false) (expand-single-candidate! nil))} "展开连续流程候选"])
+          (when (candidate-ui/applicable? case)
+            [:button {:type "button" :role "menuitem"
+                      :disabled (or (:input-loading? db) (:book-import-request db) (get-in db [:remote :drawing-busy?]))
+                      :on-click #(candidate-ui/open! case)} "选择物流展开典型连续候选"])
+          (when (candidate-ui/opened?) [candidate-ui/panel case expand-selected-candidate!])
           (when (and case (candidate-marks? case))
             [:button {:type "button" :role "menuitem"
                       :disabled (or (:input-loading? db) (:book-import-request db) (get-in db [:remote :drawing-busy?]))
@@ -192,7 +202,7 @@
           [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (swap! show-model-browser? not))}
            (if @show-model-browser? "收起面板：模型树" "展开面板：模型树")]
           [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (swap! show-inspector? not))}
-           (if @show-inspector? "收起面板：属性与 AI" "展开面板：属性与 AI")]
+           (if @show-inspector? "收起面板：对象属性" "展开面板：对象属性")]
           [:div.more-separator]
           [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (activate-view! :legends))} "图例管理"]
           [:button {:type "button" :role "menuitem" :on-click #(do (reset! more-open? false) (activate-view! :dxf))} "DXF 交换"]]])]]))
@@ -203,19 +213,14 @@
   (let [pending (count (pending-controls db))]
     [:div.client-commandbar
      [:div.toolbar-section
-      [:span.toolbar-caption "数据导入"]
-      [:div.toolbar-actions
-       [:select {:value selected :aria-label "选择内置案例" :disabled (get-in db [:remote :drawing-busy?])
-                 :on-change #(load-builtin! (.. % -target -value))}
-        [:option {:value "" :disabled true} "自定义 JSON / 图册"]
-        (for [{:keys [value label]} cases] ^{:key value} [:option {:value value} label])]
-       [:label.upload-button "导入 JSON" [:input {:type "file" :accept ".json,application/json" :disabled (get-in db [:remote :drawing-busy?]) :on-change import-file!}]]
-       [:label.upload-button {:title "仅适用于旧工程 T101CONT 连续运行；生成典型流程候选，设备、连接和控制待工程确认"}
-        "导入 T101CONT 运行" [:input {:type "file" :accept ".json,application/json" :disabled (get-in db [:remote :drawing-busy?]) :on-change import-legacy!}]]]]
+      [:span.toolbar-caption "绘图任务"]
+      [session-ui/toolbar db]]
      [:div.toolbar-separator]
      [:div.toolbar-section
       [:span.toolbar-caption "编辑图面"]
       [:div.toolbar-actions
+       [panels/toolbar-toggle :menu]
+       [panels/toolbar-toggle :chat]
        [:button {:disabled (nil? case)
                  :title "清空所有手工位置、折线和标注偏移，重新自动布局"
                  :on-click reset-layout!} "重新布局"]]]
@@ -430,6 +435,9 @@
       [:p.hint "切换类型会清除原图例锚点和相关折点；请重新核对端口。"]
       (when-let [message (:unit-type-message db)] [:p.hint {:role "status"} message])])
    [design/panel db]
+   [eng-specs/panel db]
+   [eng-semantics/panel db]
+   [unit-symbol/panel db]
    [port-editor/panel db]
    (when (contains? #{"unit" "stream"} (:kind selected-element)) [provenance/panel db])
    [:details.inspector-section.inspector-collapsible
@@ -454,10 +462,8 @@
     [:button {:type "button" :class (when (= @inspector-mode :controls) "active")
               :aria-pressed (= @inspector-mode :controls)
               :on-click #(reset! inspector-mode :controls)} "阀门与仪表"]
-    [:button {:type "button" :class (when (= @inspector-mode :ai) "active")
-              :aria-pressed (= @inspector-mode :ai)
-              :on-click #(reset! inspector-mode :ai)} "AI 自然语言改图"]]
-   (case @inspector-mode :ai [proposal/panel db] :tools [editor/panel db] :controls [pid/pfd-panel db] [property-inspector db])])
+    [:button {:type "button" :on-click #(reset! show-inspector? false)} "收起属性"]]
+   (case @inspector-mode :tools [editor/panel db] :controls [pid/pfd-panel db] [property-inspector db])])
 
 (defn- customer-reference? [case]
   (= "sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484"
@@ -479,11 +485,6 @@
                :on-click #(do (reset! inspector-mode :controls) (reset! show-inspector? true))} "阀门与仪表"]
      [:button {:type "button" :disabled (nil? case)
                :on-click #(do (reset! inspector-mode :tools) (reset! show-inspector? true))} "绘图编辑"]
-     [:button.ai-entry {:type "button" :disabled (nil? case)
-                        :on-click #(do (when (and (> (.-innerWidth js/window) 760) (< (.-innerWidth js/window) 1200))
-                                         (reset! show-model-browser? false))
-                                       (reset! inspector-mode :ai) (reset! show-inspector? true))}
-      "✦ AI 自然语言改图"]
      [:span.review-state "待工程审核"]]]
    [:div.edit-hint "滚轮缩放 · 按住滚轮平移 · 双击滚轮适应画布 · 左键选择或拖动设备 · Esc 取消绘制"]
    (when error [:div.inline-error {:role "alert"} error])
@@ -553,13 +554,31 @@
      [:header.client-titlebar
       [:div.titlebar-product [:span.titlebar-mark "HC"] [:strong "HC · 流程图"]
        [:em "PROCESS ENGINEERING WORKSTATION"]]
-      [:div.titlebar-document (or (get-in db [:remote :drawing-name]) "未命名流程图")]
+      [:div.titlebar-document (or (get-in db [:session :title]) "绘图工作台")]
       [:div.titlebar-runtime [:span "P0"] [:span "本地工作区"]]]
-     [commandbar db]
-     [book-ui/tabs db #(reset! active-view %)]
-     [:div.workstation {:style {:grid-template-columns (str "164px " (when @show-model-browser? "240px ")
-                                                               "minmax(0,1fr)"
-                                                               (when @show-inspector? (if (= @inspector-mode :ai) " minmax(300px, 380px)" " 288px")))}}
+     (if (and (:session db) (:case db) (not= @active-view :legends))
+       [commandbar db]
+       [:div.session-topbar [session-ui/toolbar db]
+        (if (= @active-view :legends)
+          [:button {:on-click #(activate-view! :drawing)} "返回绘图会话"]
+          [:button {:on-click #(activate-view! :legends)} "图例管理"])])
+     (when-let [problem (or (:session-error db) (:session-list-error db))] [:div.inline-error {:role "alert"} problem])
+     (cond
+       (= @active-view :legends)
+       [:main.session-library [storage/library-panel db] [legend/panel]]
+       (nil? (:session db)) [session-ui/home db #(activate-view! :legends)]
+       (nil? (:case db))
+       [:main.session-pending [:h1 (get-in db [:session :title])]
+        (when-let [drafts (seq (filter #(recovery/belongs? db %) (:recovery-rows db)))]
+          [:details [:summary "恢复浏览器中的草稿"]
+           (for [row drafts] ^{:key (.-id row)} [:button {:on-click #(rf/dispatch [:recovery/restore row])}
+                                                 (or (some-> row .-payload .-name) "恢复草稿")])])
+        (when (or (:session-source-message db) (:input-loading? db) (get-in db [:remote :drawing-busy?]))
+          [:p {:role "status"} "正在打开工艺数据…"])
+        ^{:key (get-in db [:session :id])} [proposal/panel db]]
+       :else
+       [:<> [book-ui/tabs db #(reset! active-view %)]
+     [panels/workstation
       [:nav.workspace-rail {:aria-label "工作区导航"}
        [:div.workspace-rail-heading "工作区"]
        (for [view (remove #(#{:legends :dxf} (:id %)) views)] ^{:key (:id view)} [nav-button view])
@@ -567,6 +586,7 @@
        (for [view (filter #(#{:legends :dxf} (:id %)) views)] ^{:key (:id view)} [nav-button view])]
       (when @show-model-browser? [model-browser db])
       [:main.centre-column
+       [plot-browser/browser db @active-view]
        [drawing-workspace db]
        [:div.feature-page.book-page-wrap {:hidden (not= @active-view :book)}
         (when (= @active-view :book) [book-ui/panel db #(reset! active-view %)])]
@@ -580,9 +600,9 @@
                         (activate-view! :drawing)
                         (rf/dispatch [:select-element kind id label true]))]]
        [:div.feature-page {:hidden (not= @active-view :data)} [json-viewer/panel db]]
-       [:div.feature-page {:hidden (not= @active-view :legends)} [legend/panel]]
        [:div.feature-page {:hidden (not= @active-view :dxf)} [dxf/panel]]]
-      (when @show-inspector? [inspector db])]
+      [:aside.session-dock {:aria-label "绘图会话"} ^{:key (get-in db [:session :id])} [proposal/panel db]]
+      (when @show-inspector? [:div.session-properties [inspector db]])]])
      [:footer.client-statusbar
       [:span "就绪 · 本地工作区"]
       [:span (str (when-let [version (get-in db [:remote :drawing-base])] (str "图纸 V" version "  ·  "))
@@ -619,7 +639,7 @@
     (reset! shortcut-installed? true))
   (r/set-default-compiler! (r/create-compiler {:function-components true}))
   (rf/dispatch-sync [:initialize])
-  (load-builtin! "t101-continuous")
+  (sessions/start!)
   (rf/dispatch [:remote/init])
   (rf/dispatch [:recovery/scan])
   (rf/dispatch [:proposal/load-config])

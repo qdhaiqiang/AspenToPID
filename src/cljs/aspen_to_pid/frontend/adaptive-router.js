@@ -1,4 +1,5 @@
 const boundaryOrientation = require('./boundary-orientation.js');
+const portExit = require('./port-exit-router.js');
 // X6's Manhattan router falls back to an obstacle-unaware orthogonal router.
 // Keep every user-supplied vertex when retrying a failed route.
 function preservesWaypoints(route, vertices) {
@@ -71,7 +72,7 @@ function installAdaptiveFallback(drawing, presets) {
         // user-supplied vertices. Preserve their coordinates from the first
         // attempt and verify the result before accepting it.
         const options = { ...args, ...(vertices.length ? { snapToGrid: false } : {}), fallbackRouter: fallback };
-        const route = presets.manhattan.call(this, vertices, options, edgeView);
+        const route = portExit.route(presets.manhattan, this, vertices, options, edgeView);
         if (vertices.length && !preservesWaypoints(route, vertices))
           return fallback.call(this, vertices, options, edgeView);
         return route;

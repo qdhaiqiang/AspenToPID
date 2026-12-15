@@ -1,10 +1,11 @@
 (ns aspen-to-pid.evidence
   "对已保存图纸版本生成不可变的绘图依据、门禁和版本差异。"
   (:require [aspen-to-pid.contract :as contract]
+            [aspen-to-pid.distillation-knowledge :as knowledge]
             [clojure.data.json :as json]
             [clojure.string :as str]))
 
-(defn- sha256 [value]
+(defn sha256 [value]
   (letfn [(canonical [v]
             (cond (map? v) (into (sorted-map) (map (fn [[k x]] [k (canonical x)]) v))
                   (vector? v) (mapv canonical v)
@@ -38,6 +39,52 @@
        (group-by #(.toLowerCase ^String % java.util.Locale/ROOT)) vals
        (filter #(> (count (set %)) 1)) (map #(vec (sort %))) (sort-by first)))
 
+(defn- candidate-bindings-current? [model]
+  (let [bindings (get-in model ["candidate_scheme" "bindings"])
+        column (get bindings "column_id") streams (into {} (map (juxt #(get % "id") identity) (get model "streams")))
+        feed (get streams (get bindings "feed_stream_id"))
+        top (get streams (get bindings "distillate_stream_id"))
+        bottom (get streams (get bindings "bottoms_stream_id"))]
+    (and (some #(and (= column (get % "id")) (= "distillation-column" (get % "type"))) (get model "units"))
+         (= {"unit_id" "CAND-FEED-PUMP" "port_id" "out"} (get feed "from"))
+         (= {"unit_id" column "port_id" "feed"} (get feed "to"))
+         (= {"unit_id" "CAND-REFLUX-DRUM" "port_id" "product"} (get top "from")) (nil? (get top "to"))
+         (= {"unit_id" "CAND-REBOILER" "port_id" "bottoms"} (get bottom "from")) (nil? (get bottom "to")))))
+
+(defn- module-note-issues [model annotations]
+  (when-let [basis (get-in model ["candidate_scheme" "module_basis"])]
+    (let [notes (into {} (keep (fn [note] (when (= "text" (get note "kind")) [(get note "id") (get note "text")])) annotations))
+          duty-issues
+          (keep (fn [[id field label]]
+                  (when-let [text (get notes id)]
+                    (let [match (re-find #"模块(?:冷凝|再沸)负荷\s*([-+\d.eE]+)\s*kW" text)
+                          actual (try (when match (Double/parseDouble (second match))) (catch Exception _ nil))
+                          expected (get-in basis [field "value"])]
+                      (when-not (and (number? actual) (Double/isFinite actual) (number? expected)
+                                     (== actual (double expected)))
+                        {:entity id :message (str "模块" label "标注与结构化依据不一致，请核对或更新该标注。")}))))
+                [["candidate-condenser-duty" "condenser_duty_kw" "冷凝负荷"]
+                 ["candidate-reboiler-duty" "reboiler_duty_kw" "再沸负荷"]])
+          stage-text (get notes "candidate-column-basis")
+          stage-match (when stage-text (re-find #"[：:]\s*(\d+)\s*理论级" stage-text))
+          stages (when stage-match (try (Long/parseLong (second stage-match)) (catch Exception _ nil)))
+          sections (get-in basis ["packing_sections" "value"])
+          shown (when stage-text (mapv (fn [[_ from to]]
+                                         [(try (Long/parseLong from) (catch Exception _ nil))
+                                          (try (Long/parseLong to) (catch Exception _ nil))])
+                                       (re-seq #"(\d+)[–-](\d+)\s*级" stage-text)))
+          bad-sections? (and stage-text (str/includes? stage-text "填料段")
+                             (or (not (vector? sections)) (empty? shown) (> (count shown) (count sections))
+                                 (some true? (map (fn [[from to] section]
+                                                    (or (not (and (number? from) (number? (get section "stage_from")) (== from (get section "stage_from"))))
+                                                        (not (and (number? to) (number? (get section "stage_to")) (== to (get section "stage_to")))))) shown sections))
+                                 (and (< (count shown) (count sections))
+                                      (not (str/includes? stage-text "完整分段见绘图依据")))))
+          stage-issue (when (and stage-text (or (not (and (number? stages) (number? (get-in basis ["theoretical_stages" "value"]))
+                                                         (== stages (get-in basis ["theoretical_stages" "value"])))) bad-sections?))
+                        {:entity "candidate-column-basis" :message "理论级或填料段标注与结构化依据不一致，请核对或更新该标注。"})]
+      (cond-> (vec duty-issues) stage-issue (conj stage-issue)))))
+
 (defn- sheet-basis [{:keys [id kind title content]} renderer-fingerprint]
   (let [model (get content "case") rules (get model "drawing_rules" {}) mapping (get content "mapping")
         symbols (into {} (map (juxt #(get % "id") identity) (get content "symbols")))
@@ -46,8 +93,11 @@
                  (vswap! issues conj {:severity severity :code code :entity entity :message message}))
         equipment
         (mapv (fn [unit]
-                (let [uid (get unit "id") symbol (get symbols (get mapping (get unit "type")))
+                (let [uid (get unit "id") symbol (get symbols (contract/unit-symbol-id model unit mapping))
+                      selection (get-in model ["drawing_rules" "unit_symbols" uid])
                       catalog (get symbol "catalog")]
+                  (when (and selection (pending? (get selection "source_reference")))
+                    (issue! "blocker" "SYMBOL_SELECTION_SOURCE_PENDING" uid "设备专属图例的选择依据待确认"))
                   (doseq [[field label] [["asset_version" "图例版本"] ["drawing_scope" "适用范围"] ["license" "使用许可"]]]
                     (when (pending? (get catalog field))
                       (issue! "blocker" "SYMBOL_METADATA_PENDING" uid (str label "未提供或待确认"))))
@@ -68,13 +118,18 @@
                       (not= renderer-fingerprint (get-in declaration ["covers" "renderer_fingerprint"]))
                       (issue! "blocker" "SYMBOL_RENDERER_CHANGED" uid "绘图、CAD 程序或依赖清单变化，使用声明须重新核对")))
                   (when (str/blank? (or (get unit "tag") "")) (issue! (if (get rules "require_equipment_tags") "blocker" "warning") "TAG_PENDING" uid "设备位号待定"))
+                  (let [tray-source (get-in unit ["engineering_specs" "tray_count" "source_reference"])]
+                    (when (and (string? tray-source)
+                               (str/includes? tray-source "requested_input/theoretical_stages"))
+                      (issue! "blocker" "TRAY_COUNT_FROM_THEORETICAL_STAGES" (str uid "/tray_count")
+                              "塔板数的依据是 Aspen 理论级数，不能直接视为实际塔板数；请核对实际塔内件依据或清空该值。")))
                   (when (get rules "require_equipment_design_conditions")
                     (doseq [[field code label] [["temperature_k" "DESIGN_TEMPERATURE_PENDING" "设计温度"]
                                                 ["pressure_pa_abs" "DESIGN_PRESSURE_PENDING" "设计绝压"]]]
                       (let [entry (get-in unit ["design_conditions" field])]
                         (when (or (nil? (get entry "value")) (pending? (get entry "source_reference")))
                           (issue! "blocker" code (str uid "/" field) (str "项目规则要求填写设备" label "及明确依据"))))))
-                  (doseq [field (cond-> ["name" "type"] (some? (get unit "tag")) (conj "tag"))]
+                  (doseq [field (cond-> ["name" "type"] (some? (get unit "tag")) (conj "tag") (some? (get unit "process_role")) (conj "process_role"))]
                     (when (source-missing? unit field)
                       (issue! "blocker" "FIELD_SOURCE_PENDING" (str uid "/" field) "字段来源或来源依据待确认")))
                   (let [ports
@@ -94,14 +149,19 @@
                                   (when (and (seq attached) (not matches))
                                     (issue! "blocker" (if binding "PORT_BINDING_MISMATCH" "PORT_BINDING_MISSING") (str uid "/" pid)
                                             (if binding "图例锚点绑定与当前图例或图面位置不一致" "已连接端口未绑定当前图例锚点")))
+                                  (doseq [field ["service" "phase" "process_role"]
+                                          :when (and (contains? port field) (source-missing? port field))]
+                                    (issue! "blocker" "PORT_SEMANTICS_SOURCE_PENDING" (str uid "/" pid "/" field)
+                                            "端口工艺语义的来源或依据待确认"))
                                   {:port port :binding_status (cond matches "matched" binding "mismatch" :else "unbound")
                                    :streams (mapv #(get % "id") attached)})) (get unit "ports"))]
                     (let [used (filter #(seq (:streams %)) ports)
                           locations (keep (fn [p] (let [v (:port p)] (when (and (get v "side") (some? (get v "offset"))) [(get v "side") (get v "offset")]))) used)]
                       (when (not= (count locations) (count (set locations)))
                         (issue! "blocker" "PORT_LOCATION_OVERLAP" uid "多个已连接端口占用同一图面位置")))
-                    {:id uid :tag (get unit "tag") :name (get unit "name") :type (get unit "type")
-                     :field_provenance (get unit "field_provenance") :design_conditions (get unit "design_conditions") :symbol symbol :ports ports})))
+                    {:id uid :tag (get unit "tag") :name (get unit "name") :type (get unit "type") :process_role (get unit "process_role")
+                     :field_provenance (get unit "field_provenance") :design_conditions (get unit "design_conditions") :engineering_specs (get unit "engineering_specs")
+                     :symbol symbol :symbol_selection (or selection {"source" "type-default"}) :ports ports})))
               (get model "units"))
         junctions (mapv (fn [junction]
                           (let [jid (get junction "id")]
@@ -113,6 +173,7 @@
                                                                       (or (= {"junction_id" jid "port_id" (get port "id")} (get stream "from"))
                                                                           (= {"junction_id" jid "port_id" (get port "id")} (get stream "to")))) streams))})
                                           (get junction "ports"))})) (get model "junctions" []))]
+    (vswap! issues into (knowledge/check model))
     (doseq [junction junctions]
       (when (or (pending? (get-in junction [:source "source_reference"]))
                 (= "unknown" (get-in junction [:source "origin"])))
@@ -129,6 +190,18 @@
     (doseq [unit (get model "units") ids (case-colliding-ids (get unit "ports"))]
       (issue! "blocker" "IDENTITY_CASE_COLLISION" (str "units/" (get unit "id") "/ports/" (first ids))
               (str "设备 " (get unit "id") " 的端口 ID 仅大小写不同：" (str/join "、" ids) "；须核对身份")))
+    (doseq [{:keys [entity message]} (module-note-issues model (get content "annotations"))]
+      (issue! "blocker" "MODULE_ANNOTATION_STALE" entity message))
+    (when (get model "candidate_scheme")
+      (issue! "blocker" "CANDIDATE_SCHEME_UNCONFIRMED" id
+              "连续精馏方案、设备、接管和控制为典型候选，请根据项目资料逐项核对。")
+      (when-not (candidate-bindings-current? model)
+        (issue! "blocker" "CANDIDATE_SCHEME_BINDINGS_STALE" id
+                "候选方案登记的塔或三条物流与当前连接不一致；请重新核对方案与控制对象。")))
+    (doseq [[index section] (map-indexed vector (get-in model ["candidate_scheme" "module_basis" "packing_sections" "value"] []))
+            :when (> (get section "stage_from") (get section "stage_to"))]
+      (issue! "blocker" "MODULE_PACKING_STAGE_RANGE" (str id "/packing_sections/" index)
+              "Aspen 填料段起始级大于结束级，请核对原始输入；图面不会显示无效分段。"))
     (when (source-missing? model "title")
       (issue! "warning" "CASE_TITLE_SOURCE_PENDING" id "案例名称的字段来源或依据待确认"))
     (doseq [component (get model "components")
@@ -185,6 +258,9 @@
       (when (seq decisions)
         (issue! "warning" "PID_DECISION_UNVERIFIED" id
                 (str "本页 " (count decisions) " 项候选决定的人员身份未认证；输入或首版已有记录的来源未核实，不能作为工程签署"))))
+    (doseq [utility (get-in content ["pid" "utilities"]) :when (= "relief" (get utility "kind"))]
+      (issue! "blocker" "RELIEF_DESIGN_PENDING" (get utility "id")
+              "泄放候选需核对保护对象、泄放场景、接管、排放去向、整定压力和排量；不得作为已确认设施"))
     (doseq [signal (get-in content ["pid" "signals"]) :when (= "draft" (get signal "state"))]
       (issue! "blocker" "PID_SIGNAL_REVIEW_PENDING" (get signal "id")
               "明确填写的信号关系仍为草稿，具体接点、信号类型及工程审核待定"))
@@ -193,7 +269,7 @@
      :input_source (get content "input_source")
      :provenance (get model "provenance") :field_provenance (get model "field_provenance")
      :components (get model "components") :simulation (get model "simulation")
-     :engineering_basis (get model "engineering_basis") :drawing_rules rules :equipment equipment :junctions junctions :streams streams
+     :engineering_basis (get model "engineering_basis") :candidate_scheme (get model "candidate_scheme") :knowledge_revision knowledge/revision :drawing_rules rules :equipment equipment :junctions junctions :streams streams
      :signal_relations (get-in content ["pid" "signals"] [])
      :edit_journal (get content "edit_journal" []) :issues @issues}))
 
@@ -325,7 +401,7 @@
          renderer-fingerprint (contract/renderer-fingerprint)
          pages (mapv #(sheet-basis % renderer-fingerprint) sheet-data)
          issues (vec (concat (page-identity-issues sheet-data) (cross-page-issues sheet-data page-models) (mapcat :issues pages)))]
-     {:report_version "1.14.0" :snapshot_sha256 (sha256 snapshot)
+     {:report_version "1.18.0" :snapshot_sha256 (sha256 snapshot)
       :gate (if (some #(= "blocker" (:severity %)) issues) "blocked" "ready-for-review")
       :gate_scope "数据与图面锚点检查；不构成工程审批、图例授权证明或正式出图许可"
       :editor (when-not (str/blank? (or editor "")) editor)

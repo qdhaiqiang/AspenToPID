@@ -15,7 +15,34 @@
    {:key "name" :label "设备名称"} {:key "type" :label "设备类型"}
    {:key "inlet_streams" :label "输入物流"} {:key "outlet_streams" :label "输出物流"}
    {:key "design_temperature_k" :label "设计温度 (K)"} {:key "design_temperature_source" :label "设计温度依据"}
-   {:key "design_pressure_pa_abs" :label "设计压力 (Pa，绝压)"} {:key "design_pressure_source" :label "设计压力依据"}])
+   {:key "design_pressure_pa_abs" :label "设计压力 (Pa，绝压)"} {:key "design_pressure_source" :label "设计压力依据"}
+   {:key "material" :label "主体材质"} {:key "material_source" :label "材质依据"}
+   {:key "engineering_specs" :label "工程规格"} {:key "engineering_spec_sources" :label "工程规格依据"}
+   {:key "process_role" :label "工艺用途编码"} {:key "process_role_source" :label "工艺用途依据"}])
+
+(def ^:private engineering-spec-labels
+  "设备工程规格字段的表头与单位；与 contract 的目录一一对应。"
+  [["inner_diameter_mm" "内径" "mm"] ["tangent_height_mm" "切线间高度" "mm"] ["length_mm" "筒体长度" "mm"]
+   ["volume_m3" "容积" "m³"] ["tray_count" "塔板数" "块"] ["tray_spacing_mm" "塔板间距" "mm"]
+   ["packing_height_mm" "填料层高度" "mm"] ["heat_exchange_area_m2" "换热面积" "m²"]
+   ["rated_flow_m3_h" "额定体积流量" "m³/h"] ["head_m" "扬程" "m"] ["motor_power_kw" "电机功率" "kW"]
+   ["weight_empty_kg" "空重" "kg"] ["weight_operating_kg" "操作重量" "kg"]])
+
+(defn- engineering-spec-cells
+  "把已登记的工程规格投影为摘要与去重依据；未登记保持 nil（待定），不推断。"
+  [unit]
+  (let [specs (get unit "engineering_specs")]
+    (when (seq specs)
+      (let [entries (keep (fn [[field label unit-name]]
+                            (when-let [entry (get specs field)]
+                              {:text (str label " " (get entry "value") " " unit-name)
+                               :source (get entry "source_reference")}))
+                          engineering-spec-labels)
+            sources (distinct (keep :source entries))]
+        {"material" (get-in specs ["material" "value"])
+         "material_source" (get-in specs ["material" "source_reference"])
+         "engineering_specs" (when (seq entries) (str/join " · " (map :text entries)))
+         "engineering_spec_sources" (when (seq sources) (str/join "；" sources))}))))
 
 (def ^:private fraction-precision "保存数值的十进制表示，极小数使用科学计数法；非源文件原始文本")
 
@@ -32,7 +59,7 @@
 
 (def ^:private pid-columns
   [{:key "id" :label "候选 ID"} {:key "tag" :label "位号"} {:key "function" :label "候选功能"}
-   {:key "stream" :label "关联物流"} {:key "status" :label "审核状态"} {:key "reviewer" :label "审核人（未认证）"}
+   {:key "stream" :label "关联设备或物流"} {:key "status" :label "审核状态"} {:key "reviewer" :label "审核人（未认证）"}
    {:key "specification" :label "规格或量程"} {:key "specification_basis" :label "规格或量程依据"} {:key "note" :label "说明"}])
 
 (def ^:private status-labels
@@ -63,14 +90,27 @@
 (defn- pid-rows
   "从同一版本 P&ID 候选生成阀门或仪表表，不推定设备规格。"
   [model pid kind]
-  (let [streams (into {} (map (juxt #(get % "id") identity) (get model "streams")))]
+  (let [streams (into {} (map (juxt #(get % "id") identity) (get model "streams")))
+        utilities (into {} (map (fn [u] [(str "utility:" (get u "id")) u]) (get pid "utilities")))
+        units (into {} (map (juxt #(get % "id") identity) (get model "units")))]
     (mapv (fn [item]
-            (let [sid (get item "stream_id")]
+            (let [sid (get item "stream_id") uid (get-in item ["equipment_anchor" "unit_id"])]
               {"id" (get item "id") "tag" (get item "tag") "function" (get item "function")
-               "stream" (str (get-in streams [sid "name"]) " [" sid "]")
+               "stream" (cond uid (str "设备 " (get-in units [uid "name"]) " [" uid "]")
+                              (contains? utilities sid) (str "公用工程 " (get-in utilities [sid "fluid_code"]) " [" sid "]")
+                              :else (str (get-in streams [sid "name"]) " [" sid "]"))
                "status" (get status-labels (get item "status")) "reviewer" (get item "reviewer")
                "specification" (get item "specification") "specification_basis" (get item "specification_basis") "note" (get item "note")}))
           (filter #(= kind (get % "kind")) (get pid "items")))))
+
+(defn- relief-rows [model pid]
+  (let [units (into {} (map (juxt #(get % "id") identity) (get model "units")))]
+    (mapv (fn [utility]
+            (let [uid (get utility "unit_id")]
+              {"id" (str "pid-relief:" (get utility "id")) "tag" (get utility "tag") "function" "安全阀（泄放候选）"
+               "stream" (str "设备 " (get-in units [uid "name"]) " [" uid "]") "status" "待审核"
+               "reviewer" nil "specification" nil "specification_basis" nil "note" (get utility "basis")}))
+          (filter #(= "relief" (get % "kind")) (get pid "utilities" [])))))
 
 (defn- endpoint-label
   "明确区分设备端口、连接点端口和界外边界；未知或混合端点拒绝投影。"
@@ -143,14 +183,18 @@
         album (get-in version [:snapshot "drawing_book"])
         active-sheet (first (filter #(= (get album "active_id") (get % "id")) (get album "sheets")))
         equipment (mapv (fn [unit]
-                          {"id" (get unit "id") "tag" (get unit "tag") "name" (get unit "name")
+                          (merge {"id" (get unit "id") "tag" (get unit "tag") "name" (get unit "name")
                            "type" (get type-names (get unit "type") (get unit "type"))
                            "inlet_streams" (streams-for streams (get unit "id") "to")
                            "outlet_streams" (streams-for streams (get unit "id") "from")
                            "design_temperature_k" (get-in unit ["design_conditions" "temperature_k" "value"])
                            "design_temperature_source" (get-in unit ["design_conditions" "temperature_k" "source_reference"])
                            "design_pressure_pa_abs" (get-in unit ["design_conditions" "pressure_pa_abs" "value"])
-                           "design_pressure_source" (get-in unit ["design_conditions" "pressure_pa_abs" "source_reference"])}) units)
+                           "design_pressure_source" (get-in unit ["design_conditions" "pressure_pa_abs" "source_reference"])
+                           "process_role" (get unit "process_role")
+                           "process_role_source" (when (get unit "process_role") (field-source unit "process_role"))}
+                                 (or (engineering-spec-cells unit) {})))
+                        units)
         flow (mapv (fn [stream]
                      {"id" (get stream "id") "tag" (get stream "tag") "name" (get stream "name")
                       "from" (endpoint-label unit-map junction-map branch? (get stream "from") "from")
@@ -173,9 +217,9 @@
      :case_title (get model "title") :case_id (get model "case_id")
      :sheet_title (get active-sheet "title") :sheet_kind (get active-sheet "kind")
      :provenance (get model "provenance") :simulation (get model "simulation")
-     :projection_version (if branch? (if (:formal-branch? version) "9-branch" "8-preview-branch") "8") :fraction_precision fraction-precision :missing_value "待定"
+     :projection_version (if branch? (if (:formal-branch? version) "10-branch" "9-preview-branch") "9") :fraction_precision fraction-precision :missing_value "待定"
      :pid_generated (boolean (get-in version [:snapshot "pid"]))
-     :pid_valves {:columns pid-columns :rows (pid-rows model (get-in version [:snapshot "pid"]) "valve")}
+     :pid_valves {:columns pid-columns :rows (into (pid-rows model (get-in version [:snapshot "pid"]) "valve") (relief-rows model (get-in version [:snapshot "pid"])))}
      :pid_instruments {:columns pid-columns :rows (pid-rows model (get-in version [:snapshot "pid"]) "instrument")}
      :pid_signals {:columns signal-columns :rows (signal-rows (get-in version [:snapshot "pid"]))}
      :equipment {:columns equipment-columns :rows equipment}
@@ -207,9 +251,9 @@
                                              (get-in page [key :rows]))) projections))})]
     {:drawing_id (:id version) :version (:version version) :head_version (:head_version version)
      :book? true :sheet_count (count projections) :case_title "图册逐页汇总" :fraction_precision fraction-precision
-     :projection_version (cond (some #(= "9-branch" (get-in % [:page :projection_version])) projections) "book-7-branch"
-                               (some #(= "8-preview-branch" (get-in % [:page :projection_version])) projections) "book-7-preview-branch"
-                               :else "book-6")
+     :projection_version (cond (some #(= "10-branch" (get-in % [:page :projection_version])) projections) "book-8-branch"
+                               (some #(= "9-preview-branch" (get-in % [:page :projection_version])) projections) "book-8-preview-branch"
+                               :else "book-7")
      :pid_generated (boolean (some #(get-in % [:page :pid_generated]) projections))
      :pages {:columns (conj page-columns {:key "pid_generated" :label "P&ID 候选"}) :rows page-rows}
      :equipment (combine :equipment equipment-columns) :streams (combine :streams stream-columns)

@@ -1,6 +1,19 @@
 /* Bounded display-only label placement for branch P&ID candidates. */
 const {choosePositions,chooseBadgePositions,badgeBox,segmentHits,toBox,samplePath,transformBox} = require('./auto-labels.js');
 
+function badgeLeader(view,position,attrs) {
+  if (!view?.getLabelTransformationMatrix || !attrs?.body) return attrs?.leader;
+  const base=view.getLabelTransformationMatrix({...position,offset:0});
+  const moved=view.getLabelTransformationMatrix(position);
+  const det=moved.a*moved.d-moved.b*moved.c;
+  if (![base.e,base.f,moved.a,moved.b,moved.c,moved.d,moved.e,moved.f,det].every(Number.isFinite) || Math.abs(det)<1e-8) return attrs.leader;
+  const dx=base.e-moved.e,dy=base.f-moved.f;
+  const x=(moved.d*dx-moved.c*dy)/det,y=(-moved.b*dx+moved.a*dy)/det;
+  const body=attrs.body, left=Number(body.x), top=Number(body.y), right=left+Number(body.width), bottom=top+Number(body.height);
+  if (![left,top,right,bottom].every(Number.isFinite)) return attrs.leader;
+  return {...attrs.leader,x1:x,y1:y,x2:Math.max(left,Math.min(right,x)),y2:Math.max(top,Math.min(bottom,y))};
+}
+
 function placeBranchPidLabels(graph, container, manual = {}) {
   manual = manual || {};
   const viewport = container.querySelector('.x6-graph-svg-viewport');
@@ -39,19 +52,24 @@ function placeBranchPidLabels(graph, container, manual = {}) {
       const badge=element.querySelector('.x6-edge-label[data-index="1"] rect');
       if (labels[1] && !badge) return {complete:false, reason:'部分编号尚未渲染'};
       if (badge) {
-        const badgePosition=labels[1]?.position, distance=badgePosition?.distance;
+        const badgePosition=labels[1]?.position, distance=badgePosition?.distance, offset=badgePosition?.offset || 0;
         const width=Number(badge.getAttribute('width')),height=Number(badge.getAttribute('height'));
-        const actual=toBox(badge,viewport), manualEntry=manual[edge.id] || manual[`stream:${data.entityId}`];let candidates=[];
+        const actual=toBox(badge,viewport), manualEntry=manual[edge.id] || manual[`stream:${data.entityId}`];let candidates=[],makeCandidate;
         if (!(actual.w>0 && actual.h>0)) return {complete:false, reason:'部分编号尚未渲染'};
         try {
           const view=graph.findViewByCell(edge);
-          if(Number.isFinite(distance) && width>0 && height>0 && view?.getLabelTransformationMatrix)
-            candidates=[distance,0.4,0.6,0.3,0.7,0.2,0.8,0.1,0.9].map(d=>({distance:d,rect:badgeBox(view.getLabelTransformationMatrix({...badgePosition,distance:d}),width,height)}));
+          if(Number.isFinite(distance) && width>0 && height>0 && view?.getLabelTransformationMatrix) {
+            makeCandidate=(d,o=offset)=>({distance:d,offset:o,rect:badgeBox(view.getLabelTransformationMatrix({...badgePosition,distance:d,offset:o}),width,height)});
+            candidates=[distance,0.4,0.6,0.3,0.7,0.2,0.8,0.1,0.9].flatMap(d=>[offset,0,-55,55,-90,90].map(o=>makeCandidate(d,o)));
+          }
         } catch (_) { /* Keep the current badge when it cannot be measured. */ }
         const expected=candidates[0]?.rect;
         if (Number.isFinite(manualEntry?.badge_distance) && actual.w&&actual.h){obstacles.push(actual);fixedBadges.push({id:edge.id,rect:actual});}
-        else if(expected && ['x','y','w','h'].every(k=>Math.abs(expected[k]-actual[k])<2))
-          badges.push({id:edge.id,distance,candidates:candidates.map(({distance,rect})=>({distance,rect:rect&&{x:rect.x-6,y:rect.y-6,w:rect.w+12,h:rect.h+12}}))});
+        else if(expected && ['x','y','w','h'].every(k=>Math.abs(expected[k]-actual[k])<2)) {
+          const padded=({distance,offset,rect})=>({distance,offset,rect:rect&&{x:rect.x-6,y:rect.y-6,w:rect.w+12,h:rect.h+12}});
+          badges.push({id:edge.id,distance,offset,candidates:candidates.map(padded),
+            refine:()=>{try{return Array.from({length:99},(_,i)=>[offset,0,-55,55,-90,90].map(o=>padded(makeCandidate((i+1)/100,o)))).flat();}catch(_){return [];}}});
+        }
         else if(actual.w&&actual.h){obstacles.push(actual);badgeUnresolved.push(edge.id);}
       }
       edges.push({id:edge.id,points,width:box.w,height:box.h,position,rectForPosition,
@@ -77,11 +95,14 @@ function placeBranchPidLabels(graph, container, manual = {}) {
         badgeUnresolved.push(edge.id);continue;
       }
       obstacles.push(next.rect);
-      if(labels[1] && next.distance!==labels[1].position.distance)
-        edge.setLabels([labels[0],{...labels[1],position:{...labels[1].position,distance:next.distance}},...labels.slice(2)]);
+      if(labels[1] && (next.distance!==labels[1].position.distance || next.offset!==labels[1].position.offset)) {
+        const position={...labels[1].position,distance:next.distance,offset:next.offset}, view=graph.findViewByCell(edge);
+        const attrs=labels[1].attrs ? {...labels[1].attrs,leader:badgeLeader(view,position,labels[1].attrs)} : labels[1].attrs;
+        edge.setLabels([labels[0],{...labels[1],position,attrs},...labels.slice(2)]);
+      }
     }
     const offsets=[35,-35,65,-65,95,-95,130,-130,165,-165,200,-200,240,-240,280,-280];
-    const report=[], choices=choosePositions({edges,obstacles,lines,report,offsets});
+    const report=[], choices=choosePositions({edges,obstacles,lines,report,offsets,padding:8});
     for (const edge of graphEdges) {
       const next=choices[edge.id];if(!next)continue;
       const labels=edge.getLabels();if(labels[0] && JSON.stringify(labels[0].position)!==JSON.stringify(next))
@@ -90,4 +111,4 @@ function placeBranchPidLabels(graph, container, manual = {}) {
     return {complete:true, unresolved:[...new Set([...badgeUnresolved,...report.filter(r=>r.boxes || r.lines).map(r=>r.id)])], checked:report.length};
   } catch (error) { return {complete:false, reason:`标注测量失败：${error.message}`}; }
 }
-module.exports={placeBranchPidLabels};
+module.exports={placeBranchPidLabels,badgeLeader};

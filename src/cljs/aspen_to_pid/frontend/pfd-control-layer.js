@@ -1,5 +1,7 @@
+const {tripValves} = require('./distillation-interlocks.js');
 /* Actual PFD objects: their identity and signals live in pid, not in annotations. */
 const {pointAt,project} = require('./pfd-control-model.js');
+const equipmentAnchor = require('./equipment-control-anchor.js');
 const customerSymbols = require('./customer-symbols.js');
 const customerValve = customerSymbols.symbols.find(s=>s.file===1&&s.name==='截止阀');
 const customerActuator = customerSymbols.symbols.find(s=>s.file===2&&s.name==='其他执行机构');
@@ -46,7 +48,8 @@ function actuatorGlyph(vertical,controlled) {
 }
 
 function routePoints(graph, streamId) {
-  const edge=graph.getCellById(`stream:${streamId}`),view=edge&&graph.findViewByCell(edge);
+  const edgeId=streamId?.startsWith('utility:') ? `pid-util-pipe:${streamId.slice(8)}` : `stream:${streamId}`;
+  const edge=graph.getCellById(edgeId),view=edge&&graph.findViewByCell(edge);
   if(!view || !Array.isArray(view.routePoints))return null;
   const points=[view.sourcePoint,...view.routePoints,view.targetPoint];
   return points.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y))?points.map(p=>({x:p.x,y:p.y})):null;
@@ -68,7 +71,7 @@ function controlNode(item, controlled=false) {
         textAnchor:'middle',textVerticalAnchor:'middle',pointerEvents:'none'},
       label:{text:label,x:instrument?18:0,y:instrument?30:36,fill:'#60451f',fontSize:10,textAnchor:'middle',textVerticalAnchor:'middle',pointerEvents:'none'}},
     data:{entityKind:'pfd-control',entityId:item.id,kind:item.kind,streamId:item.stream_id,status:item.status,
-      name:item.function,anchor:item.pfd_anchor,controlled,symbol:item.symbol||null}};
+      name:item.function,anchor:item.pfd_anchor,equipmentAnchor:item.equipment_anchor||null,controlled,symbol:item.symbol||null}};
 }
 function symbolKey(ref) { return ref&&Number.isInteger(ref.file)&&typeof ref.name==='string'?`${ref.file}:${ref.name}`:''; }
 function valveOrientation(graph,node,angle) {
@@ -78,6 +81,8 @@ function valveOrientation(graph,node,angle) {
     const symbol=findSymbol(data.symbol);
     node.attr('glyph/d',valveGlyph(vertical,symbol));
     node.attr('actuator/d',actuatorGlyph(vertical,data.controlled));
+    node.attr('label/x',vertical?35:0);node.attr('label/y',vertical?0:36);
+    node.attr('label/textAnchor',vertical?'start':'middle');
     node.attr('mask/x',vertical?16:4);node.attr('mask/y',vertical?4:16);
     node.attr('mask/width',vertical?24:48);node.attr('mask/height',vertical?48:24);
     node.setData({...data,vertical,geometryControlled:data.controlled,renderedSymbol:symbolKey(data.symbol)},{silent:true});
@@ -93,14 +98,16 @@ function valveOrientation(graph,node,angle) {
 }
 function install(graph,options={}) {
   let pid=null,frame=0,disposed=false,dragging=null,settled=false;
-  const activeItems=()=>Array.isArray(pid?.items)?pid.items.filter(x=>x.pfd_anchor&&x.status!=='rejected'):[];
+  const activeItems=()=>Array.isArray(pid?.items)?pid.items.filter(x=>!x.stream_id?.startsWith('utility:')&&(x.pfd_anchor||x.equipment_anchor)&&x.status!=='rejected'):[];
   const schedule=()=>{if(!disposed&&!frame)frame=requestAnimationFrame(refresh);};
   function refresh(){
     frame=0;if(disposed)return;
     let ready=true;
     for(const item of activeItems()){
-      const node=graph.getCellById(`pfd-control:${item.id}`),points=routePoints(graph,item.stream_id);
-      const at=points&&pointAt(points,item.pfd_anchor.distance,item.pfd_anchor.offset);
+      const node=graph.getCellById(`pfd-control:${item.id}`),points=item.pfd_anchor&&routePoints(graph,item.stream_id);
+      const unit=item.equipment_anchor&&graph.getCellById(`unit:${item.equipment_anchor.unit_id}`);
+      const at=item.equipment_anchor ? equipmentAnchor.placement(unit,item.equipment_anchor)
+        : points&&pointAt(points,item.pfd_anchor.distance,item.pfd_anchor.offset);
       if(!node||!at){ready=false;continue;}
       if(dragging?.id!==item.id){const p=node.getPosition(),size=node.getSize(),x=at.point.x-size.width/2,y=at.point.y-size.height/2;
         if(Math.abs(p.x-x)>0.05||Math.abs(p.y-y)>0.05)node.position(x,y,{pfdControlSync:true});}
@@ -114,12 +121,18 @@ function install(graph,options={}) {
   }
   function sync(next){
     pid=next||null;settled=false;
-    const valid=activeItems().filter(item=>graph.getCellById(`stream:${item.stream_id}`));
+    const unavailable=activeItems().find(item=>item.equipment_anchor &&
+      graph.getCellById(`unit:${item.equipment_anchor.unit_id}`) &&
+      !equipmentAnchor.placement(graph.getCellById(`unit:${item.equipment_anchor.unit_id}`),item.equipment_anchor));
+    if(unavailable && options.error) options.error(`设备仪表 ${unavailable.id} 的图例轮廓无法定位测点，请更换可用图例`);
+    const valid=activeItems().filter(item=>item.equipment_anchor
+      ? !!equipmentAnchor.placement(graph.getCellById(`unit:${item.equipment_anchor.unit_id}`),item.equipment_anchor)
+      : !!graph.getCellById(`stream:${item.stream_id}`));
     const ids=new Set(valid.map(x=>x.id));
     const byId=new Map(valid.map(item=>[item.id,item]));
     const signals=(pid?.signals||[]).filter(s=>s.state==='draft'&&ids.has(s.source_id)&&ids.has(s.target_id));
     const signalIds=new Map(signals.map(s=>[s.id,s]));
-    const controlledIds=new Set(signals.map(s=>s.target_id));
+    const controlledIds=new Set([...tripValves(pid),...signals.map(s=>s.target_id)]);
     // Keep surviving nodes and edges in place. Removing the node while X6 is
     // completing a drag leaves its old view on the canvas as a duplicate.
     for(const edge of graph.getEdges()){
@@ -147,8 +160,8 @@ function install(graph,options={}) {
       let edge=graph.getCellById(`pfd-lead:${item.id}`);
       if(!edge)edge=graph.addEdge({id:`pfd-lead:${item.id}`,source:{x:0,y:0},target:{cell:`pfd-control:${item.id}`},zIndex:2,
         attrs:{line:{stroke:'#a66e24',strokeWidth:1.2,strokeDasharray:'3 3',sourceMarker:null,targetMarker:null}},
-        data:{entityKind:'pfd-lead',entityId:item.id,streamId:item.stream_id}});
-      else edge.setData({...edge.getData(),streamId:item.stream_id},{silent:true});
+        data:{entityKind:'pfd-lead',entityId:item.id,streamId:item.stream_id,unitId:item.equipment_anchor?.unit_id||null}});
+      else edge.setData({...edge.getData(),streamId:item.stream_id,unitId:item.equipment_anchor?.unit_id||null},{silent:true});
     }
     for(const signal of signals)if(!graph.getCellById(`pfd-signal:${signal.id}`))
       graph.addEdge({id:`pfd-signal:${signal.id}`,source:{cell:`pfd-control:${signal.source_id}`},target:{cell:`pfd-control:${signal.target_id}`},zIndex:4,
@@ -176,9 +189,12 @@ function install(graph,options={}) {
        && Math.abs(session.scale.x)>1e-6 && Math.abs(session.scale.y)>1e-6)
       pos={x:session.position.x+(e.clientX-session.screen.x)/session.scale.x,
         y:session.position.y+(e.clientY-session.screen.y)/session.scale.y};
-    const points=routePoints(graph,session.item.stream_id);
     const size=node.getSize();
-    const anchor=points&&project(points,{x:pos.x+size.width/2,y:pos.y+size.height/2},session.item.kind);
+    const at={x:pos.x+size.width/2,y:pos.y+size.height/2};
+    const points=session.item.pfd_anchor&&routePoints(graph,session.item.stream_id);
+    const anchor=session.item.equipment_anchor
+      ? equipmentAnchor.project(graph.getCellById(`unit:${session.item.equipment_anchor.unit_id}`),session.item.equipment_anchor,at)
+      : points&&project(points,at,session.item.kind);
     if(anchor&&options.move){
       options.move(session.id,anchor,session.context);
       // X6 may finish its own node translation after emitting node:moved.
@@ -204,4 +220,4 @@ function install(graph,options={}) {
       graph.off('edge:change:vertices',edgeChanged);graph.off('edge:change:source',edgeChanged);graph.off('edge:change:target',edgeChanged);
       graph.off('node:mousedown',begin);graph.off('node:mouseup',cancelClick);graph.off('node:moved',end);graph.off('render:done',schedule);graph.off('aspen:layer-restored',schedule);}};
 }
-module.exports={install,routePoints,controlNode,valveGlyph,instrumentGlyph,findSymbol,fitPath,defaultValve:customerValve};
+module.exports={install,routePoints,controlNode,valveGlyph,instrumentGlyph,actuatorGlyph,findSymbol,fitPath,defaultValve:customerValve};

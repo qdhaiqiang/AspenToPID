@@ -109,8 +109,9 @@
 
 (defn- read-input
   "读取静态案例、本机 JSON 或旧项目 T101CONT 单块运行。"
-  [{:keys [file url legacy? prepared]}]
-  (cond prepared (js/Promise.resolve #js {:data (clj->js prepared) :source nil})
+  [{:keys [file url legacy? prepared prepared-source prepared-bytes]}]
+  (cond prepared (js/Promise.resolve #js {:data (clj->js prepared) :source (when prepared-source (clj->js prepared-source))
+                                          :bytes prepared-bytes})
         file (input-loader/readFile file (boolean legacy?))
         :else (-> (js/fetch url) (.then response-json) (.then (fn [data] #js {:data data :source nil})))))
 
@@ -168,14 +169,14 @@
                (.click anchor)
                (.revokeObjectURL js/URL url))))
 
-(rf/reg-event-fx :initialize
-                 (fn [_ _]
-                   {:db {:case nil :error nil :load-token 0 :selected "t101-continuous"
+(defn initial-state []
+  {:case nil :error nil :load-token 0 :selected ""
                          :symbols default-symbols :mapping default-mapping :equipment_types [] :type-form {:id "" :label "" :shape "rect"} :symbol-form empty-form
                          :symbol-ai-drafts [] :symbol-ai-busy? false :symbol-ai-message nil
                          :positions {} :routes {} :pid_routes nil :label_offsets {} :annotations [] :undo-stack [] :redo-stack [] :pid nil :generation 0 :selected-element nil :label-draft ""
-                         :remote {:drawing-name "未命名流程图" :drawings [] :drawing-versions [] :library-versions []}}
-                    :read-library true}))
+                         :remote {:drawing-name "未命名流程图" :drawings [] :drawing-versions [] :library-versions []}})
+
+(rf/reg-event-fx :initialize (fn [_ _] {:db (initial-state) :read-library true}))
 (rf/reg-event-db :canvas-error
                  (fn [db [_ context message]] (if (pid-drag/layout-current? db context) (assoc db :error message) db)))
 (rf/reg-event-db :library-error (fn [db [_ message]] (assoc db :library-error message)))
@@ -245,13 +246,15 @@
                 initial-positions (if defaults (update-vals (js->clj (.-positions defaults)) #(update-keys % keyword)) {})
                 initial-annotations (if defaults (js->clj (.-annotations defaults) :keywordize-keys true) [])
                 initial-pid (when (and defaults (.-pid defaults)) (js->clj (.-pid defaults) :keywordize-keys true))
-                next-db (cond-> (-> db (assoc :case data :input_source source :pending-input (when (and source bytes) {:source source :bytes bytes :id (str (random-uuid))}) :recovery-source nil :positions initial-positions :routes {} :pid_routes nil :label_offsets {} :annotations initial-annotations :edit_journal [] :book-import-grouping nil :pid initial-pid :pid-ui {} :port-drafts {} :selected-element nil :label-draft "" :tag-draft "" :process-draft {} :error nil :input-loading? false
+                next-db (cond-> (-> db (assoc :case data :input_source source :pending-input (when (and source bytes) {:source source :bytes bytes :id (or (:session-source-message db) (str (random-uuid)))}) :recovery-source nil :positions initial-positions :routes {} :pid_routes nil :label_offsets {} :annotations initial-annotations :edit_journal [] :book-import-grouping nil :pid initial-pid :pid-ui {} :port-drafts {} :selected-element nil :label-draft "" :tag-draft "" :process-draft {} :error nil :input-loading? false
                                              :basis-saved nil :basis-message nil :basis-base nil :basis-form nil
                                              :rules-base nil :rules-form nil :rules-sheet nil :rules-message nil
                                              :stream-csv-plan nil :stream-csv-message nil :t101-overlay-token nil :t101-overlay-plan nil :t101-overlay-message nil :pending-t101-overlay nil :t101-overlay-archive nil :reimport-plan nil :reimport-selected [] :reimport-token nil :reimport-message nil :proposal nil :proposal-text "" :proposal-message nil)
                                       (update :remote merge {:drawing-id nil :drawing-base nil :drawing-head nil :drawing-versions []
                                                              :drawing-saved nil :drawing-shared nil :review-record nil :drawing-name (:title data)
-                                                             :drawing-message (if source "已加载新流程；首次保存会同时归档源文件，请在刷新前保存。" "已加载新流程；首次保存将创建独立图纸。")})
+                                                             :drawing-message (cond (and source bytes) "已加载新流程；首次保存会同时归档源文件，请在刷新前保存。"
+                                                                                    source "已保留输入文件摘要；原文件请从原图纸或原件获取。"
+                                                                                    :else "已加载新流程；首次保存将创建独立图纸。")})
                                       (update :generation inc))
                           custom? (assoc :selected "")
                           (and (not custom?) selection) (assoc :selected selection))]
@@ -279,7 +282,7 @@
                                                       [k (if (nil? (get item k)) "" (str (get item k)))]))))))
 (rf/reg-event-db :label-draft (fn [db [_ value]] (assoc db :label-draft value :label-feedback nil)))
 (rf/reg-event-db :tag-draft (fn [db [_ value]] (assoc db :tag-draft value :label-feedback nil)))
-(defn- set-manual-fields
+(defn set-manual-fields
   "为手动更改的文本或连接保留首次原值，不将案例来源冒充字段来源。"
   [item values reason]
   (reduce-kv
@@ -358,6 +361,9 @@
                            (nil? (get (:mapping db) desired)))
                        (assoc db :unit-type-message "请选择已配置图例的设备类型。")
                        (= desired (:type unit)) (assoc db :unit-type-message "设备类型没有变化。")
+                       (or (get-in db [:case :drawing_rules :unit_symbols id])
+                           (get-in db [:case :drawing_rules :unit_symbols (keyword id)]))
+                       (assoc db :unit-type-message "该设备有专属图例；请先恢复类型默认图例，再更改类型。")
                        :else
                        (-> db
                            (update-in [:case :units]
@@ -379,26 +385,35 @@
                            (assoc :unit-type-message "类型已更新；原图例锚点和相关折点已清除，请重新核对端口并保存。")
                            (update :generation inc))))))
 
+(defn apply-label-values [db kind id value tag reason]
+  (let [path (case kind "unit" :units "stream" :streams nil)
+        editable? (legacy/supportsLegacyModel (clj->js (:case db)))
+        items (get-in db [:case path])
+        duplicate? (and (not (str/blank? tag))
+                        (some #(and (not= id (:id %)) (:tag %)
+                                    (= (str/upper-case tag) (str/upper-case (str/trim (:tag %))))) items))]
+    (if (and editable? path (some #(= id (:id %)) items) (not (str/blank? value)) (not duplicate?))
+      (-> db
+          (update-in [:case path] #(mapv (fn [item]
+                                           (if (= id (:id item))
+                                             (set-manual-fields item {:name value :tag (not-empty tag)} reason)
+                                             item)) %))
+          (assoc-in [:case :provenance :review_status] "unreviewed")
+          (assoc-in [:case :schema_version] "0.2.0")
+          (cond-> (:pid db)
+            (update-in [:pid :items] #(mapv (fn [item]
+                                              (if (contains? #{"confirmed" "rejected"} (:status item))
+                                                (assoc item :status "needs-review" :reviewer nil)
+                                                item)) %)))
+          (assoc :error nil :label-feedback {:ok? true :text "已应用名称/位号修改；保存图纸版本后随版本生效。"}))
+      (assoc db :error nil :label-feedback
+             {:ok? false :text (if editable? "请选择设备或物流并填写名称；同类位号不能重复。"
+                                   "当前编辑不支持此工艺模型版本或连接点；未修改模型。")}))))
+
 (rf/reg-event-db :apply-label
-                 (fn [db _]
-                   (let [{:keys [kind id]} (:selected-element db)
-                         value (str/trim (:label-draft db))
-                         tag (str/trim (or (:tag-draft db) ""))
-                         path (case kind "unit" :units "stream" :streams nil)
-                         duplicate? (and (not (str/blank? tag))
-                                         (some #(and (not= id (:id %)) (:tag %)
-                                                     (= (str/upper-case tag) (str/upper-case (str/trim (:tag %)))))
-                                               (get-in db [:case path])))]
-                     (if (and (legacy/supportsLegacyModel (clj->js (:case db))) path (not (str/blank? value)) (not duplicate?))
-                       (-> db
-                           (update-in [:case path] #(mapv (fn [item] (if (= id (:id item)) (set-manual-fields item {:name value :tag (when-not (str/blank? tag) tag)} (get-in db [:remote :reason])) item)) %))
-                           (assoc-in [:case :provenance :review_status] "unreviewed")
-                           (assoc-in [:case :schema_version] "0.2.0")
-                           (cond-> (:pid db) (update-in [:pid :items] #(mapv (fn [item] (if (contains? #{"confirmed" "rejected"} (:status item)) (assoc item :status "needs-review" :reviewer nil) item)) %)))
-                           (assoc :error nil :label-feedback {:ok? true :text "已应用名称/位号修改；保存图纸版本后随版本生效。"}))
-                       (assoc db :error nil :label-feedback {:ok? false :text (if (legacy/supportsLegacyModel (clj->js (:case db)))
-                                                                                "请选择设备或物流并填写名称；同类位号不能重复。"
-                                                                                "当前编辑不支持此工艺模型版本或连接点；未修改模型。")})))))
+  (fn [db _]
+    (apply-label-values db (get-in db [:selected-element :kind]) (get-in db [:selected-element :id])
+                        (str/trim (:label-draft db)) (str/trim (or (:tag-draft db) "")) (get-in db [:remote :reason]))))
 
 (defn- strip-candidate-mark
   "去掉历史名称末尾的“（候选）”；名称本身仍是待确认占位，保留原来源并注明。"
@@ -434,7 +449,7 @@
   [value]
   (numeric/parseOptionalNumber (or value "")))
 
-(defn- set-manual-conditions
+(defn set-manual-conditions
   "仅为实际修改的字段记录人工来源和首次原值，不推断旧来源。"
   [stream values reason]
   (reduce-kv
@@ -454,7 +469,7 @@
                          (assoc :original_source_reference (if (contains? previous :original_origin) (:original_source_reference previous) (:source_reference previous)))))))))
    stream values))
 
-(rf/reg-event-db :apply-process
+(def apply-process
                  (fn [db _]
                    (let [id (get-in db [:selected-element :id]) fields (:process-draft db)
                          temperature (input-number (:temperature_k fields)) pressure (input-number (:pressure_pa_abs fields))
@@ -476,6 +491,8 @@
                            (cond-> (:pid db) (update-in [:pid :items] #(mapv (fn [item] (if (contains? #{"confirmed" "rejected"} (:status item)) (assoc item :status "needs-review" :reviewer nil) item)) %)))
                            (update :generation inc))))))
 
+(rf/reg-event-db :apply-process apply-process)
+
 (rf/reg-event-db :connection-draft
                  (fn [db [_ side value]] (assoc db (if (= side :from) :from-draft :to-draft) value)))
 
@@ -487,7 +504,7 @@
                  :when (and (= direction (:direction port)) (= value (str (:id unit) "/" (:id port))))]
              {:unit_id (:id unit) :port_id (:id port)}))))
 
-(rf/reg-event-db :apply-connection
+(def apply-connection
                  (fn [db _]
                    (let [id (get-in db [:selected-element :id]) model (:case db)
                          original (first (filter #(= id (:id %)) (:streams model)))
@@ -517,6 +534,8 @@
                            (cond-> (:pid db) (update-in [:pid :items] #(mapv (fn [item] (if (contains? #{"confirmed" "rejected"} (:status item)) (assoc item :status "needs-review" :reviewer nil) item)) %)))
                            (update :generation inc))))))
 
+(rf/reg-event-db :apply-connection apply-connection)
+
 (rf/reg-event-db :canvas/clear-measured
                  (fn [db [_ context]]
                    (if (pid-drag/layout-current? db context)
@@ -539,6 +558,14 @@
         (update :generation (fnil inc 0)))
     db))
 
+(defn- clear-pid-cad-routes [db]
+  (if (get-in db [:case :drawing_rules :pid_cad_route_streams])
+    (update-in db [:case :drawing_rules] dissoc :pid_cad_route_streams)
+    db))
+
+(defn place-node [db id point]
+  (-> db (assoc-in [:positions id] point) (assoc-in [:measured-positions id] point) clear-pid-cad-routes))
+
 (defn- clear-pfd-drag-error [db]
   (cond-> db
     (= pfd-drag-error (:error db)) (assoc :error nil)
@@ -551,7 +578,7 @@
                             (not (and (str/starts-with? id "unit:") (> (count (:selection context)) 1)
                                       (contains? (:selection context) (subs id 5))))
                             (= (:before context) (get-in db [:positions id])))
-                     (-> db (assoc-in [:positions id] {:x x :y y}) (assoc-in [:measured-positions id] {:x x :y y}) clear-pfd-drag-error)
+                     (-> db (place-node id {:x x :y y}) clear-pfd-drag-error)
                      (reject-pfd-drag db context))))
 
 (rf/reg-event-db :move-nodes
@@ -566,7 +593,7 @@
                               (every? valid-point? (vals positions)) (map? (:before-group context))
                               (= expected (set (keys (:before-group context))))
                               (every? #(= (get (:before-group context) %) (get-in db [:positions %])) (keys positions)))
-                       (-> db (update :positions merge positions) (update :measured-positions merge positions) clear-pfd-drag-error
+                       (-> db (update :positions merge positions) (update :measured-positions merge positions) clear-pid-cad-routes clear-pfd-drag-error
                            (assoc :editor-message "已整体移动所选设备；物流连接和手工折点未改变，请重新检查布局。"))
                        (reject-pfd-drag db context)))))
 (rf/reg-event-db :pid/move-base-node
@@ -576,7 +603,7 @@
                          allowed (pid-drag/node-ids model)]
                      (if (and (pid-drag/current? db context) supported? (= id (:node-id context))
                               (contains? allowed id) (pid-drag/point? x y) (= (:before context) (get-in db [:positions id])))
-                       (-> db (assoc-in [:positions id] {:x x :y y}) (update :pfd-revision (fnil inc 0)))
+                       (-> db (assoc-in [:positions id] {:x x :y y}) clear-pid-cad-routes (update :pfd-revision (fnil inc 0)))
                        (pid-drag/reject db context "图纸或位置已变化，或坐标无效；本次 P&ID 拖动未应用。")))))
 (rf/reg-event-db :move-line
                  (fn [db [_ context id vertices]]
@@ -607,6 +634,8 @@
                        (-> db (assoc :editor-message "当前服务不支持 P&ID 独立路线，请更新并重启服务。") (update :generation inc))
                        (and supported? (route-edit/validRoute (clj->js (:case db)) id (clj->js vertices)))
                        (-> db (assoc :pid_routes (assoc (or (:pid_routes db) (:routes db) {}) id vertices))
+                           (cond-> (get-in db [:case :drawing_rules :pid_cad_route_streams])
+                             (update-in [:case :drawing_rules :pid_cad_route_streams] #(vec (remove #{(subs id 7)} %))))
                            (assoc :editor-message "已调整 P&ID 折点；PFD 折点和工艺连接不变，请检查并保存。"))
                        :else (-> db (assoc :editor-message "物流折点无效，已恢复原线路。") (update :generation inc))))))
 
@@ -620,6 +649,7 @@
                               (some #(= id (:id %)) (get-in db [:case :streams]))
                               (contains? (:routes db) key))
                        (-> db (update :routes dissoc key)
+                           (cond-> (get-in db [:case :drawing_rules :cad_route_streams]) (update-in [:case :drawing_rules :cad_route_streams] #(vec (remove #{id} %))))
                            (assoc :editor-message "已恢复该物流的自动走线；请检查路线并保存。")
                            (update :generation inc))
                        (assoc db :editor-message "当前物流没有可恢复的手工折点，或当前工作台不支持该图纸版本。")))))
@@ -659,7 +689,11 @@
                        db))))
 
 (rf/reg-event-db :reset-layout
-                 (fn [db _] (-> db (assoc :positions {} :routes {} :pid_routes nil :label_offsets {}) (update :generation inc))))
+                 (fn [db _] (-> db (assoc :positions {} :routes {} :pid_routes nil :label_offsets {})
+                                (cond-> (or (get-in db [:case :drawing_rules :cad_route_streams])
+                                            (get-in db [:case :drawing_rules :pid_cad_route_streams]))
+                                  (update-in [:case :drawing_rules] dissoc :cad_route_streams :pid_cad_route_streams))
+                                (update :generation inc))))
 (rf/reg-event-db :layout/summary
                  (fn [db [_ summary]] (if (= (:layout-summary db) summary) db (assoc db :layout-summary summary))))
 (rf/reg-event-fx :download-case (fn [{:keys [db]} _] {:download-json (:case db)}))
@@ -728,16 +762,24 @@
                  (fn [db [_ symbol]] (assoc db :symbol-form symbol :library-error nil)))
 (rf/reg-event-db :new-symbol
                  (fn [db _] (assoc db :symbol-form empty-form :library-error nil)))
+(defn- symbol-bound-kinds [db symbol-id]
+  (let [cases (cons (:case db) (map #(get-in % [:snapshot :case]) (get-in db [:drawing_book :sheets])))]
+    (for [model cases unit (:units model)
+          :let [bindings (get-in model [:drawing_rules :unit_symbols])
+                selected (or (get bindings (:id unit)) (get bindings (keyword (:id unit))))]
+          :when (= symbol-id (:symbol_id selected))]
+      (:type unit))))
+
 (rf/reg-event-fx :save-symbol
                  (fn [{:keys [db]} [_ new-id]]
                    (let [form (:symbol-form db)
                          symbol (assoc form :id (or (:id form) new-id))
                          symbols (conj (vec (remove #(= (:id %) (:id symbol)) (:symbols db))) symbol)
                          library {:symbols symbols :mapping (:mapping db) :equipment_types (or (:equipment_types db) [])}]
-                     (if (valid-library? library)
+                     (if (and (valid-library? library) (every? #(= (:kind symbol) %) (symbol-bound-kinds db (:id symbol))))
                        {:db (assoc db :symbols symbols :symbol-form empty-form :library-error nil)
                         :write-library library}
-                       {:db (assoc db :library-error "图例字段或类型映射无效，请检查名称和颜色。")}))))
+                       {:db (assoc db :library-error "图例字段、类型映射或已有设备专属绑定不匹配，请检查。")}))))
 (rf/reg-event-fx :map-symbol
                  (fn [{:keys [db]} [_ kind id]]
                    (let [mapping (assoc (:mapping db) kind id)
@@ -747,8 +789,8 @@
                        {:db (assoc db :library-error "图例与设备类型不匹配。")}))))
 (rf/reg-event-fx :delete-symbol
                  (fn [{:keys [db]} [_ id]]
-                   (if (some #{id} (vals (:mapping db)))
-                     {:db (assoc db :library-error "该图例正在用于类型映射，请先选择其他图例。")}
+                   (if (or (some #{id} (vals (:mapping db))) (seq (symbol-bound-kinds db id)))
+                     {:db (assoc db :library-error "该图例正在用于类型映射或设备专属绑定，请先解除绑定。")}
                      (let [symbols (vec (remove #(= (:id %) id) (:symbols db)))
                            library {:symbols symbols :mapping (:mapping db) :equipment_types (or (:equipment_types db) [])}]
                        {:db (assoc db :symbols symbols :symbol-form empty-form :library-error nil)

@@ -1,6 +1,7 @@
 (ns aspen-to-pid.frontend.tables
   "查看并导出与不可变图纸版本对应的设备表、物流表。"
   (:require [aspen-to-pid.frontend.remote :as remote]
+            [aspen-to-pid.frontend.tables-edit :as tables-edit]
             [reagent.hooks :as hooks]
             [re-frame.core :as rf]))
 
@@ -91,6 +92,7 @@
   (let [db @(rf/subscribe [:app])
         {:keys [drawing-id drawing-base drawing-head drawing-saved]} (:remote db)
         {:keys [loading? message result view book-loading? book-error book-result]} (:tables db)
+        editing? (get-in db [:tables-edit :open?])
         book? (= view :book)
         dirty? (and (:case db) (not= (remote/drawing-snapshot db) drawing-saved))
         can-locate? (and (not dirty?) (= "pfd" (:sheet_kind result)))
@@ -100,8 +102,12 @@
     [:section.storage-panel.tables-panel
      [:div.section-heading
       [:div [:h2 "设备表与物流表"]
-       [:p "根据服务器保存的图纸版本生成；未提供的工程数据标记为待定。"]]]
+       [:p "根据服务器保存的图纸版本生成；未提供的工程数据标记为待定。"]]
+      (when (:case db)
+        [:button {:on-click #(rf/dispatch [:tables-edit/toggle])}
+         (if editing? "返回版本表格" "编辑草稿")])]
      (cond
+       editing? [tables-edit/editor db]
        (or (nil? drawing-id) (nil? drawing-base)) [:p.hint "请先保存或打开图纸版本。"]
        loading? [:p.hint {:role "status"} "正在生成版本表格…"]
        message [:div [:p.error-message {:role "alert"} message]

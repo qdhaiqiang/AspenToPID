@@ -4,13 +4,20 @@
             [aspen-to-pid.frontend.sheet-book :as book]
             [aspen-to-pid.frontend.pid-drag :as drag]
             [clojure.string :as str]
-            [re-frame.core :as rf]))
+            [re-frame.core :as rf] [re-frame.db :as rdb]))
 
 (defn drawing-snapshot
   "从当前状态提取可持久保存的完整图纸快照。"
   [db]
   (cond-> (book/content db)
     (:drawing_book db) (assoc :drawing_book (book/sync-active db))))
+
+(defn saved-view? [snapshot saved]
+  (or (= snapshot saved)
+      (let [id (get-in snapshot [:drawing_book :active_id])
+            book (:drawing_book saved)
+            sheet (some #(when (= id (:id %)) %) (:sheets book))]
+        (and sheet (= snapshot (assoc (:snapshot sheet) :drawing_book (assoc book :active_id id)))))))
 
 (defn- branch-drawing? [snapshot]
   (boolean (some #(= "0.3.0" (:schema_version %))
@@ -20,6 +27,9 @@
   "从当前状态提取图例定义和类型映射。"
   [db]
   (-> (select-keys db [:symbols :mapping :equipment_types]) (update :equipment_types #(or % []))))
+
+(defn platform-snapshot [db]
+  (if (:drawing-library db) (library-snapshot db) (or (:platform-library db) (library-snapshot db))))
 
 (defn- string-keys
   "将 JSON 转换产生的关键字键还原为字符串。"
@@ -55,7 +65,12 @@
 (rf/reg-fx :http
            (fn [{:keys [url method body source-bytes] :as spec}]
              (try
-               (let [options (if source-bytes
+               (let [session (get-in @rdb/app-db [:session :id])
+                     current? (fn [] (or (= session (get-in @rdb/app-db [:session :id]))
+                                         (contains? #{:proposal/config-loaded :editor/capabilities-loaded :remote/library-loaded
+                                                      :remote/library-history-loaded :session/listed} (first (:success spec)))
+                                         (= url "/api/health") (= url "/api/ai/status")))
+                     options (if source-bytes
                                (let [encoded (initial-source-save/encodeInitialSourceSave (clj->js body) source-bytes)]
                                  #js {:method (or method "GET") :headers (.-headers encoded) :body (.-body encoded)})
                                (clj->js (cond-> {:method (or method "GET")}
@@ -64,8 +79,8 @@
                  (-> (js/fetch url options)
                      (.then (fn [response]
                               (-> (.json response)
-                                  (.then (fn [data] (emit-response! spec response (js->clj data :keywordize-keys true)))))))
-                     (.catch (fn [_] (rf/dispatch (conj (:failure spec) {:error {:message (if source-bytes "连接中断，首次保存结果不确定；可重试相同内容或先检查图纸列表。" "无法连接服务端")}}))))))
+                                  (.then (fn [data] (when (current?) (emit-response! spec response (js->clj data :keywordize-keys true))))))))
+                     (.catch (fn [_] (when (current?) (rf/dispatch (conj (:failure spec) {:error {:message (if source-bytes "连接中断，首次保存结果不确定；可重试相同内容或先检查图纸列表。" "无法连接服务端")}})))))))
                (catch :default error
                  (rf/dispatch (conj (:failure spec) {:error {:message (.-message error)}}))))))
 
@@ -96,7 +111,8 @@
 
 (rf/reg-event-db :remote/new-drawing
   (fn [db _]
-    (cond-> (update db :remote merge {:drawing-id nil :drawing-base nil :drawing-head nil
+    (cond-> (update db :remote merge {:drawing-open-seq (inc (get-in db [:remote :drawing-open-seq] 0))
+                                     :drawing-id nil :drawing-base nil :drawing-head nil
                                      :drawing-versions [] :drawing-history-token nil :drawing-history-loading? false :drawing-history-error nil
                                      :drawing-saved nil :drawing-shared nil :review-record nil
                                      :drawing-conflict? false :drawing-message "新图纸尚未保存"})
@@ -111,7 +127,7 @@
       {:db (-> db (assoc-in [:remote :drawing-list-token] token)
                (assoc-in [:remote :drawing-list-loading?] true)
                (assoc-in [:remote :drawing-list-error] nil))
-       :http {:url "/api/assets/drawing" :success [:remote/drawings-loaded token]
+       :http {:url (if-let [session (get-in db [:session :id])] (str "/api/sessions/" session "/drawings") "/api/assets/drawing") :success [:remote/drawings-loaded token]
               :failure [:remote/drawing-list-failed token]}})))
 (rf/reg-event-db :remote/drawing-list-failed
   (fn [db [_ token data]]
@@ -173,8 +189,28 @@
         (not (drag/editable-version? db)) {:db (assoc-in db [:remote :drawing-message] "当前查看历史版本；请先恢复为最新版本后再保存。")}
         (and (nil? drawing-id) (= :pending (get-in db [:book-import-grouping :state])))
         {:db (assoc-in db [:remote :drawing-message] "请先核对导入分组并选择保留或作为独立图页。")}
+        (and (some #(some :equipment_anchor (get-in % [:pid :items]))
+                   (cons snapshot (map :snapshot (get-in snapshot [:drawing_book :sheets]))))
+             (not (true? (get-in db [:editor-server-features :equipment_control_anchor]))))
+        {:db (assoc-in db [:remote :drawing-message] "当前服务不支持设备仪表测点，请更新并重启服务。")}
+        (and (some #(some :direction (get-in % [:pid :utilities]))
+                   (cons snapshot (map :snapshot (get-in snapshot [:drawing_book :sheets]))))
+             (not (true? (get-in db [:editor-server-features :pid_utility_pipes]))))
+        {:db (assoc-in db [:remote :drawing-message] "当前服务不支持公用工程候选管线，请更新并重启服务。")}
+        (and (some #(some (fn [item] (str/starts-with? (or (:stream_id item) "") "utility:")) (get-in % [:pid :items]))
+                   (cons snapshot (map :snapshot (get-in snapshot [:drawing_book :sheets]))))
+             (not (true? (get-in db [:editor-server-features :pid_utility_controls]))))
+        {:db (assoc-in db [:remote :drawing-message] "当前服务不支持公用工程阀门与控制关系，请更新并重启服务。")}
+        (and (some #(some (fn [utility] (= "relief" (:kind utility))) (get-in % [:pid :utilities]))
+                   (cons snapshot (map :snapshot (get-in snapshot [:drawing_book :sheets]))))
+             (not (true? (get-in db [:editor-server-features :pid_relief_candidates]))))
+        {:db (assoc-in db [:remote :drawing-message] "当前服务不支持泄放候选，请更新并重启服务。")}
         (and (some :pfd_anchor (get-in db [:pid :items])) (not (true? (get-in db [:editor-server-features :pfd_control_objects]))))
         {:db (assoc-in db [:remote :drawing-message] "当前服务不支持保存管线绑定对象，请更新并重启服务。")}
+        (and (some #(seq (get-in % [:drawing_rules :unit_symbols]))
+                   (cons (:case snapshot) (map #(get-in % [:snapshot :case]) (get-in snapshot [:drawing_book :sheets]))))
+             (not (true? (get-in db [:editor-server-features :unit_symbol_binding]))))
+        {:db (assoc-in db [:remote :drawing-message] "当前服务不支持设备专属图例绑定，请更新并重启服务。")}
         (str/blank? name) {:db (assoc-in db [:remote :drawing-message] "请填写图纸名称")}
         (and pending (empty? pages)) {:db (assoc-in db [:remote :drawing-message] "无法将首次输入文件关联到当前图页，请重新导入后保存。")}
         :else {:db (-> db (assoc-in [:remote :drawing-busy?] true)
@@ -186,6 +222,7 @@
                       :body (merge {:editor (get-in db [:remote :editor] "") :message (get-in db [:remote :reason] "")}
                                    (if drawing-id {:expected_version drawing-base :snapshot snapshot}
                                        (cond-> {:name name :snapshot snapshot}
+                                         (get-in db [:session :id]) (assoc :session_id (get-in db [:session :id]))
                                          (= :shared (get-in db [:book-import-grouping :state]))
                                          (assoc :shared_assignments (get-in db [:book-import-grouping :assignments]))
                                          pending (assoc :input_source_pages pages :client_drawing_id (:id pending)))))
@@ -218,7 +255,8 @@
   "将服务器图纸快照加载到当前工作区，不覆盖图例库版本。"
   [db result]
   (let [snapshot (normalize-snapshot (:snapshot result))
-        remote (merge (:remote db) {:drawing-id (:id result) :drawing-name (:name result)
+        remote (merge (:remote db) {:drawing-open-seq (inc (get-in db [:remote :drawing-open-seq] 0))
+                                    :drawing-id (:id result) :drawing-name (:name result)
                                     :drawing-versions (if (= (:id result) (get-in db [:remote :drawing-id]))
                                                         (get-in db [:remote :drawing-versions]) [])
                                     :drawing-history-token nil :drawing-history-loading? false :drawing-history-error nil
@@ -249,7 +287,7 @@
 (rf/reg-event-fx :remote/load-library
   (fn [{:keys [db]} [_ force?]]
     {:db (assoc-in db [:remote :library-busy?] true)
-     :http {:url "/api/assets/library/default" :success [:remote/library-loaded force? (library-snapshot db)]
+     :http {:url "/api/assets/library/default" :success [:remote/library-loaded force? (platform-snapshot db)]
             :failure [:remote/library-failed]}}))
 (rf/reg-event-db :remote/library-failed
   (fn [db [_ data]]
@@ -261,7 +299,7 @@
 (rf/reg-event-fx :remote/library-loaded
   (fn [{:keys [db]} [_ force? before result]]
     (let [saved (library-snapshot (normalize-snapshot (:snapshot result)))
-          local (library-snapshot db)
+          local (platform-snapshot db)
           conflict? (or (not= before local)
                         (and (:local-library? db) (not= local saved) (not force?)))
           remote (merge (:remote db) {:library-base (:version result) :library-head (:head_version result)
@@ -284,7 +322,7 @@
 (rf/reg-event-fx :remote/save-library
   (fn [{:keys [db]} [_ accept-local?]]
     (let [{:keys [library-base library-conflict? library-busy?]} (:remote db)
-          snapshot (library-snapshot db)]
+          snapshot (platform-snapshot db)]
       (cond
         library-busy? {}
         (and library-conflict? (not accept-local?))
@@ -300,7 +338,7 @@
 (rf/reg-event-fx :remote/library-saved
   (fn [{:keys [db]} [_ result]]
     (let [saved (library-snapshot (normalize-snapshot (:snapshot result)))
-          same? (= saved (library-snapshot db))
+          same? (= saved (platform-snapshot db))
           remote (merge (:remote db) {:library-base (:version result) :library-head (:head_version result)
                                       :library-saved saved :library-conflict? false :library-busy? false
                                       :library-message (if same? "图例版本已保存" "已保存，当前图例又发生变化")})]
@@ -311,12 +349,12 @@
     {:db (assoc-in db [:remote :library-busy?] true)
      :http {:url "/api/assets/library/default/restore" :method "POST"
             :body {:expected_version (get-in db [:remote :library-head]) :source_version version}
-            :success [:remote/library-restored (library-snapshot db)] :failure [:remote/library-failed]}}))
+            :success [:remote/library-restored (platform-snapshot db)] :failure [:remote/library-failed]}}))
 
 (rf/reg-event-fx :remote/library-restored
   (fn [{:keys [db]} [_ before result]]
     (let [saved (library-snapshot (normalize-snapshot (:snapshot result)))
-          unchanged? (= before (library-snapshot db))
+          unchanged? (= before (platform-snapshot db))
           next-db (cond-> db unchanged? (merge saved))]
       (cond-> {:db (update next-db :remote merge {:library-base (:version result) :library-head (:head_version result)
                                                   :library-saved saved :library-conflict? false :library-busy? false

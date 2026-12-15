@@ -72,6 +72,7 @@ function applyEdit(model, pid, mapping, edit) {
   } else if(edit.action === 'delete-unit') {
     if(next.units.length<=1)throw new Error('至少保留一台设备');
     if(!next.units.some(u=>u.id===edit.id))throw new Error('设备不存在');
+    if(next.drawing_rules?.unit_symbols?.[edit.id])throw new Error('该设备已有专属图例，请先恢复类型默认图例，再删除设备');
     if(next.streams.some(s=>s.from?.unit_id===edit.id || s.to?.unit_id===edit.id))throw new Error('设备仍连接物流，请先删除或重新连接相关物流');
     next.units=next.units.filter(u=>u.id!==edit.id);
   } else if(edit.action === 'delete-stream') {

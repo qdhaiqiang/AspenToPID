@@ -63,7 +63,7 @@
                      :source_path (str "/units/" unit-index "/ports/" port-index "/" field)
                      :previous_origin origin
                      :protected (and (some? before) (contains? #{"manual" "assumption" "unknown"} origin))))))
-        ["side" "offset" "symbol_binding"]))
+        ["side" "offset" "symbol_binding" "service" "phase" "process_role"]))
 
 (defn- changed-design-conditions [old-units new-units unit-indices ids]
   (mapcat (fn [uid]
@@ -78,6 +78,26 @@
                                  :source_path (str "/units/" (get unit-indices uid) "/design_conditions/" field)
                                  :previous_origin "manual-or-unverified" :protected before?))))
                     ["temperature_k" "pressure_pa_abs"]))) ids))
+
+(def ^:private engineering-spec-field-order
+  "设备工程规格字段的对照顺序；与 contract 目录一致。"
+  ["material" "inner_diameter_mm" "tangent_height_mm" "length_mm" "volume_m3" "tray_count" "tray_spacing_mm"
+   "packing_height_mm" "heat_exchange_area_m2" "rated_flow_m3_h" "head_m" "motor_power_kw"
+   "weight_empty_kg" "weight_operating_kg"])
+
+(defn- changed-engineering-specs [old-units new-units unit-indices ids]
+  (mapcat (fn [uid]
+            (let [old (get-in old-units [uid "engineering_specs"] {})
+                  incoming (get-in new-units [uid "engineering_specs"] {})]
+              (keep (fn [field]
+                      (let [before (get old field) after (get incoming field)
+                            before? (contains? old field) after? (contains? incoming field)]
+                        (when (or (not= before after) (not= before? after?))
+                          (assoc (operation (op-key "unit" "spec" uid field) "unit-spec" before after)
+                                 :unit_id uid :field field :before_present before? :after_present after?
+                                 :source_path (str "/units/" (get unit-indices uid) "/engineering_specs/" field)
+                                 :previous_origin "manual-or-unverified" :protected before?))))
+                    engineering-spec-field-order))) ids))
 
 (defn- identity-collisions [kind old-ids new-ids unit-id]
   (->> (set/union (set old-ids) (set new-ids))
@@ -129,7 +149,7 @@
                                                  (not= before after))]
                                   (if (nil? next-stream) (op-key "stream" "remove" sid)
                                       (field-op-key sid "mass_fractions"))))
-        design-unit-key (when (and (= "unit-design" kind) (nil? (get old-units uid))) (op-key "unit" "add" uid))
+        design-unit-key (when (and (contains? #{"unit-design" "unit-spec"} kind) (nil? (get old-units uid))) (op-key "unit" "add" uid))
         new-stream-key (when (and (= "stream-field" kind) (nil? (get old-streams (:stream_id op))))
                          (op-key "stream" "add" (:stream_id op)))
         dependencies (->> (concat (when add-key [add-key]) (when design-unit-key [design-unit-key]) (when new-stream-key [new-stream-key]) occupied-keys detach-keys component-add-keys component-remove-keys)
@@ -151,7 +171,7 @@
         cd (delta old-components new-components) ud (delta old-units new-units) sd (delta old-streams new-streams)
         components (concat (map #(assoc (operation (op-key "component" "add" %) "component-add" nil (get new-components %)) :component_id %) (:added cd))
                            (map #(assoc (operation (op-key "component" "remove" %) "component-remove" (get old-components %) nil) :component_id %) (:removed cd)))
-        units (concat (map #(assoc (operation (op-key "unit" "add" %) "unit-add" nil (dissoc (get new-units %) "design_conditions")) :unit_id %) (:added ud))
+        units (concat (map #(assoc (operation (op-key "unit" "add" %) "unit-add" nil (dissoc (get new-units %) "design_conditions" "engineering_specs")) :unit_id %) (:added ud))
                       (map #(assoc (operation (op-key "unit" "remove" %) "unit-remove" (get old-units %) nil) :unit_id %) (:removed ud)))
         unit-indices (into {} (map-indexed (fn [index unit] [(get unit "id") index]) (get incoming "units")))
         changed-units (mapcat (fn [uid]
@@ -179,16 +199,17 @@
                                               (assoc (operation (endpoint-op-key sid side) "stream-endpoint" a b)
                                                      :stream_id sid :side side)))) ["from" "to"])) (:common sd)))
         component-fields (changed-object-fields "component" :component_id old-components new-components (get incoming "components") (:common cd) ["name" "cas"])
-        unit-fields (changed-object-fields "unit" :unit_id old-units new-units (get incoming "units") (:common ud) ["name" "tag"])
+        unit-fields (changed-object-fields "unit" :unit_id old-units new-units (get incoming "units") (:common ud) ["name" "tag" "process_role"])
         design-fields (changed-design-conditions old-units new-units unit-indices (sort (concat (:common ud) (:added ud))))
+        spec-fields (changed-engineering-specs old-units new-units unit-indices (sort (concat (:common ud) (:added ud))))
         stream-fields (changed-object-fields "stream" :stream_id old-streams new-streams (get incoming "streams") (:common sd)
                                              ["name" "tag" "temperature_k" "pressure_pa_abs" "mass_flow_kg_h" "mass_fractions" "boundary"])
         new-stream-fields (map #(assoc % :before_present false :previous_origin "unknown" :protected false)
                                (changed-object-fields "stream" :stream_id new-stream-baselines new-streams (get incoming "streams") (:added sd)
                                                       ["temperature_k" "pressure_pa_abs" "mass_flow_kg_h" "mass_fractions"]))
-        case-fields (changed-case-fields "case" old incoming ["title"])
+        case-fields (changed-case-fields "case" old incoming ["title" "candidate_scheme"])
         simulation-fields (changed-case-fields "simulation" (get old "simulation") (get incoming "simulation") ["run_status" "property_method" "aspen_version"])
-        all (vec (concat components units changed-units streams case-fields simulation-fields component-fields unit-fields design-fields stream-fields new-stream-fields))
+        all (vec (concat components units changed-units streams case-fields simulation-fields component-fields unit-fields design-fields spec-fields stream-fields new-stream-fields))
         op-keys (set (map :key all))
         add-stream-targets (fn [op]
                              (if (= "stream-add" (:kind op))
@@ -245,6 +266,12 @@
                                                          (dissoc (get unit "design_conditions" {}) (:field op)))]
                                          (if (seq conditions) (assoc unit "design_conditions" conditions)
                                            (dissoc unit "design_conditions")))))
+      "unit-spec" (update model "units" edit-id uid
+                          (fn [unit] (let [specs (if (:after_present op)
+                                                   (assoc (get unit "engineering_specs" {}) (:field op) (:after op))
+                                                   (dissoc (get unit "engineering_specs" {}) (:field op)))]
+                                       (if (seq specs) (assoc unit "engineering_specs" specs)
+                                         (dissoc unit "engineering_specs")))))
       "port-add" (update model "units" edit-id uid #(update % "ports" conj (:after op)))
       "port-remove" (update model "units" edit-id uid #(update % "ports" (fn [ports] (filterv (fn [port] (not= pid (get port "id"))) ports))))
       "port-direction" (update model "units" edit-id uid #(update % "ports" edit-id pid (fn [port] (assoc port "direction" (:after op)))))
@@ -282,9 +309,23 @@
   [model page]
   (when model
     (let [content (get page "content")
+          overrides (or (get-in page ["case_local" "drawing_rules" "unit_symbols"])
+                        (get-in content ["case" "drawing_rules" "unit_symbols"])
+                        (get-in model ["drawing_rules" "unit_symbols"]) {})
+          units (by-id (get model "units"))
+          symbols (by-id (get content "symbols"))
+          unit-issues (for [[uid binding] overrides
+                            :let [unit (get units uid) symbol (get symbols (get binding "symbol_id"))
+                                  reason (cond (nil? unit) "本页专属图例绑定的设备已删除"
+                                               (nil? symbol) "本页专属图例不存在"
+                                               (not= (get unit "type") (get symbol "kind")) "本页专属图例与设备类型不匹配"
+                                               :else nil)]
+                            :when reason]
+                        {:unit_id uid :port_id nil :reason reason})
           issues (for [unit (get model "units") port (get unit "ports")
                        :let [binding (get port "symbol_binding")] :when binding
-                       :let [kind (get unit "type") symbol-id (get-in content ["mapping" kind])
+                       :let [kind (get unit "type") symbol-id (or (get-in page ["case_local" "drawing_rules" "unit_symbols" (get unit "id") "symbol_id"])
+                                                                    (contract/unit-symbol-id model unit (get content "mapping")))
                              symbol (first (filter (fn [item] (and (= symbol-id (get item "id")) (= kind (get item "kind"))))
                                                    (get content "symbols")))
                              anchor (first (filter (fn [item] (= (get binding "port_id") (get item "id")))
@@ -298,7 +339,7 @@
                                       (not= (get port "offset") (get anchor "offset")) "端口偏移与图例锚点不同"
                                       :else nil)] :when reason]
                    {:unit_id (get unit "id") :port_id (get port "id") :reason reason})
-          all (vec issues)]
+          all (vec (concat unit-issues issues))]
       {:checked true :conflicts (vec (take 20 all)) :total (count all) :truncated (> (count all) 20)})))
 
 (defn selected-page-impacts

@@ -1,0 +1,8 @@
+[
+  {"id":"total-condensation-candidate", "units":[{"id":"E1","process_role":"overhead-condenser","ports":[{"id":"a","process_role":"vapor-in","direction":"in","phase":"vapor"},{"id":"b","process_role":"condensate-out","direction":"out","phase":"liquid"}]}], "expected":[]},
+  {"id":"partial-condensation-extra-vapor-product", "units":[{"id":"E1","process_role":"overhead-condenser","ports":[{"id":"a","process_role":"vapor-in","direction":"in","phase":"mixed"},{"id":"b","process_role":"condensate-out","direction":"out","phase":"mixed"},{"id":"c","process_role":"vapor-product","direction":"out","phase":"vapor"}]}], "expected":[]},
+  {"id":"reversed-and-contradictory-role", "units":[{"id":"E1","process_role":"overhead-condenser","ports":[{"id":"a","process_role":"vapor-in","direction":"out","phase":"liquid"}]}], "expected":["CONDENSER_VAPOR_IN_DIRECTION","CONDENSER_VAPOR_IN_PHASE"]},
+  {"id":"unknown-phase", "units":[{"id":"E1","process_role":"overhead-condenser","ports":[{"id":"a","process_role":"vapor-in","direction":"in","phase":"unknown"}]}], "expected":[]},
+  {"id":"two-phase-reboiler", "units":[{"id":"R1","process_role":"reboiler","ports":[{"id":"a","process_role":"boilup-out","direction":"out","phase":"mixed"}]}], "expected":[]},
+  {"id":"no-explicit-role-no-inference", "units":[{"id":"E1","name":"冷凝器","ports":[{"id":"a","direction":"out","phase":"liquid"}]}], "expected":[]}
+]

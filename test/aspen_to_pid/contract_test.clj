@@ -5,6 +5,45 @@
             [clojure.test :refer [deftest is]]))
 
 
+(deftest typed-engineering-semantics-are-optional-and-validated
+  (let [model (json/read-str (slurp "fixtures/synthetic/continuous-methanol-water-demo.json"))
+        known (-> model (assoc-in ["units" 0 "process_role"] "distillation-column")
+                  (assoc-in ["units" 0 "ports" 0 "service"] "process")
+                  (assoc-in ["units" 0 "ports" 0 "phase"] "liquid")
+                  (assoc-in ["units" 0 "ports" 0 "process_role"] "feed-in")
+                  (assoc-in ["units" 0 "field_provenance" "process_role"]
+                            {"origin" "manual" "source_reference" "已确认数据表"}))]
+    (is (contract/valid-case? model))
+    (is (contract/valid-case? known))
+    (is (not (contract/valid-case? (assoc-in known ["units" 0 "ports" 0 "phase"] "gas"))))
+    (is (not (contract/valid-case? (assoc-in known ["units" 0 "ports" 0 "service"] "unknown-side"))))
+    (is (not (contract/valid-case? (assoc-in known ["units" 0 "process_role"] "not a valid code"))))))
+
+(deftest candidate-scheme-contract-and-legacy-compatibility
+  (let [candidate (json/read-str (slurp "fixtures/project/t101-continuous.json"))
+        legacy (dissoc candidate "candidate_scheme")]
+    (is (contract/valid-case? candidate))
+    (is (contract/valid-case? legacy))
+    (doseq [[path value] [[["id"] "unknown"] [["version"] "2.0.0"] [["status"] "approved"]
+                          [["source_reference"] " "] [["bindings" "column_id"] "not a valid id"]]]
+      (is (not (contract/valid-case? (assoc-in candidate (into ["candidate_scheme"] path) value))) (str path)))
+    (is (not (contract/valid-case? (update-in candidate ["candidate_scheme" "bindings"] dissoc "feed_stream_id"))))))
+
+(deftest structured-module-basis-is-sourced-and-numerically-validated
+  (let [model (json/read-str (slurp "fixtures/project/t101-continuous.json"))
+        path ["candidate_scheme" "module_basis"]]
+    (is (contract/valid-case? model))
+    (is (not (contract/valid-case? (assoc-in model (conj path "condenser_duty_kw" "source_reference") ""))))
+    (is (not (contract/valid-case? (assoc-in model (conj path "condenser_duty_kw" "value") 1.0e13))))
+    (is (not (contract/valid-case? (assoc-in model (conj path "theoretical_stages" "value") 20.5))))
+    (is (not (contract/valid-case? (assoc-in model (conj path "packing_sections" "value" 0 "stage_from") 0))))))
+
+(deftest drawing-crossing-style-is-explicit-and-validated
+  (let [model (json/read-str (slurp "fixtures/synthetic/fine-methanol-water.json"))]
+    (is (contract/valid-case? (assoc model "drawing_rules" {"crossing_style" "gap"})))
+    (is (contract/valid-case? (assoc model "drawing_rules" {"crossing_style" "jump"})))
+    (is (not (contract/valid-case? (assoc model "drawing_rules" {"crossing_style" "other"}))))))
+
 (deftest reject-empty-and-overlong-names
   (let [model (json/read-str (slurp "fixtures/synthetic/continuous-methanol-water-demo.json"))
         long-name (apply str (repeat 201 "x"))]
@@ -94,3 +133,26 @@
     (is (not (contract/valid-case? (assoc-in valid path {}))))
     (is (not (contract/valid-case? (assoc-in valid ["streams" 1 "boundary"] boundary))))
     (is (not (contract/valid-case? (assoc-in valid (conj path "location") "  "))))))
+
+(deftest engineering-specs-contract
+  (let [model (json/read-str (slurp "fixtures/synthetic/continuous-methanol-water-demo.json"))
+        specs {"material" {"value" "S30408" "source_reference" "设备数据表"}
+               "inner_diameter_mm" {"value" 1200 "source_reference" "设备数据表"}
+               "tray_count" {"value" 32 "source_reference" "塔内件图"}}
+        with-specs (assoc-in model ["units" 0 "engineering_specs"] specs)]
+    (is (contract/valid-case? with-specs))
+    (doseq [invalid [{"material" {"value" " " "source_reference" "x"}}
+                     {"material" {"value" "S30408"}}
+                     {"tray_count" {"value" 32.5 "source_reference" "x"}}
+                     {"tray_count" {"value" 0 "source_reference" "x"}}
+                     {"tray_count" {"value" 1001 "source_reference" "x"}}
+                     {"inner_diameter_mm" {"value" 0 "source_reference" "x"}}
+                     {"inner_diameter_mm" {"value" 1200 "source_reference" " "}}
+                     {"inner_diameter_mm" {"value" 1200 "source_reference" "x" "extra" 1}}
+                     {"unknown_field" {"value" 1 "source_reference" "x"}}
+                     {}]]
+      (is (not (contract/valid-case? (assoc-in model ["units" 0 "engineering_specs"] invalid))) (str invalid)))
+    (is (contract/valid-case? (assoc-in with-specs ["units" 0 "engineering_specs" "material" "value"]
+                                        (apply str (repeat 120 "材")))))
+    (is (not (contract/valid-case? (assoc-in with-specs ["units" 0 "engineering_specs" "material" "value"]
+                                             (apply str (repeat 121 "材"))))))))

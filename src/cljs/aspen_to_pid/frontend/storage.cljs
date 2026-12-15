@@ -1,6 +1,6 @@
 (ns aspen-to-pid.frontend.storage
   "提供图纸与图例服务端版本管理界面。"
-  (:require [aspen-to-pid.frontend.remote :as remote]
+  (:require [aspen-to-pid.frontend.remote :as remote] [aspen-to-pid.frontend.draft-recovery :as recovery]
             [aspen-to-pid.frontend.pid-drag :as drag]
             [re-frame.core :as rf]
             ["./version-diff.js" :as version-diff]))
@@ -77,7 +77,7 @@
 (defn- drawing-dirty?
   "判断当前画布与已加载版本是否不同。"
   [db]
-  (and (:case db) (not= (remote/drawing-snapshot db) (get-in db [:remote :drawing-saved]))))
+  (and (:case db) (not (remote/saved-view? (remote/drawing-snapshot db) (get-in db [:remote :drawing-saved])))))
 
 (defn- request-action!
   "在可能丢弃未保存修改时显示页面内确认操作。"
@@ -151,7 +151,7 @@
      [:p.hint "未保存图纸及可能的原文件会暂存在此浏览器；本地保存完成后可恢复，服务器保存成功后会尝试清理本地副本。"]
      [:button {:on-click #(rf/dispatch [:recovery/scan])} "刷新本地草稿列表"]
      (when-let [error (:recovery-error db)] [:p.inline-error {:role "alert"} error])
-     (let [rows (remove #(= (.-id %) (or (get-in db [:pending-input :id]) (get-in db [:recovery-source :id]))) (:recovery-rows db))]
+     (let [rows (remove #(= (.-id %) (or (get-in db [:pending-input :id]) (get-in db [:recovery-source :id]))) (filter #(recovery/belongs? db %) (:recovery-rows db)))]
        (if (seq rows)
          (for [row rows]
            ^{:key (.-id row)} [:div.version-row
@@ -188,11 +188,11 @@
    [:button {:disabled (get-in db [:remote :library-busy?])
              :on-click #(library-action! db [:remote/restore-library (:version item)])} "恢复为新版本"]])
 
-(defn- library-panel
+(defn library-panel
   "展示服务端图例库的保存、冲突和历史。"
   [db]
   (let [{:keys [library-base library-head library-versions library-message library-conflict? library-busy? library-saved]} (:remote db)
-        dirty? (not= (remote/library-snapshot db) library-saved)]
+        dirty? (not= (remote/platform-snapshot db) library-saved)]
     [:div.storage-column
      [:h3 "图例库版本"]
      [:div.form-actions

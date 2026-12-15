@@ -1,9 +1,11 @@
 /* 从已校验的工艺模型构建 ELK 布局和 X6 图形，保留每条物流及端口身份。 */
 const ELK = require('elkjs/lib/elk.bundled.js');
 const orientation = require('./boundary-orientation.js');
+const unitSymbolSelection = require('./unit-symbols.js');
 const engineeringSymbols = require('./pfd-symbols.js');
 const { portGeometryV1 } = require('./pfd-port-geometry-v1.js');
 const { symbolPresentationV2, strokedPathV2, filledPathV2 } = require('./pfd-symbol-renderer-v2.js');
+const { specLabelText } = require('./spec-label.js');
 const { validCustomerVectorSnapshot, customerVectorPrimitives, customerVectorLeads } = require('./customer-vector.js');
 const supportedEngineeringShapes = new Set(['pfd-column','pfd-column-tall','pfd-column-profile','pfd-exchanger','pfd-pump','pfd-vessel',
   'pfd-exchanger-vertical','pfd-vessel-horizontal','pfd-pump-generic']);
@@ -79,7 +81,10 @@ function streamNumberLabel(tag, distance = 0.5) {
 function streamLabel(stream, engineering) {
   const name = stream.name;
   if (!engineering || [stream.temperature_k,stream.pressure_pa_abs,stream.mass_flow_kg_h].every(v=>v == null)) return name;
-  return `${name}\nT: ${stream.temperature_k == null ? '待定' : formatProcessValue(stream.temperature_k) + ' K'}  P: ${stream.pressure_pa_abs == null ? '待定' : formatProcessValue(stream.pressure_pa_abs) + ' Pa'}  F: ${stream.mass_flow_kg_h == null ? '待定' : formatProcessValue(stream.mass_flow_kg_h) + ' kg/h'}`;
+  const conditions = [[stream.temperature_k,'T','K'], [stream.pressure_pa_abs,'P','Pa'], [stream.mass_flow_kg_h,'F','kg/h']]
+    .filter(([value])=>value != null)
+    .map(([value,variable,unit])=>variable+': '+formatProcessValue(value)+' '+unit);
+  return [name,conditions.join('  ')].join('\n');
 }
 
 function dataLabelPosition(data,symbols,mapping,stream,labelOffsets) {
@@ -186,7 +191,7 @@ function defaultLabelPosition(data, symbols, mapping, streamId) {
   const referenceLabels = { overhead: {distance:0.5,offset:-125}, 'bottom-draw': {distance:0.35,offset:-50},
     boilup: {distance:0.5,offset:-42}, bottoms: {distance:0.5,offset:40} };
   if (newReference && referenceLabels[streamId]) return referenceLabels[streamId];
-  const engineering = data.units.some(unit => geometryForSymbol(symbols.find(s => s.id === mapping[unit.type] && s.kind === unit.type)));
+  const engineering = data.units.some(unit => geometryForSymbol(unitSymbolSelection.symbolFor(data, unit, symbols, mapping)));
   return { distance: demo && streamId === 'bottom-draw' ? 0.62 : 0.5,
     offset: !engineering ? 0 : demo && streamId === 'reflux-in' ? -105 : demo && streamId === 'bottom-draw' ? -50 : demo && ['reflux', 'boilup'].includes(streamId) ? 35 : -32 };
 }
@@ -195,7 +200,7 @@ async function layoutDiagram(data, symbols, mapping, positions = {}, routes = {}
   const unitSymbols = new Map();
   for (const unit of data.units) {
     // 类型未映射图例时用虚线占位符保持图面可见，不得冒充其他设备图例；保存时服务端仍要求映射。
-    const symbol = symbols.find(s => s.id === mapping[unit.type] && s.kind === unit.type) ||
+    const symbol = unitSymbolSelection.symbolFor(data, unit, symbols, mapping) ||
       { id: `missing:${unit.type}`, kind: unit.type, name: '图例待补充', shape: 'rect', color: '#fdf3e3', missing: true };
     if ((!['rect', 'ellipse', 'path', 'customer-vector', ...Object.keys(engineeringSymbols)].includes(symbol.shape) && !validGeometrySnapshot(symbol.shape, symbol.geometry_snapshot)) || !/^#[0-9a-f]{6}$/i.test(symbol.color)) {
       throw new Error(`图例 ${symbol.id} 的形状或颜色无效`);
@@ -217,6 +222,72 @@ async function layoutDiagram(data, symbols, mapping, positions = {}, routes = {}
   const coords = placeUnpinned(layout.children,
     new Map(layout.children.map(n => [n.id, positions[n.id] || (demo && demoPositions[n.id]) || { x: n.x + 30, y: n.y + 30 }])),
     new Set(layout.children.filter(n => positions[n.id] || (demo && demoPositions[n.id])).map(n => n.id)));
+  // Only an explicit boilup return identifies a reboiler candidate. Preserve every saved position.
+  // ELK treats cycles as ordinary edges and can otherwise put this exchanger above the tower.
+  if (!demo) {
+    const units = new Map(data.units.map(unit => [unit.id, unit]));
+    const hasSavedRoute = id => data.streams.some(item =>
+      (item.from?.unit_id === id || item.to?.unit_id === id) && Array.isArray(routes[edgeId(item.id)]));
+    const returns = data.streams.filter(stream => stream.from && stream.to &&
+      stream.to.port_id === 'boilup' && units.get(stream.to.unit_id)?.type === 'distillation-column' &&
+      units.get(stream.from.unit_id)?.type === 'heat-exchanger');
+    for (const stream of returns) {
+      const reboilerId = unitId(stream.from.unit_id), columnId = unitId(stream.to.unit_id);
+      if (positions[reboilerId] || hasSavedRoute(stream.from.unit_id) ||
+          returns.filter(item => item.from.unit_id === stream.from.unit_id).length !== 1) continue;
+      const column = layout.children.find(node => node.id === columnId);
+      const reboiler = layout.children.find(node => node.id === reboilerId);
+      const anchor = coords.get(columnId);
+      if (!column || !reboiler || !anchor) continue;
+      const occupied = layout.children.filter(node => node.id !== reboilerId).map(node => ({...coords.get(node.id), width:node.width, height:node.height}));
+      const returnPort = units.get(stream.to.unit_id)?.ports?.find(port => port.id === stream.to.port_id);
+      for (let i=0;i<20;i++) {
+        const x = returnPort?.side === 'left' ? anchor.x-reboiler.width-120-i*80 : anchor.x+column.width+120+i*80;
+        const candidate = {x, y:anchor.y+column.height+80,
+          width:reboiler.width, height:reboiler.height};
+        const clear = occupied.every(box => candidate.x >= box.x+box.width+30 || box.x >= candidate.x+candidate.width+30 ||
+          candidate.y >= box.y+box.height+30 || box.y >= candidate.y+candidate.height+30);
+        if (clear) { coords.set(reboilerId,{x:candidate.x,y:candidate.y}); break; }
+      }
+      // When the declared bottoms outlet goes directly to a cooler, keeping that
+      // cooler in the same lower band avoids a full-height return across the sheet.
+      const bottoms = data.streams.filter(item => item.from?.unit_id === stream.from.unit_id &&
+        item.from.port_id === 'bottoms' && units.get(item.to?.unit_id)?.type === 'heat-exchanger');
+      if (bottoms.length !== 1) continue;
+      const coolerId = unitId(bottoms[0].to.unit_id), cooler = layout.children.find(node => node.id === coolerId);
+      const reboilerPosition = coords.get(reboilerId);
+      if (!cooler || !reboilerPosition || positions[coolerId] || hasSavedRoute(bottoms[0].to.unit_id) || coolerId === reboilerId) continue;
+      const otherBoxes = layout.children.filter(node => node.id !== coolerId)
+        .map(node => ({...coords.get(node.id), width:node.width, height:node.height}));
+      for (let i=0;i<20;i++) {
+        const candidate = {x:reboilerPosition.x+reboiler.width+160+i*80, y:reboilerPosition.y,
+          width:cooler.width, height:cooler.height};
+        const clear = otherBoxes.every(box => candidate.x >= box.x+box.width+30 || box.x >= candidate.x+candidate.width+30 ||
+          candidate.y >= box.y+box.height+30 || box.y >= candidate.y+candidate.height+30);
+        if (clear) { coords.set(coolerId,{x:candidate.x,y:candidate.y}); break; }
+      }
+      const outputs = id=>data.streams.filter(s=>s.from?.unit_id===id);
+      let outlets=outputs(bottoms[0].to.unit_id);
+      if (outlets.length!==1) continue;
+      let upstream=cooler;
+      const transfer=units.get(outlets[0].to?.unit_id);
+      if (transfer?.type==='pump') {
+        const node=layout.children.find(n=>n.id===unitId(transfer.id));
+        if (!node || positions[node.id] || hasSavedRoute(transfer.id)) continue;
+        outlets=outputs(transfer.id);
+        if (outlets.length!==1 || outlets[0].to) continue;
+        const right=Math.max(...layout.children.filter(n=>n!==node).map(n=>coords.get(n.id).x+n.width));
+        coords.set(node.id,{x:right+160,y:coords.get(coolerId).y+(cooler.height-node.height)/2});
+        upstream=node;
+      }
+      if (outlets[0].to) continue;
+      const boundaryId='boundary:out:'+outlets[0].id;
+      const boundary=layout.children.find(n=>n.id===boundaryId), at=coords.get(upstream.id);
+      if (!boundary || !at || positions[boundaryId] || routes[edgeId(outlets[0].id)]) continue;
+      const rightEdge=Math.max(...layout.children.filter(n=>n!==boundary).map(n=>coords.get(n.id).x+n.width));
+      coords.set(boundaryId,{x:rightEdge+160,y:at.y+(upstream.height-boundary.height)/2});
+    }
+  }
   const nodes = data.units.map(unit => {
     const symbol = unitSymbols.get(unit.id);
     const engineering = geometryForSymbol(symbol);
@@ -233,7 +304,8 @@ async function layoutDiagram(data, symbols, mapping, positions = {}, routes = {}
     });
     const vectorLeads = customerVector ? customerVectorLeads(symbol.vector_snapshot, portPositions) : '';
     const presentation = engineering ? symbolPresentationV2(unit, symbol, engineering, portPositions) : {
-      shape: customPath || customerVector ? 'rect' : symbol.shape, label: !unit.tag ? unit.name : `${unit.tag}\n${unit.name}`,
+      shape: customPath || customerVector ? 'rect' : symbol.shape,
+      label: [!unit.tag ? unit.name : `${unit.tag}\n${unit.name}`, specLabelText(unit)].filter(Boolean).join('\n'),
       ...(customPath || customerVector ? { markup: [{ tagName: 'rect', selector: 'body' }, ...(customPath ? [{ tagName: 'path', selector: 'symbol' }] : [{tagName:'path',selector:'vectorLeads'}, ...vectorParts.map((part, i) => ({tagName: part.tagName, selector: `vector${i}`}))]), { tagName: 'text', selector: 'label' }] } : {}),
       ...(symbol.missing ? { markup: [{ tagName: 'rect', selector: 'body' }, { tagName: 'text', selector: 'label' }, { tagName: 'text', selector: 'missingNote' }] } : {}),
       attrs: { body: { fill: symbol.color, stroke: symbol.missing ? '#b45309' : customerVector ? 'none' : '#2d5b7e', strokeWidth: 1.5, ...(symbol.missing ? { strokeDasharray: '5 3' } : {}) },
@@ -250,7 +322,7 @@ async function layoutDiagram(data, symbols, mapping, positions = {}, routes = {}
     };
     return {
       id: unitId(unit.id), ...coords.get(unitId(unit.id)), width: 144, height, ...presentation,
-      data: { entityKind: 'unit', entityId: unit.id, unitType: unit.type, tag: unit.tag || null, symbolId: symbol.id, name: unit.name, engineeringShape: engineering ? symbol.shape : null, ...(symbol.geometry_snapshot ? { engineeringGeometry: engineering } : {}), ...(symbol.missing ? { missingSymbol: true } : {}), portPositions }
+      data: { entityKind: 'unit', entityId: unit.id, unitType: unit.type, tag: unit.tag || null, symbolId: symbol.id, name: unit.name, engineeringShape: engineering ? symbol.shape : null, ...(engineering ? { engineeringGeometry: engineering } : {}), ...(symbol.missing ? { missingSymbol: true } : {}), portPositions }
     };
   });
   for (const stream of data.streams) for (const side of ['from', 'to']) {
@@ -268,13 +340,13 @@ async function layoutDiagram(data, symbols, mapping, positions = {}, routes = {}
     });
   }
   const engineeringDrawing = [...unitSymbols.values()].some(s => geometryForSymbol(s));
-  // The supplied RevM reference explicitly calls for a physical gap at
-  // nonconnecting crossovers. This is a drawing convention, not a connection.
-  // Keep existing behavior for all other drawings and for edited bases that
-  // no longer contain that requirement.
-  const referenceGap = data.provenance?.source_reference === 'sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484' &&
+  // New drawings choose the convention explicitly. The narrow historical
+  // fallback preserves already-saved RevM snapshots that predate this field.
+  const legacyReferenceGap = data.provenance?.source_reference === 'sha256:70e660a6398b56d5f035f0ad50c4f993fc2c45bdd1e6ffb7031ef9b36a29d484' &&
     typeof data.engineering_basis?.layout_constraints === 'string' &&
     data.engineering_basis.layout_constraints.includes('L-011：两条不相连管线几何交叉时严格复用模板/PFD.dwg的断线让行表达');
+  const crossingStyle = data.drawing_rules?.crossing_style;
+  const referenceGap = crossingStyle === 'gap' || (crossingStyle == null && legacyReferenceGap);
   const nodeById = new Map(nodes.map(n => [n.id, n]));
   const endpointSide = (endpoint, fallback) => {
     const node = nodeById.get(endpoint.cell);
@@ -289,7 +361,8 @@ async function layoutDiagram(data, symbols, mapping, positions = {}, routes = {}
     data: { entityKind: 'stream', entityId: stream.id, name: stream.name, tag: stream.tag || null },
     labels: [{ position: dataLabelPosition(data, symbols, mapping, stream, labelOffsets), attrs: { label: { text: streamLabel(stream, engineeringDrawing), fill: '#24445c', fontSize: 12 }, ...(engineeringDrawing ? { body: { fill: '#fff', fillOpacity: 0.92, stroke: 'none' } } : {}) } }, ...(stream.tag ? [streamNumberLabel(stream.tag, labelOffsets[edgeId(stream.id)]?.badge_distance ?? 0.5)] : [])],
     ...(routes[edgeId(stream.id)] ? { vertices: routes[edgeId(stream.id)] } : {}),
-    router: engineeringDrawing ? { name: 'manhattan', args: { maxLoopCount: 15000, padding: 18,
+    router: Array.isArray(routes[edgeId(stream.id)]) && data.drawing_rules?.cad_route_streams?.includes(stream.id)
+      ? { name: 'normal' } : engineeringDrawing ? { name: 'manhattan', args: { maxLoopCount: 15000, padding: 18,
       startDirections: [stream.from ? endpointSide({cell: unitId(stream.from.unit_id), port: portId(stream.from.unit_id, stream.from.port_id)}, 'right') : 'right'],
       endDirections: [stream.to ? endpointSide({cell: unitId(stream.to.unit_id), port: portId(stream.to.unit_id, stream.to.port_id)}, 'left') : 'left'] } } : { name: 'manhattan', args: { maxLoopCount: 15000, padding: 18 } },
     connector: { name: 'jumpover', args: { size: 6, ...(referenceGap ? { type: 'gap' } : {}) } },

@@ -48,10 +48,10 @@
     (cond-> clean (seq metadata) (assoc "field_provenance" metadata))))
 
 (defn- annotate-new-unit [unit sha source-path]
-  (-> (annotate-new-object unit ["name" "tag" "type"] sha source-path)
+  (-> (annotate-new-object unit ["name" "tag" "type" "process_role"] sha source-path)
       (update "ports" (fn [ports]
                         (mapv (fn [index port]
-                                (annotate-new-object port ["side" "offset" "symbol_binding"] sha
+                                (annotate-new-object port ["side" "offset" "symbol_binding" "service" "phase" "process_role"] sha
                                                      (str source-path "/ports/" index)))
                               (range) ports)))))
 
@@ -82,7 +82,7 @@
                                     (case kind
                                       "component-add" (annotate-new-object object ["name" "cas"] sha source-path)
                                       "unit-add" (annotate-new-unit object sha source-path)
-                                      "port-add" (annotate-new-object object ["side" "offset" "symbol_binding"] sha source-path)
+                                      "port-add" (annotate-new-object object ["side" "offset" "symbol_binding" "service" "phase" "process_role"] sha source-path)
                                       "stream-add" (annotate-new-object object ["name" "tag" "from" "to" "boundary"] sha source-path)))))
                    (contains? #{"case-field" "simulation-field" "component-field" "unit-field" "unit-type" "port-field" "stream-field" "stream-endpoint"} kind)
                    (do (when-not (and path source-path field (or old-path (= kind "stream-field")))

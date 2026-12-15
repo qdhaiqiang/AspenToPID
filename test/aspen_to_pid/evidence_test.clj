@@ -51,6 +51,91 @@
 
 (defn- code-of [f] (try (f) nil (catch clojure.lang.ExceptionInfo e (:error/code (ex-data e)))))
 
+
+(deftest relief-candidate-keeps-engineering-gate-blocked
+  (let [utility {"id" "psv-1" "kind" "relief" "fluid_code" "PSV" "unit_id" "column-01" "basis" "候选，待审核"
+                 "position" nil "direction" "return" "tap" {"side" "top" "fraction" 0.2} "valve_offset" {"x" -130 "y" -180}}
+        snapshot (assoc (base) "pid" {"schema_version" "0.4.0" "source_version" 1 "items" [] "signals" [] "lines" [] "utilities" [utility]})
+        report (evidence/build nil snapshot nil nil)]
+    (is (= "blocked" (:gate report)))
+    (is (some #(and (= "RELIEF_DESIGN_PENDING" (:code %)) (= "blocker" (:severity %))) (:issues report)))))
+
+(deftest per-unit-symbol-binding-is-validated-and-recorded
+  (let [snapshot (-> (base)
+                     (update "symbols" conj {"id" "h2" "kind" "heat-exchanger" "name" "备用换热器" "shape" "ellipse" "color" "#ffffff" "source" "测试"})
+                     (assoc-in ["case" "drawing_rules" "unit_symbols" "exchanger-01"]
+                               {"symbol_id" "h2" "source_reference" "客户提供的图例"}))
+        evidence (evidence/build nil snapshot nil nil)
+        equipment (first (filter #(= "exchanger-01" (:id %)) (get-in evidence [:pages 0 :equipment])))]
+    (is (nil? (contract/validate-snapshot "drawing" snapshot)))
+    (is (= "h2" (get-in equipment [:symbol "id"])))
+    (is (= "客户提供的图例" (get-in equipment [:symbol_selection "source_reference"])))
+    (doseq [bad [(assoc-in snapshot ["case" "drawing_rules" "unit_symbols" "exchanger-01" "symbol_id"] "missing")
+                 (assoc-in snapshot ["case" "drawing_rules" "unit_symbols" "exchanger-01" "symbol_id"] "p")
+                 (assoc-in snapshot ["case" "drawing_rules" "unit_symbols" "deleted"] {"symbol_id" "h2" "source_reference" "客户图"})
+                 (assoc-in snapshot ["case" "drawing_rules" "unit_symbols" "exchanger-01" "source_reference"] "")]]
+      (is (string? (contract/validate-snapshot "drawing" bad))))
+    (is (nil? (contract/validate-snapshot "drawing" (base))))))
+
+(deftest theoretical-stages-are-not-physical-tray-count
+  (let [base-snapshot (base)
+        suspect (assoc-in base-snapshot ["case" "units" 0 "engineering_specs" "tray_count"]
+                          {"value" 20 "source_reference" "sha256:abc / requested_input/theoretical_stages"})
+        manual (assoc-in suspect ["case" "units" 0 "engineering_specs" "tray_count" "source_reference"] "塔内件图")
+        codes (fn [snapshot] (set (map :code (:issues (evidence/build nil snapshot nil nil)))))]
+    (is (contains? (codes suspect) "TRAY_COUNT_FROM_THEORETICAL_STAGES"))
+    (is (not (contains? (codes manual) "TRAY_COUNT_FROM_THEORETICAL_STAGES")))
+    (is (= 20 (get-in suspect ["case" "units" 0 "engineering_specs" "tray_count" "value"])))
+    (is (= "blocked" (:gate (evidence/build nil suspect nil nil))))))
+
+(deftest structured-candidate-and-stale-bindings-enter-evidence
+  (let [model (json/read-str (slurp "fixtures/project/t101-continuous.json"))
+        snapshot (assoc (base) "case" model)
+        result (evidence/build nil snapshot nil nil)
+        changed (assoc-in snapshot ["case" "candidate_scheme" "bindings" "feed_stream_id"] "BOTTOM")
+        codes (fn [report] (set (map :code (:issues report))))]
+    (is (= "assumption" (get-in result [:pages 0 :candidate_scheme "status"])))
+    (is (contains? (codes result) "CANDIDATE_SCHEME_UNCONFIRMED"))
+    (is (not (contains? (codes result) "CANDIDATE_SCHEME_BINDINGS_STALE")))
+    (is (contains? (codes (evidence/build nil changed nil nil)) "CANDIDATE_SCHEME_BINDINGS_STALE"))
+    (is (contains? (codes (evidence/build nil (assoc-in snapshot ["case" "candidate_scheme" "module_basis" "packing_sections" "value" 0 "stage_from"] 9) nil nil))
+                   "MODULE_PACKING_STAGE_RANGE"))
+    (is (= "blocked" (:gate result)))
+    (is (= model (get snapshot "case")))))
+
+(deftest edited-module-values-do-not-leave-contradictory-annotations-unnoticed
+  (let [model (json/read-str (slurp "fixtures/project/t101-continuous.json"))
+        notes [{"id" "candidate-condenser-duty" "kind" "text" "position" {"x" 10 "y" 10}
+                "text" "Aspen 模块冷凝负荷 -187.870508 kW"}
+               {"id" "candidate-column-basis" "kind" "text" "position" {"x" 10 "y" 20}
+                "text" "Aspen 输入：20 理论级；填料段 2–6级、7–7级（图示待核）"}]
+        snapshot (assoc (base) "case" model "annotations" notes)
+        codes (fn [s] (map :code (:issues (evidence/build nil s nil nil))))
+        changed (-> snapshot
+                    (assoc-in ["case" "candidate_scheme" "module_basis" "condenser_duty_kw" "value"] -180)
+                    (assoc-in ["case" "candidate_scheme" "module_basis" "packing_sections" "value" 0 "stage_to"] 5))]
+    (is (not-any? #{"MODULE_ANNOTATION_STALE"} (codes snapshot)))
+    (let [abbreviated (-> snapshot
+                          (update-in ["case" "candidate_scheme" "module_basis" "packing_sections" "value"] conj {"stage_from" 8 "stage_to" 8})
+                          (assoc-in ["case" "candidate_scheme" "module_basis" "theoretical_stages" "value"] 20.0)
+                          (assoc-in ["annotations" 1 "text"] "Aspen 输入：20 理论级；填料段 2–6级、7–7级等（完整分段见绘图依据）"))]
+      (is (not-any? #{"MODULE_ANNOTATION_STALE"} (codes abbreviated))))
+    (is (= 2 (count (filter #{"MODULE_ANNOTATION_STALE"} (codes changed)))))
+    (is (not-any? #{"MODULE_ANNOTATION_STALE"} (codes (assoc changed "annotations" []))))))
+
+(deftest knowledge-checks-enter-versioned-evidence
+  (let [snapshot (-> (base)
+                     (assoc-in ["case" "units" 0 "process_role"] "overhead-condenser")
+                     (assoc-in ["case" "units" 0 "ports" 0 "process_role"] "vapor-in")
+                     (assoc-in ["case" "units" 0 "ports" 0 "phase"] "liquid"))
+        result (evidence/build nil snapshot nil nil)
+        finding (first (filter #(= "CONDENSER_VAPOR_IN_PHASE" (:code %)) (:issues result)))]
+    (is (= "distillation-semantics/1.0.0" (get-in result [:pages 0 :knowledge_revision])))
+    (is (= "column-01/feed" (:entity finding)))
+    (is (= "blocker" (:severity finding)))
+    (is (str/includes? (:message finding) "核对塔顶冷凝器"))
+    (is (= "liquid" (get-in snapshot ["case" "units" 0 "ports" 0 "phase"])))))
+
 (deftest partial-composition-is-not-a-verified-balance
   (let [original (base)
         partial (-> original
@@ -114,7 +199,7 @@
         (is (str/includes? (:message (first (warnings (evidence/build nil imported nil nil)))) "不能作为工程签署"))
         (store/create-asset! db "drawing" "imported-decision" "导入测试" imported "输入历史")
         (let [saved (store/get-drawing-evidence db "imported-decision" 1)]
-          (is (= "1.14.0" (get-in saved [:evidence "report_version"])))
+          (is (= "1.18.0" (get-in saved [:evidence "report_version"])))
           (is (some #(= "PID_DECISION_UNVERIFIED" (get % "code")) (get-in saved [:evidence "issues"])))
           (is (= "confirmed" (get-in (store/get-version db "drawing" "imported-decision" 1) [:snapshot "pid" "items" 0 "status"]))))) )))
 
@@ -201,7 +286,7 @@
                                         (json/write-str legacy) "case-id-collision" 1])
         (let [saved (store/get-drawing-evidence db "case-id-collision" 1)]
           (is (= "1.8.0" (get-in saved [:evidence "report_version"])))
-          (is (= "1.14.0" (:current_report_version saved)))
+          (is (= "1.18.0" (:current_report_version saved)))
           (is (= "blocked" (:current_gate saved)))
           (is (= 4 (count (filter #(= "IDENTITY_CASE_COLLISION" (:code %))
                                   (mapcat :issues (:current_page_issues saved)))))))))))
@@ -236,7 +321,7 @@
               response ((web/handler db) {:request-method :get :uri "/api/drawings/page-collision/versions/1/basis/checked"})]
           (is (= "ready-for-review" (get-in saved [:evidence "gate"])))
           (is (= "1.9.0" (get-in saved [:evidence "report_version"])))
-          (is (= "1.14.0" (:current_report_version saved)))
+          (is (= "1.18.0" (:current_report_version saved)))
           (is (= "blocked" (:current_gate saved)))
           (is (some #(= "PAGE_IDENTITY_CASE_COLLISION" (:code %)) (:current_issues saved)))
           (is (= 422 (:status response))))))))
@@ -269,7 +354,7 @@
               response ((web/handler db) {:request-method :get :uri "/api/drawings/divergence/versions/1/basis/checked"})]
           (is (= "ready-for-review" (get-in saved [:evidence "gate"])))
           (is (= "1.0.0" (get-in saved [:evidence "report_version"])))
-          (is (= "1.14.0" (:current_report_version saved)))
+          (is (= "1.18.0" (:current_report_version saved)))
           (is (= ["s1" "s2"] (mapv :sheet_id (:current_page_issues saved))))
           (is (= "blocked" (:current_gate saved)))
           (is (= 422 (:status response))))))))
@@ -359,7 +444,7 @@
         (let [result (store/get-drawing-evidence db "old-symbol-license" 1)]
           (is (= "ready-for-review" (get-in result [:evidence "gate"])))
           (is (= "1.5.0" (get-in result [:evidence "report_version"])))
-          (is (= "1.14.0" (:current_report_version result)))
+          (is (= "1.18.0" (:current_report_version result)))
           (is (= "blocked" (:current_gate result)))
           (is (some #(= "SYMBOL_USAGE_UNCONFIRMED" (:code %)) (:current_issues result))))))))
 
