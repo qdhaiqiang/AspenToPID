@@ -267,7 +267,7 @@ def flag_control_geometry(report, clean):
                            '重新调整仪表和关联物流。', [node['id'], edge['id'], leads[0]['id']])
     for lead in clean['control_leads']:
         target = nodes.get(lead.get('to'))
-        if not target or target['kind'] != 'pfd-instrument' or not touches(lead['points'][-1], target):
+        if not target or target['kind'] != 'pfd-instrument' or not touches(lead['points'][-1], target, lead=True):
             report.add('CONTROL_LEAD_MISSING', 'ERROR', '测点引线未接到仪表',
                        '请检查引线终点。', [lead['id']])
     for signal in clean['control_signals']:
@@ -282,10 +282,13 @@ def flag_control_geometry(report, clean):
     return len(controls)
 
 
-def touches(point, node):
-    # X6 clips to the rectangular hit box, including stroke, even for a round dial.
+def touches(point, node, *, lead=False):
     left, top, width, height = node['bbox']
     dx, dy = abs(point[0]-left-width/2), abs(point[1]-top-height/2)
+    if lead and node.get('bound_unit'):
+        # Equipment leads end at the 30 px dial inside the 36 px hit box.
+        return abs(math.hypot(dx, dy) - 15) <= 2
+    # X6 still clips pipe leads and control signals to the rectangular hit box.
     return abs(max(dx-width/2, dy-height/2)) <= 2
 
 

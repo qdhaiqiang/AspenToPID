@@ -19,12 +19,16 @@
 
 (defonce ^:private cad-graph (atom nil))
 
+(defn instrument-graph [generation sheet]
+  (let [{:keys [graph context]} @cad-graph]
+    (when (and graph (= generation (:generation context)) (= sheet (:sheet context))) graph)))
+
 (defn valve-layout [db]
   (let [{:keys [graph context]} @cad-graph]
     (when (and graph (= (:model context) (:case db))
                (= (:generation context) (:generation db))
                (= (:sheet context) (get-in db [:drawing_book :active_id])))
-      (review/capture graph (.-container graph)))))
+      (review/capture graph (.-container graph) #js {:editTaps true}))))
 
 (defn capture-plot-routes [db]
   (when (reflow/preview? db) (throw (js/Error. "请退出历史重排预览后导出原图。")))

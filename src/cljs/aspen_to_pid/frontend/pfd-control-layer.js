@@ -69,7 +69,7 @@ function controlNode(item, controlled=false) {
       actuator:{d:instrument?'':actuatorGlyph(false,controlled),fill:'none',stroke:color,strokeWidth:2.2,pointerEvents:'none'},
       code:{text:instrument?(item.symbol_code || '?'):'',x:0,y:0,fill:color,fontSize:10,
         textAnchor:'middle',textVerticalAnchor:'middle',pointerEvents:'none'},
-      label:{text:label,x:instrument?18:0,y:instrument?30:36,fill:'#60451f',fontSize:10,textAnchor:'middle',textVerticalAnchor:'middle',pointerEvents:'none'}},
+      label:{text:label,x:instrument?(item.equipment_anchor?0:18):0,y:instrument?(item.equipment_anchor?.dy<0?-30:30):36,fill:'#60451f',fontSize:10,textAnchor:'middle',textVerticalAnchor:'middle',pointerEvents:'none'}},
     data:{entityKind:'pfd-control',entityId:item.id,kind:item.kind,streamId:item.stream_id,status:item.status,
       name:item.function,anchor:item.pfd_anchor,equipmentAnchor:item.equipment_anchor||null,controlled,symbol:item.symbol||null}};
 }
@@ -123,6 +123,15 @@ function install(graph,options={}) {
             signal.setRouter({...router,args:{...router.args,startDirections:directions}});
         }
       }
+      if(lead&&item.equipment_anchor){
+        const dx=at.base.x-at.point.x,dy=at.base.y-at.point.y,length=Math.hypot(dx,dy);
+        if(length>15){
+          const args={dx:15*dx/length,dy:15*dy/length};
+          const old=lead.getTarget().anchor?.args;
+          if(!old||Math.abs(old.dx-args.dx)>.01||Math.abs(old.dy-args.dy)>.01)
+            lead.setTarget({cell:node.id,anchor:{name:'center',args},connectionPoint:{name:'anchor'}},{pfdControlSync:true});
+        }
+      }
       if(lead){const source=lead.getSource();if(Math.abs((source.x??Infinity)-at.base.x)>0.05||Math.abs((source.y??Infinity)-at.base.y)>0.05)
         lead.setSource(at.base,{pfdControlSync:true});}
     }
@@ -161,7 +170,7 @@ function install(graph,options={}) {
       const desired=controlNode(item,controlledIds.has(item.id));let node=graph.getCellById(desired.id);
       if(!node){node=graph.addNode(desired);continue;}
       node.setData({...node.getData(),...desired.data},{silent:true});
-      for(const [key,value] of [['label/text',desired.attrs.label.text],['code/text',desired.attrs.code.text],
+      for(const [key,value] of [['label/text',desired.attrs.label.text],...(item.kind==='instrument'?[['label/x',desired.attrs.label.x],['label/y',desired.attrs.label.y]]:[]),['code/text',desired.attrs.code.text],
                                  ['glyph/stroke',desired.attrs.glyph.stroke],['actuator/stroke',desired.attrs.actuator.stroke],['code/fill',desired.attrs.code.fill]])
         if(node.attr(key)!==value)node.attr(key,value);
       if(item.kind==='instrument'&&node.attr('glyph/d')!==desired.attrs.glyph.d)node.attr('glyph/d',desired.attrs.glyph.d);
@@ -169,7 +178,7 @@ function install(graph,options={}) {
     for(const item of valid.filter(item=>item.kind==='instrument')){
       let edge=graph.getCellById(`pfd-lead:${item.id}`);
       if(!edge)edge=graph.addEdge({id:`pfd-lead:${item.id}`,source:{x:0,y:0},target:{cell:`pfd-control:${item.id}`},zIndex:2,
-        attrs:{line:{stroke:'#a66e24',strokeWidth:1.2,strokeDasharray:'3 3',sourceMarker:null,targetMarker:null}},
+        attrs:{line:{stroke:'#a66e24',strokeWidth:1.2,strokeDasharray:item.equipment_anchor?'none':'3 3',sourceMarker:null,targetMarker:null}},
         data:{entityKind:'pfd-lead',entityId:item.id,streamId:item.stream_id,unitId:item.equipment_anchor?.unit_id||null}});
       else edge.setData({...edge.getData(),streamId:item.stream_id,unitId:item.equipment_anchor?.unit_id||null},{silent:true});
     }

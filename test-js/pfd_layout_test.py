@@ -93,8 +93,12 @@ class LayoutReviewTest(unittest.TestCase):
         self.drawing['nodes'].append({'id': 'pfd-control:li', 'kind': 'pfd-instrument',
                                       'bbox': [410, 120, 36, 36], 'bound_unit': 'V-101'})
         self.drawing['control_leads'] = [{'id': 'lead:li', 'to': 'pfd-control:li', 'bound_unit': 'V-101',
-                                          'points': [[400, 145], [410, 138]]}]
+                                          'points': [[400, 159], [416, 147]]}]
         codes = [f['code'] for f in worker.run(self.drawing)['findings']]
+        self.assertNotIn('CONTROL_LEAD_MISSING', codes)
+        self.drawing['control_leads'][0]['points'][-1] = [410, 151.5]
+        self.assertIn('CONTROL_LEAD_MISSING', [f['code'] for f in worker.run(self.drawing)['findings']])
+        self.drawing['control_leads'][0]['points'][-1] = [416, 147]
         self.assertNotIn('CONTROL_LEAD_OFF_PIPE', codes)
         self.assertNotIn('CONTROL_LEAD_OFF_EQUIPMENT', codes)
         self.drawing['control_leads'][0]['points'][0] = [450, 145]

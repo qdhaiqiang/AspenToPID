@@ -66,13 +66,23 @@
 
 (defn file-url [session file] (str "/api/sessions/" session "/files/" (:id file)))
 
-(defn message [session {:keys [role kind text source files legacy_sources] :as item}]
+(defn- locate-links [text by-tag]
+  (when (str/starts-with? (or text "") "已应用到草稿，新增 ")
+    (for [line (str/split-lines text)
+          :let [[tag description] (str/split line #" · " 3)
+                items (get by-tag tag) obj (first items)]
+          :when (and (= 1 (count items)) (= description (:function obj)))]
+      ^{:key tag} [:button.link {:type "button" :on-click #(rf/dispatch [:edit-actions/locate [(:id obj)]])}
+                   (str "定位 " tag)])))
+
+(defn message [session {:keys [role kind text source files legacy_sources] :as item} by-tag]
   (let [first? (contains? #{"opening" "legacy"} kind)
         images (filter #(not= "application/json" (:media_type %)) files)]
     [:article {:class (str "chat-message " (if (= "user" role) "chat-user" "chat-assistant"))
                :data-message-id (:id item) :data-kind kind}
      [:strong (cond first? "最初输入" (= kind "material") "补充资料" (= role "user") "我" :else "图纸助手")]
      (when (seq text) [:p text])
+     (when (= "assistant" role) (locate-links text by-tag))
      (when (seq images)
        [:div.chat-images
         (for [[i f] (map-indexed vector images)]
@@ -94,16 +104,32 @@
 
 (defn history [db]
   (let [id (get-in db [:session :id]) items (:proposal-history db)
-        ref (hooks/use-ref nil) previous (hooks/use-ref nil)]
+        by-tag (group-by :tag (filter #(and (= "instrument" (:kind %)) (not= "rejected" (:status %))) (get-in db [:pid :items])))
+        ref (hooks/use-ref nil) follow? (hooks/use-ref true)]
+    ;; Collapsing the preview changes both the log height and the available
+    ;; workspace. Keep the newest reply visible until the reader scrolls up.
     (hooks/use-effect
-     (fn [] (when-let [el (.-current ref)]
-              (set! (.-scrollTop el) (if (= id (.-current previous)) (.-scrollHeight el) 0))
-              (set! (.-current previous) id))
-       js/undefined) [id (count items)])
+     (fn []
+       (let [el (.-current ref)
+             stop #(set! (.-current follow?) false)
+             bottom #(when (.-current follow?) (set! (.-scrollTop el) (.-scrollHeight el)))
+             observer (js/ResizeObserver. bottom)]
+         (set! (.-current follow?) true)
+         (.observe observer el)
+         (when-let [last-item (.-lastElementChild el)] (.observe observer last-item))
+         (doseq [event ["wheel" "touchstart" "pointerdown" "keydown"]]
+           (.addEventListener el event stop))
+         (bottom)
+         (fn []
+           (stop)
+           (.disconnect observer)
+           (doseq [event ["wheel" "touchstart" "pointerdown" "keydown"]]
+             (.removeEventListener el event stop)))))
+     [id (count items) (:id (last items))])
     [:<> [:div.chat-heading [:strong "AI 绘图会话"]
-          [:button {:type "button" :on-click #(when-let [el (.-current ref)] (set! (.-scrollTop el) 0))} "查看最初输入"]]
+          [:button {:type "button" :on-click #(when-let [el (.-current ref)] (set! (.-current follow?) false) (set! (.-scrollTop el) 0))} "查看最初输入"]]
      [:div.chat-history {:role "log" :aria-label "会话聊天记录" :ref ref}
-      (for [item items] ^{:key (:id item)} [message id item])
+      (for [item items] ^{:key (:id item)} [message id item by-tag])
       (when (:proposal-busy? db) [:p.hint {:role "status"} "正在生成改图提案…"])]
      (when-let [error (:chat-sync-error db)]
        [:div.inline-error {:role "alert"} (str "聊天记录待同步 · " error)

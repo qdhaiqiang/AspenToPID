@@ -73,3 +73,22 @@ test('已知图例检查端口、引线数据及渲染路径的一致性，未�
   path='M 0 25 L 10 25 L 20 25';port.lead=null;
   assert.equal(review.portLeadFindings(graph)[0].code,'PORT_LEAD_MISMATCH');
 });
+
+test('移动整图原点后，冷却器测点与设备和管线仍在同一坐标系',()=>{
+  const node={id:'unit:cooler',getPosition:()=>({x:2914,y:392}),getSize:()=>({width:144,height:200}),
+    getData:()=>({entityKind:'unit',engineeringGeometry:{paths:[[[40,25],[104,25],[104,175],[40,175],[40,25]]]}})};
+  const edge={id:'stream:out',getData:()=>({entityKind:'stream'}),
+    getSource:()=>({cell:node.id}),getTarget:()=>({cell:'product'})};
+  const graph={getNodes:()=>[node],getCells:()=>[],getEdges:()=>[edge],
+    findViewByCell:()=>({sourcePoint:{x:3058,y:492},routePoints:[],targetPoint:{x:3500,y:492}})};
+  const container={querySelector:()=>({}),querySelectorAll:key=>key==='.x6-edge'?
+    [{getAttribute:()=>edge.id,querySelector:()=>({getAttribute:()=>true})}]:[]};
+  for(const kind of ['pfd','pid']){
+    const data=review.capture(graph,container,{kind,frame:{},editTaps:true});
+    const cooler=data.nodes[0];
+    const tap=cooler.taps.find(t=>t.side==='right'&&t.fraction===.12);
+    assert.deepEqual([tap.x,tap.y],[cooler.bbox[0]+104,cooler.bbox[1]+43]);
+    assert.ok(tap.y<data.edges[0].points[0][1]);
+    assert.ok(!review.capture(graph,container,{kind,frame:{}}).nodes[0].taps);
+  }
+});

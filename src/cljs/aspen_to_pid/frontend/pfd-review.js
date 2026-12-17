@@ -1,4 +1,16 @@
 /* 将当前 X6 画布真实渲染几何送至服务端布局检查；结果不等于工程审核。 */
+const {outlinePoint}=require('./equipment-control-anchor.js');
+// Only edit previews need candidate taps. Keep them out of saved drawing geometry.
+function measuredTaps(node){
+  const result=[];
+  for(const side of ['right','left','top','bottom']){
+    for(const fraction of [.12,.88,.3,.7,.5]){
+      const p=outlinePoint(node,{side,fraction});
+      if(p)result.push({side,fraction,x:p.x,y:p.y});
+    }
+  }
+  return result;
+}
 const kinds = { 'distillation-column': 'column', 'heat-exchanger': 'exchanger', pump: 'pump', vessel: 'vessel' };
 const descriptions = {
   BOX_OVERLAP: '设备或边界重叠', BOX_TOUCH: '设备间距不足', LABEL_LABEL: '文字重叠',
@@ -229,6 +241,7 @@ function capture(graph, container, options = {}) {
     const boundId=inlineValve && (data.streamId?.startsWith('utility:') ? `pid-util-pipe:${data.streamId.slice(8)}` : `stream:${data.streamId}`);
     return { id: node.id, kind: inlineValve ? 'pfd-valve' : data.entityKind === 'pfd-control' ? `pfd-${data.kind}` : data.entityKind === 'boundary' ? 'boundary' : data.entityKind === 'junction' ? 'junction' : (pid && data.entityKind === 'pid-junction') ? 'node' : (kinds[data.unitType] || 'equipment'),
       tag: data.entityKind === 'unit' ? (data.tag || '') : '', bbox: painted || [p.x,p.y,size.width,size.height], texts: [],
+      ...(options.editTaps && data.entityKind==='unit' ? {taps:measuredTaps(node)} : {}),
       ...(boundId ? {bound_stream:boundId,pipe_center:[p.x+48,p.y+50]} : {}),
       ...(data.entityKind === 'pfd-control' ? (data.equipmentAnchor
         ? {bound_unit:`unit:${data.equipmentAnchor.unit_id}`} : {bound_stream:`stream:${data.streamId}`}) : {}) };
@@ -288,6 +301,8 @@ function capture(graph, container, options = {}) {
   const minX = Math.min(...allPoints.map(p => p[0])) - 50, minY = Math.min(...allPoints.map(p => p[1])) - 50;
   const maxX = Math.max(...allPoints.map(p => p[0])) + 50, maxY = Math.max(...allPoints.map(p => p[1])) + 50;
   for (const box of boxes) { box[0] -= minX; box[1] -= minY; }
+  // Candidate taps, equipment boxes and pipes must share the same page origin.
+  for (const node of nodes) for (const tap of node.taps || []) { tap.x-=minX; tap.y-=minY; }
   for (const node of nodes) if (node.pipe_center) { node.pipe_center[0]-=minX;node.pipe_center[1]-=minY; }
   for (const edge of [...edges, ...annotations, ...controlLeads, ...controlSignals, ...portLeads]) for (const point of edge.points) { point[0] -= minX; point[1] -= minY; }
   const result = { name: '当前画布', kind: pid ? 'pid' : 'pfd', canvas: { width: maxX-minX, height: maxY-minY,

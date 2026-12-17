@@ -224,7 +224,7 @@ function makePlan(clauses,kinds,answers,ctx) {
   let last=null;
   const selected=entities.find(x=>x.id===ctx.selected?.id&&x.kind===ctx.selected.kind);
   for(let i=0;i<clauses.length;i++){
-    if(ctx.excluded?.includes(i)){
+    if(ctx.excluded?.includes(i)&&localKind(clauses[i])!=='instrument'){
       if(localKind(clauses[i])==='valve'&&localKind(clauses[i+1]||'')==='bind')i++;
       continue;
     }
@@ -267,15 +267,19 @@ function makePlan(clauses,kinds,answers,ctx) {
       }catch(err){question(ask('clause',err.message));continue;}
     }
     if(kind==='instrument'){
-      const r=instruments.propose({text:clause,answers:a,ctx,last,selected,reserved,rows,matches,pick,ask,caption});
+      const r=instruments.propose({group:i,text:clause,answers:a,ctx,last,selected,reserved,rows,matches,pick,ask,caption});
       if(r.question){question(r.question);continue;}
-      const {stream,unit,code,tag,description,pos,anchor,existing}=r;
-      if(unit)last={...unit,kind:'unit'};
-      rows.push({op:'instrument',key:i,title:'新增仪表',target:tag||code,code,tag,description,
-        before:'',after:description+'（候选，待审核）',existing});
-      rows.push({op:'bind',key:i,title:anchor?'绑定设备测点':'绑定管线',target:tag||code,stream:stream.id,
-        distance:pos.distance,offset:pos.offset,anchor,after:caption(stream),connection:unit?caption(unit):caption(stream),
-        from:stream.from?.unit_id||stream.from?.junction_id,to:stream.to?.unit_id||stream.to?.junction_id});
+      if(r.unit)last={...r.unit,kind:'unit'};
+      for(const {key,stream,unit,code,tag,description,pos,anchor,existing} of r.proposals){
+        const location=anchor?(unit.tag||unit.name||unit.id)+' 本体':
+          (unit?(unit.tag||unit.name||unit.id)+(stream.from?.unit_id===unit.id?' 出口 ':' 入口 '):'')+(stream.tag||stream.id);
+        rows.push({op:'instrument',key,title:'新增仪表',target:tag,code,tag,description,location,
+          before:'',after:description+'（候选，待审核）',existing});
+        rows.push({op:'bind',key,title:anchor?'绑定设备测点':'绑定管线',target:tag,stream:stream.id,
+          distance:pos.distance,offset:pos.offset,anchor,after:anchor?location:caption(stream),
+          connection:anchor?'参考物流 '+(stream.tag||stream.id):unit?caption(unit):caption(stream),
+          from:stream.from?.unit_id||stream.from?.junction_id,to:stream.to?.unit_id||stream.to?.junction_id});
+      }
     }else if(kind==='rename'||kind==='symbol'){
       const scope=kind==='symbol'||/^(?:请)?(?:把|将)?\s*设备/.test(clause)?'unit':
         /^(?:请)?(?:把|将)?\s*物流/.test(clause)?'stream':null;
@@ -347,4 +351,8 @@ function makePlan(clauses,kinds,answers,ctx) {
   }
   return {rows,questions};
 }
-module.exports={handles,relativePlacement,splitInstructions,localKind,makePlan,newName,nameValue,valvePlacement};
+function explicitIndicator(text){
+  const codes=instruments.codeOf(text);
+  return localKind(text)==='instrument'&&codes.length>0&&codes.every(c=>c==='TI'||c==='PI');
+}
+module.exports={explicitIndicator,handles,relativePlacement,splitInstructions,localKind,makePlan,newName,nameValue,valvePlacement};

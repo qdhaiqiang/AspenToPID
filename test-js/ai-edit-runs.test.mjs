@@ -136,3 +136,64 @@ test('valve trial may reflow only an automatic caption on its own stream',()=>{
   ctx.layout.nodes=[{id:'unit:fixed',bbox:[0,70,190,60]}];
   assert.equal(plan().questions[0].field,'placement');
 });
+
+function coolerFixture(){
+  const ctx=fixture();
+  ctx.layout.nodes.push({id:'unit:product-cooler-01',bbox:[250,225,100,150],
+    taps:['right','left'].map((side,i)=>({side,fraction:.12,x:i?260:340,y:243}))});
+  return ctx;
+}
+test('temperature and pressure on a cooler create two removable body taps, not a pipe edit',()=>{
+ const ctx=coolerFixture(),text='给 E-104 增加显示温度和压力的仪表';
+ ctx.pid.items.push({tag:'TI-1116',id:'prior',kind:'instrument',symbol_code:'TI',stream_id:'distillate-cooled'});
+ const before=structuredClone(ctx.pid);
+ const {rows,questions}=run(text,ctx);
+ assert.deepEqual(questions,[]);
+ assert.deepEqual(rows.map(x=>x.op),['instrument','bind','instrument','bind']);
+ assert.deepEqual(rows.filter(x=>x.tag).map(x=>x.tag),['TI-1117','PI-1118']);
+ assert.deepEqual(rows.filter(x=>x.tag).map(x=>x.location),['E-104 本体','E-104 本体']);
+ assert.deepEqual([rows[1].anchor.side,rows[3].anchor.side],['right','left']);
+ for (const i of [0,2]){
+   assert.equal(rows[i+1].anchor.unit_id,'product-cooler-01');
+   assert.equal(rows[i].key,rows[i+1].key);
+   const kept=run(text,{...ctx,excluded:[rows[i].key]});
+   assert.deepEqual(kept.rows.map(x=>x.op),['instrument','bind']);
+   assert.equal(kept.rows[0].tag,rows[2-i].tag);
+ }
+ assert.deepEqual(ctx.pid,before);
+});
+test('body suggestions, followup intent and duplicate protection stay distinct from pipe taps',()=>{
+ const ctx=coolerFixture(),command='E-104 上增加仪表';
+ const q=run(command,ctx).questions[0];
+ const both=q.options.find(x=>x.value.includes('本体 温度和压力'));
+ assert.ok(both);
+ const pair=run(command,ctx,{0:{tap:both.value}});
+ assert.equal(pair.rows.length,4);
+ const tip=run('E-104 上加一个温度计',ctx);
+ assert.equal(tip.rows[1].anchor.side,'right');
+ ctx.pid.items.push({tag:tip.rows[0].tag,id:'prior',kind:'instrument',symbol_code:'TI',
+    stream_id:tip.rows[1].stream,equipment_anchor:tip.rows[1].anchor});
+ assert.match(run('E-104 本体加温度表',ctx).questions[0].prompt,/同类仪表/);
+ const pipe=run('给 E-104 出口加显示温度和压力的仪表',ctx);
+ assert.deepEqual(pipe.rows.map(x=>x.op),['instrument','bind','instrument','bind']);
+ for(const r of pipe.rows.filter(x=>x.op==='bind')){
+   assert.equal(r.stream,'distillate-cooled');assert.equal(r.anchor,null);
+ }
+ assert.ok(run('给 E-104 入口和出口分别加 TI 和 PI',ctx).questions.length);
+});
+test('multiple media need an explicit reference, insufficient space cannot silently drop a requested variable',()=>{
+ const ctx=coolerFixture(),text='E-104 加 TI 和 PI';
+ ctx.layout.nodes[0].taps.pop();
+ assert.equal(run(text,ctx).rows.length,0);
+ assert.equal(run(text,ctx).questions[0].field,'placement');
+ ctx.model.streams.push({id:'extra',tag:'S-778',from:{unit_id:'product-cooler-01'}});
+ assert.match(run(text,ctx).questions[0].prompt,/参考物流/);
+});
+test('explicit cooler indicators have a deterministic path even if the online classifier is unavailable',()=>{
+  for(const text of ['给 E-104 增加显示温度和压力的仪表','给 E-104 入口 S-104 另加温度指示 TI','E-104 本体加压力表']){
+    assert.equal(engine.explicitIndicator(text),true);
+  }
+  for(const text of ['E-104 上增加仪表','E-104 上加温度变送器','把 E-104 改名为产品冷却器']){
+    assert.equal(engine.explicitIndicator(text),false);
+  }
+});

@@ -134,7 +134,11 @@ async function trial(s,rows){
     await sleep(280);
     const geometry=capture(graph,host,{kind:pid?'pid':'pfd',
       frame:sheetInfo(s.drawing_book?.sheets?.find(x=>x.id===s.drawing_book.active_id),s.case,s.input_source)});
-    const focus=rows.flatMap(r=>r.op==='bind'?['stream:'+r.stream]:r.id?[(r.kind==='stream'||r.kind==='junction'?r.kind:'unit')+':'+r.id]:[]);
+    const focus=rows.flatMap(r=>r.op==='bind'?(r.anchor?['unit:'+r.anchor.unit_id]:['stream:'+r.stream]):r.id?[(r.kind==='stream'||r.kind==='junction'?r.kind:'unit')+':'+r.id]:[]);
+    for(const row of rows.filter(r=>r.op==='instrument')){
+      const item=s.pid.items.find(x=>x.tag===row.tag);
+      if(item)focus.push((pid?'pid:':'pfd-control:')+item.id);
+    }
     const cells=focus.map(id=>graph.getCellById(id)).filter(Boolean);
     const bounds=cells.length?graph.getCellsBBox(cells):graph.getContentBBox();
     const viewport=host.querySelector('.x6-graph-svg-viewport').cloneNode(true);
@@ -146,4 +150,52 @@ async function trial(s,rows){
     return {geometry,image:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))};
   }finally{controller?.dispose();labels?.dispose();relief?.();graph.dispose();host.remove();}
 }
-module.exports={run};
+// After an edit X6 recreates the graph asynchronously. Never pan an old sheet.
+let focusRequest=0;
+function locate(getGraph,ids,failed){
+  const request=++focusRequest,until=performance.now()+6000;
+  let previous='',stable=0;
+  function frame(){
+    if(request!==focusRequest)return;
+    const graph=getGraph();
+    const nodes=ids.map(id=>graph?.getCellById('pfd-control:'+id)||graph?.getCellById('pid:'+id));
+    if(nodes.every(n=>n?.isVisible()&&graph.findViewByCell(n))){
+      const parents=nodes.map(n=>n.getData()?.equipmentAnchor?.unit_id)
+        .filter(Boolean).map(id=>graph.getCellById('unit:'+id)).filter(Boolean);
+      let bounds=graph.getCellsBBox([...nodes,...parents]);
+      const rect=graph.container.getBoundingClientRect();
+      const stage=graph.container.closest('.pfd-sheet-stage');
+      if(stage)stage.scrollTop+=rect.top+rect.height/2-stage.getBoundingClientRect().top-stage.clientHeight/2;
+      const key=[bounds.x,bounds.y,bounds.width,bounds.height,rect.width,rect.height,graph.zoom()].join(',');
+      stable=previous===key?stable+1:0; previous=key;
+      if(stable>=10&&rect.width&&rect.height){
+        const height=stage?Math.min(stage.clientHeight,rect.height):rect.height;
+        // On a short screen frame the measurement leads, not the full
+        // height of a column or cooler. Include the actual process tap.
+        if(nodes.length===1||height<bounds.height+88){
+          const leads=ids.map(id=>graph.getCellById('pfd-lead:'+id));
+          if(leads.every(Boolean))bounds=graph.getCellsBBox([...nodes,...leads]);
+        }
+        const zoom=Math.min(1.65,rect.width/(bounds.width+148),height/(bounds.height+88));
+        graph.zoomTo(Math.max(.15,zoom));
+        graph.centerPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+        // The sheet is taller than the visible workspace on small screens.
+        if(stage){
+          const area=stage.getBoundingClientRect(),paper=graph.container.getBoundingClientRect();
+          stage.scrollTop+=paper.top+paper.height/2-area.top-area.height/2;
+        }
+        for(const el of graph.container.querySelectorAll('.instrument-found'))el.classList.remove('instrument-found');
+        for(const node of nodes){
+          const el=graph.findViewByCell(node).container;
+          el.classList.add('instrument-found');
+          setTimeout(()=>el.classList.remove('instrument-found'),4000);
+        }
+        return;
+      }
+    }
+    if(performance.now()<until)requestAnimationFrame(frame);
+    else failed();
+  }
+  requestAnimationFrame(frame);
+}
+module.exports={run,locate};

@@ -386,12 +386,12 @@ def add_pfd_controls(doc, model, graph, stream_points, rendered=None, anchor_rou
             points = rendered_path(rendered['leads'][oid])
             if math.dist(points[0], base) > 1 or math.dist(points[-1], center) > 30:
                 raise ValueError('网页仪表引线与绑定位置不一致')
-            lead = model.add_lwpolyline(points, dxfattribs={'layer': 'PFD-CONTROL-LEADER', 'linetype': 'DASHED'})
+            lead = model.add_lwpolyline(points, dxfattribs={'layer': 'PFD-CONTROL-LEADER', 'linetype': 'CONTINUOUS' if item.get('equipment_anchor') else 'DASHED'})
             lead.set_xdata(APP, [(1000, 'LEADER'), (1000, oid), (1000, item['stream_id'])])
         elif length > 15:
             end = (center[0] + (base[0] - center[0]) * 15 / length,
                    center[1] + (base[1] - center[1]) * 15 / length)
-            lead = model.add_lwpolyline([base, end], dxfattribs={'layer': 'PFD-CONTROL-LEADER', 'linetype': 'DASHED'})
+            lead = model.add_lwpolyline([base, end], dxfattribs={'layer': 'PFD-CONTROL-LEADER', 'linetype': 'CONTINUOUS' if item.get('equipment_anchor') else 'DASHED'})
             lead.set_xdata(APP, [(1000, 'LEADER'), (1000, oid), (1000, item['stream_id'])])
     signal_ids = set()
     for signal in signals:
@@ -466,6 +466,9 @@ def add_pfd_controls(doc, model, graph, stream_points, rendered=None, anchor_rou
         label = (item.get('tag') or item.get('function') or oid) + (' · 已确认' if item.get('status') == 'confirmed' else ' · 待确认')
         ins.add_auto_attribs({'OID': 'pfd-control:' + oid, 'STREAM': item['stream_id'], 'KIND': item['kind'],
                               'STATUS': item.get('status', ''), 'NAME': label})
+        if instrument and item.get('equipment_anchor'):
+            dy = 30 if item['equipment_anchor']['dy'] < 0 else -30
+            ins.get_attrib('NAME').set_placement((center[0], center[1]+dy), align=TextEntityAlignment.MIDDLE_CENTER)
         if not instrument:
             vertical = abs(direction[1]) > abs(direction[0])
             name_attr = ins.get_attrib('NAME')

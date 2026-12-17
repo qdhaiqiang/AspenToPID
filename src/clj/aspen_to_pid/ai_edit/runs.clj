@@ -226,7 +226,7 @@
             "answers" (answer run body)
             "selection" (let [skip (get body "excluded")]
                           (ensure! (and (#{"ready" "awaiting_layout" "blocked"} (:state run))
-                                        (vector? skip) (every? (set (concat (:excluded run) (map :key (:rows run)))) skip) (every? #(and (int? %) (<= 0 % (dec (count (:clauses run))))) skip)) 422 "无效动作组。")
+                                        (vector? skip) (every? (set (concat (:excluded run) (map :key (:rows run)))) skip) (every? #(and (int? %) (<= 0 % 19)) skip)) 422 "无效动作组。")
                           (reselect run skip))
             "layout" (validate-preview! run body)
             "pages" (validate-pages! run body)

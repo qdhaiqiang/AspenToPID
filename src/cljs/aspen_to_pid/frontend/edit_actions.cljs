@@ -87,7 +87,11 @@
 
 (defn- classify [db plan]
   (cond
-    (and (pilot? db) (#{:pi :local :direct} (:mode plan))) (create-run db plan)
+    (and (pilot? db) (#{:pi :local :direct} (:mode plan)))
+    ;; Explicit indicator requests use the same server-side object, layout
+    ;; and confirmation checks without depending on the online classifier.
+    (create-run db (if (and (= 1 (count (:clauses plan))) (planner/explicitIndicator (first (:clauses plan))))
+                     (assoc plan :mode :local) plan))
     (and (= :model (:mode plan)) (not-any? #(= "instrument" (planner/localKind %)) (:clauses plan)))
     {:db (assoc db :edit-actions plan :proposal-busy? true :proposal-message nil)
      :http {:url "/api/ai/edit-actions" :method "POST" :body {:clauses (:clauses plan)}
@@ -245,7 +249,7 @@
                                          (or (:description valve) (:valveType valve)) request
                                          (when-not (:anchor row) {:distance distance :offset (or (:offset row) 0)}))
                    instrument? (assoc :symbol_code (:code valve) :tag (:tag valve)
-                                      :note (str request "。测点与候选位号待工程复核。"))
+                                      :note (str request (when (:anchor row) "。设备本体示意，介质侧和测点位置待确认") "。测点与候选位号待工程复核。"))
                    (:anchor row) (assoc :equipment_anchor (:anchor row))
                    symbol (assoc :symbol {:file (.-file symbol) :name (.-name symbol)}))]
         (check! (and valve (true? (get-in db [:editor-server-features :pfd_control_objects]))
@@ -259,6 +263,28 @@
   (let [after (reduce #(apply-row %1 plan %2) db (:rows plan))]
     (send! db (assoc plan :candidate (merge {:pid_routes nil} (select-keys after [:case :pid :symbols :mapping :routes :positions :pid_routes :label_offsets :annotations])))
            "layout" {:candidate (remote/drawing-snapshot after) :rows (:rows plan)})))
+
+(defn- instrument-summary [rows]
+  (str/join "\n" (for [{:keys [op tag description location]} rows :when (= op "instrument")]
+                   (str tag " · " description " · " location))))
+
+(defn- locate! [db ids]
+  (let [sheet (get-in db [:drawing_book :active_id])
+        generation (:generation db)
+        pid? (some #(and (= sheet (:id %)) (= "pid" (:kind %))) (get-in db [:drawing_book :sheets]))
+        lookup (if pid? pid-canvas/instrument-graph canvas/instrument-graph)]
+    (task/locate #(lookup generation sheet) (clj->js ids)
+                 #(rf/dispatch [:edit-actions/locate-failed sheet generation]))))
+
+(rf/reg-event-db :edit-actions/locate-failed
+  (fn [db [_ sheet generation]]
+    (if (and (= generation (:generation db)) (= sheet (get-in db [:drawing_book :active_id])))
+      (assoc db :proposal-message "请打开对应图页的编辑总图，显示仪表图层后重新定位。") db)))
+
+(rf/reg-event-fx :edit-actions/locate
+  (fn [{:keys [db]} [_ ids]]
+    (when (seq ids) (locate! db ids))
+    {:db (assoc db :proposal-message nil)}))
 
 (rf/reg-event-fx :edit-actions/progress
   (fn [{:keys [db]} [_ token result]]
@@ -274,7 +300,9 @@
         (try
           (case (:state p)
             "awaiting_layout" (trial current p)
-            "ready" {:db (history current "assistant" (str "已试排，请核对 " (count (:rows p)) " 项修改。"))}
+            "ready" {:db (history current "assistant" (str "已试排，请核对 " (count (:rows p)) " 项修改。"
+                                                       (when-let [summary (not-empty (instrument-summary (:rows p)))]
+                                                         (str "\n" summary))))}
             "needs_input" {:db (history current "assistant" (:prompt (first issues)))}
             "released" {:db current :dispatch [:edit-actions/apply]}
             "answered" {:db (assoc current :edit-actions nil :proposal-message "没有需要应用的变化。")}
@@ -319,11 +347,21 @@
             (assoc db :edit-actions nil :proposal-message "图页或对象已变化，请重新生成提案。")
             :else
             (try (when (get-in p [:scope :structural]) (rf/dispatch [:book/preview-shared-update]))
-                 (-> (if (:run? p)
-                       (-> db (merge (:candidate p)) (apply-scope p) (update :pid-ui-revision (fnil inc 0)))
-                       (reduce #(apply-row %1 p %2) db (:rows p)))
-                     (assoc :edit-actions nil :proposal nil :error nil :proposal-message "修改已应用到草稿。")
-                     (update :generation (fnil inc 0)) (history "assistant" "逐项预览的修改已应用到草稿。"))
+                 (let [instruments (filter #(= "instrument" (:op %)) (:rows p))
+                       ids (mapv #(group/item-id (:token p) (:key %) "instrument") instruments)
+                       message (if (seq ids)
+                                 (str "已应用到草稿，新增 " (count ids) " 块仪表，测点待确认。\n"
+                                      (instrument-summary instruments) "\n请保存图纸版本。")
+                                 "逐项预览的修改已应用到草稿。")
+                       edited (if (:run? p)
+                                (-> db (merge (:candidate p)) (apply-scope p) (update :pid-ui-revision (fnil inc 0)))
+                                (reduce #(apply-row %1 p %2) db (:rows p)))
+                       result (-> edited
+                                  (assoc :edit-actions nil :proposal nil :error nil :proposal-message "修改已应用到草稿。")
+                                  (update :generation (fnil inc 0))
+                                  (history "assistant" message))]
+                   (when (seq ids) (rf/dispatch [:edit-actions/locate ids]))
+                   result)
                  (catch :default e (assoc db :proposal-message (.-message e))))))))
 
 (defn uses-panel? [db]
@@ -373,7 +411,7 @@
                          [:path {:d (glyphs/valveGlyph false (valve-symbol (:valveType row)))
                                  :fill "none" :stroke "currentColor" :stroke-width 2}]])
                       (when (= "bind" (:op row))
-                        [:p.hint (str (:connection row) (if (:anchor row) " · 本体测点，物流为关联依据" (str " · 沿流向 " (js/Math.round (* 100 (:distance row))) "%")))])])
+                        [:p.hint (str (:connection row) (if (:anchor row) " · 直接连接设备轮廓，介质侧和实际位置待确认" (str " · 沿流向 " (js/Math.round (* 100 (:distance row))) "%")))])])
          (when q [:div.action-question {:role "status"}
                   [:strong (:prompt q)] [:p (:clause q)]
                   (for [{:keys [value label]} (:options q)]

@@ -507,6 +507,8 @@ text.layout-review-highlight { paint-order: stroke; stroke: #ffb866; stroke-widt
 .rules-panel ul { overflow-wrap: anywhere; }
 
 /* 高亮仅用于定位，不改变图元、连接或已保存的样式。 */
+.x6-node.instrument-found { filter: drop-shadow(0 0 5px #0182ce) drop-shadow(0 0 3px #49b7ff); }
+.chat-message button.link { margin: 6px 12px 0 0; padding: 3px 0; }
 .x6-node.is-current { filter: drop-shadow(0 0 4px #e09616) drop-shadow(0 0 2px #e09616); }
 .x6-node.is-bulk-selected { filter: drop-shadow(0 0 4px #168544) drop-shadow(0 0 2px #168544); }
 .x6-edge.is-current path[stroke]:not([stroke="transparent"]) { stroke: #d67800 !important; stroke-width: 3 !important; }

@@ -21,13 +21,17 @@
 (defn capture-before-exit! []
   (when-let [capture (:cache @live-canvas)] (capture)))
 
+(defn instrument-graph [generation sheet]
+  (let [{:keys [graph context]} @live-canvas]
+    (when (and graph (= generation (:generation context)) (= sheet (:sheet context))) graph)))
+
 (defn valve-layout [db]
   (let [{:keys [graph context]} @live-canvas]
     (when (and graph (= (:model context) (:case db))
                (= (:generation context) (:generation db))
                (= (:sheet context) (get-in db [:drawing_book :active_id]))
                (= (:revision context) (:pid-ui-revision db)))
-      (review/capture graph (.-container graph) #js {:kind "pid"}))))
+      (review/capture graph (.-container graph) #js {:kind "pid" :editTaps true}))))
 
 (defn capture-plot-routes [db]
   (when (reflow/preview? db) (throw (js/Error. "请退出历史重排预览后导出原图。")))
