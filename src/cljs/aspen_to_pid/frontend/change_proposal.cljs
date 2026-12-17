@@ -74,7 +74,7 @@
                                _ (when (and (:selection resolved) (not= (:selection resolved) (select-keys plan [:kind :id])))
                                    (throw (js/Error. "提案目标与选中对象不一致，请明确指令。")))]
                            (-> started (assoc :proposal (assoc plan :case-snapshot (:case db) :request-text text :sheet-id (get-in db [:drawing_book :active_id]) :positions-snapshot (:measured-positions db) :sizes-snapshot (:measured-sizes db) :selection-snapshot (:selection resolved)) :proposal-message nil)
-                               (chat "assistant" (preview-message (:case db) plan "请核对画布上的修改预览。"))))
+                               (log/offer (preview-message (:case db) plan "请核对画布上的修改预览。"))))
                          (catch :default error
                            (-> started (assoc :proposal nil :proposal-message nil)
                                (chat "assistant" (.-message error)))))))))
@@ -293,7 +293,7 @@
                (= #{:operation :arrangement :ids} (set (keys returned)))
                (= (:operation plan) (:operation returned)) (= (:arrangement plan) (:arrangement returned)) (= (:ids plan) (:ids returned)))
         (-> db (assoc :proposal-busy? false :proposal plan :proposal-message nil)
-            (chat "assistant" "请核对画布上的修改预览，确认后才会改动图纸。"))
+            (log/offer "请核对画布上的修改预览，确认后才会改动图纸。"))
         (-> db (assoc :proposal-busy? false :proposal nil :proposal-message nil)
             (chat "assistant" "请求期间选区或图面已变化，或模型提案无效；请重新生成。"))))))
 
@@ -322,7 +322,7 @@
                (= (:before local-plan) current) (annotation-result-matches? local-plan returned))
         (-> db (assoc :proposal-busy? false :proposal (assoc local-plan :case-snapshot model :request-text text :sheet-id sheet
                                                             :selection-snapshot selection) :proposal-message nil)
-            (chat "assistant" "请核对画布上的修改预览，确认后才会改动图纸。"))
+            (log/offer "请核对画布上的修改预览，确认后才会改动图纸。"))
         (-> db (assoc :proposal-busy? false :proposal nil :proposal-message nil)
             (chat "assistant" "请求期间对象已变化，或模型提案无效；请重新生成。"))))))
 
@@ -384,7 +384,7 @@
                               (or add? item) valid?)
                        (-> db (assoc :proposal-busy? false :proposal (assoc proposal :case-snapshot model :request-text text :sheet-id sheet-id
                                                                           :selection-snapshot (:proposal-request-selection db)) :proposal-message nil)
-                           (chat "assistant" (preview-message model proposal "请核对画布上的修改预览，确认后才会改动图纸。")))
+                           (log/offer (preview-message model proposal "请核对画布上的修改预览，确认后才会改动图纸。")))
                        (-> db (assoc :proposal-busy? false :proposal nil :proposal-message nil)
                            (chat "assistant" "请求期间数据或位置已变化，或提案无效；请重新生成。"))))))
 (rf/reg-event-db :proposal/ai-failed
@@ -518,21 +518,10 @@
         [:button.primary {:type "button" :disabled (or busy? (str/blank? (:proposal-text db)))
                           :on-click #(send-command!)} "发送"]]])))
 
-(defn panel
-  "展示受限命令与确认前后的变更。"
-  [db]
-  (let [plan (:proposal db)
-        impact (when plan (js->clj (preview/affected (clj->js plan) (clj->js (:case db)) (clj->js (:routes db))
-                                                     (clj->js (:pid db)) (clj->js (:measured-positions db)) (clj->js (:measured-sizes db))) :keywordize-keys true))]
-    [:section.inspector-section.chat-section.session-chat {:class (when (or plan (:edit-actions db)) "has-proposal")}
-     [session-ui/history db]
-     (when (and (nil? (:case db)) (seq (log/materials db)))
-       [:button.reference-question {:type "button" :disabled (boolean (or (:session-request db) (:proposal-busy? db)))
-                                    :on-click #(rf/dispatch [:proposal/reference "整理本会话的出图要求和参考资料"])} "整理出图要求"])
-     (when (and (:proposal-busy? db) (get-in db [:edit-actions :run?]))
-       [:div.hint {:role "status"} "正在查图并校验提案… " [:button {:on-click #(rf/dispatch [:edit-actions/discard])} "取消任务"]])
-     [actions/panel db]
-     (when plan
+(defn- proposal-details [db plan]
+  (let [impact (js->clj (preview/affected (clj->js plan) (clj->js (:case db)) (clj->js (:routes db))
+                                          (clj->js (:pid db)) (clj->js (:measured-positions db))
+                                          (clj->js (:measured-sizes db))) :keywordize-keys true)]
        [:div.proposal-card
         [:p (if (= "bulk-unit" (:kind plan)) (str "所选设备 " (str/join "、" (:ids plan))) (str (case (:kind plan) "unit" "设备 " "stream" "物流 " "junction" "连接点 " "图面 ") (:id plan)))]
         (when (seq (:overlaps impact)) [:p.error-message.proposal-overlap {:role "alert"} (str "目标位置可能与以下对象重叠：" (str/join "、" (map #(or (:tag %) (:name %) (:id %)) (:overlaps impact))))])
@@ -587,9 +576,25 @@
          [:p.hint (case (:operation plan) "draw" "蓝色虚线是待确认的图面线条，不代表物流。" "route-vertices" "高亮为受影响物流，蓝圈表示候选折点；应用后请检查自动走线。" "route-reset" "高亮为受影响物流；确认后请检查自动走线。" "高亮为受影响对象；虚线框是位置预览，应用后线路仍需重新检查。") ]]
         [:div.proposal-actions
          [:button {:on-click #(rf/dispatch [:proposal/apply])} "确认应用到草稿"]
-         [:button {:on-click #(rf/dispatch [:proposal/discard])} "放弃提案"]]])
+         [:button {:on-click #(rf/dispatch [:proposal/discard])} "放弃提案"]]]))
+
+(defn panel [db]
+  (let [controls (cond
+                   (and (:proposal-reply-id db) (seq (get-in db [:edit-actions :rows])))
+                   [actions/panel db]
+
+                   (:proposal-busy? db)
+                   [:div.chat-progress {:role "status"}
+                    (if (seq (get-in db [:edit-actions :rows])) "正在校验修改…" "正在查看图纸…")
+                    (when (get-in db [:edit-actions :run?])
+                      [:button.link {:type "button" :on-click #(rf/dispatch [:edit-actions/discard])} "取消任务"])]
+                   (:edit-actions db) [actions/panel db]
+                   (:proposal db) [proposal-details db (:proposal db)])]
+    [:section.inspector-section.chat-section.session-chat
+     [session-ui/history db controls]
+     (when (and (nil? (:case db)) (seq (log/materials db)))
+       [:button.reference-question {:type "button" :disabled (boolean (or (:session-request db) (:proposal-busy? db)))
+                                    :on-click #(rf/dispatch [:proposal/reference "整理本会话的出图要求和参考资料"])} "整理出图要求"])
      (if (:case db)
        ^{:key (:session-form-key db)} [composer db]
-       ^{:key (:session-form-key db)} [session-ui/material-form db false])
-     (when-let [message (:proposal-message db)] [:p.hint {:role "status"} message])
-     (when-let [message (:editor-message db)] [:p.hint {:role "status"} message])]))
+       ^{:key (:session-form-key db)} [session-ui/material-form db false])]))

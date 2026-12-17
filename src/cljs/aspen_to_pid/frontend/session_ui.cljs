@@ -75,13 +75,15 @@
       ^{:key tag} [:button.link {:type "button" :on-click #(rf/dispatch [:edit-actions/locate [(:id obj)]])}
                    (str "定位 " tag)])))
 
-(defn message [session {:keys [role kind text source files legacy_sources] :as item} by-tag]
+(defn message [session {:keys [role kind text source files legacy_sources] :as item} & [by-tag controls]]
   (let [first? (contains? #{"opening" "legacy"} kind)
         images (filter #(not= "application/json" (:media_type %)) files)]
-    [:article {:class (str "chat-message " (if (= "user" role) "chat-user" "chat-assistant"))
+    [:article {:class (str "chat-message " (if (= "user" role) "chat-user" "chat-assistant")
+                              (when controls " chat-with-actions"))
                :data-message-id (:id item) :data-kind kind}
      [:strong (cond first? "最初输入" (= kind "material") "补充资料" (= role "user") "我" :else "图纸助手")]
      (when (seq text) [:p text])
+     controls
      (when (= "assistant" role) (locate-links text by-tag))
      (when (seq images)
        [:div.chat-images
@@ -102,12 +104,16 @@
                             (str "下载首次输入 · " page_id " · " source_format)])])
      (when (and first? (not source) (not= kind "legacy")) [:small.session-source-note "创建时未添加模拟数据"]) ]))
 
-(defn history [db]
+(defn history [db controls]
   (let [id (get-in db [:session :id]) items (:proposal-history db)
+        latest (peek items)
+        reply-id (when controls (:proposal-reply-id db))
+        bound? (and reply-id (some #(and (= reply-id (:id %)) (= "assistant" (:role %))) items))
+        notice (not-empty (:proposal-message db))
         by-tag (group-by :tag (filter #(and (= "instrument" (:kind %)) (not= "rejected" (:status %))) (get-in db [:pid :items])))
         ref (hooks/use-ref nil) follow? (hooks/use-ref true)]
-    ;; Collapsing the preview changes both the log height and the available
-    ;; workspace. Keep the newest reply visible until the reader scrolls up.
+    ;; Keep the same scroll container when the reply changes. Expanding a
+    ;; drawing or reading earlier messages must not pull the user back down.
     (hooks/use-effect
      (fn []
        (let [el (.-current ref)
@@ -125,15 +131,25 @@
            (.disconnect observer)
            (doseq [event ["wheel" "touchstart" "pointerdown" "keydown"]]
              (.removeEventListener el event stop)))))
-     [id (count items) (:id (last items))])
+     [id (count items) (:id latest) (:proposal-busy? db) notice])
     [:<> [:div.chat-heading [:strong "AI 绘图会话"]
           [:button {:type "button" :on-click #(when-let [el (.-current ref)] (set! (.-current follow?) false) (set! (.-scrollTop el) 0))} "查看最初输入"]]
      [:div.chat-history {:role "log" :aria-label "会话聊天记录" :ref ref}
-      (for [item items] ^{:key (:id item)} [message id item by-tag])
-      (when (:proposal-busy? db) [:p.hint {:role "status"} "正在生成改图提案…"])]
-     (when-let [error (:chat-sync-error db)]
-       [:div.inline-error {:role "alert"} (str "聊天记录待同步 · " error)
-        [:button {:on-click #(rf/dispatch [:session/retry-chat])} "重试同步"]])]))
+      (for [item items
+            :let [active? (and bound? (= reply-id (:id item)))
+                  ;; During review the interactive rows show the instrument
+                  ;; list. Keep the full text in the saved conversation.
+                  summary? (and active? (= "ready" (get-in db [:edit-actions :state])))]]
+        ^{:key (:id item)} [message id (if summary? (update item :text #(first (str/split-lines %))) item)
+                            by-tag (when active? controls)])
+      (when (and controls (not bound?))
+        [:article.chat-message.chat-assistant.chat-with-actions [:strong "图纸助手"] controls])
+      (when (and notice (not= notice (:text latest)))
+        [:p.hint {:role "status"} notice])
+      (when-let [message (:editor-message db)] [:p.hint {:role "status"} message])
+      (when-let [error (:chat-sync-error db)]
+        [:div.inline-error {:role "alert"} (str "聊天记录待同步 · " error)
+         [:button {:on-click #(rf/dispatch [:session/retry-chat])} "重试同步"]])]]))
 
 (defn toolbar [db]
   (let [id (get-in db [:session :id]) busy? (boolean (or (:session-request db) (get-in db [:remote :drawing-busy?])))]

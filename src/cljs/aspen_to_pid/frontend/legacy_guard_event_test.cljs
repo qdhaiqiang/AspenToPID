@@ -10,6 +10,9 @@
             [aspen-to-pid.frontend.drawing-rules]
             [aspen-to-pid.frontend.drawing-basis]
             [aspen-to-pid.frontend.change-proposal :as proposal]
+            [aspen-to-pid.frontend.session-log :as log]
+            [aspen-to-pid.frontend.edit-actions :as actions]
+            [aspen-to-pid.frontend.session-ui :as session-ui]
             [aspen-to-pid.frontend.dxf]
             [aspen-to-pid.frontend.remote :as remote]
             [clojure.string :as str]
@@ -442,6 +445,32 @@
           (assert! (= [command] (mapv :text (filter #(= "user" (:role %)) (:proposal-history @rf-db/app-db))))
                    "立即提交应发送最新输入一次")
           (assert! (= "" (:proposal-text @rf-db/app-db)) "提交后输入框应清空"))
+        (let [rows [{:op "instrument" :key 0 :tag "TI-1117" :description "温度指示" :location "E-104 本体"}
+                    {:op "bind" :key 0 :anchor {:unit_id "cooler"}}
+                    {:op "instrument" :key 10 :tag "PI-1118" :description "压力指示" :location "E-104 本体"}
+                    {:op "bind" :key 10 :anchor {:unit_id "cooler"}}]
+              display (actions/preview-rows rows)
+              text (actions/preview-text rows)]
+          (assert! (= [0 10] (mapv :key display)) "温度和压力应各自保留可移除的组")
+          (assert! (= [(rows 1) (rows 3)] (mapv :measurement display)) "每块表必须显示自己的绑定")
+          (assert! (and (str/includes? text "2 块仪表") (str/includes? text "TI-1117") (str/includes? text "PI-1118"))
+                   "历史摘要应保留仪表数量和位号")
+          (assert! (= (subvec rows 0 1) (actions/preview-rows (subvec rows 0 1))) "不得隐藏不完整的修改项"))
+        (let [start (assoc (proposal-state base) :proposal nil :proposal-history [] :proposal-text "把设备 column-01 向右移动 50")
+              controls (fn [db]
+                         (let [[_ [history _ buttons]] (proposal/panel db)]
+                           (assert! (= session-ui/history history) "预览必须放在会话记录内")
+                           buttons))]
+          (reset! rf-db/app-db start)
+          (rf/dispatch-sync [:proposal/prepare])
+          (let [ready @rf-db/app-db
+                reply (peek (:proposal-history ready))]
+            (assert! (and (= "assistant" (:role reply)) (= (:id reply) (:proposal-reply-id ready))
+                          (some? (controls ready))) "提案未关联助手回复")
+            (assert! (nil? (:proposal-reply-id (log/submit ready "下一条"))) "新消息复用了上一条提案的操作")
+            (rf/dispatch-sync [:proposal/discard])
+            (assert! (and (nil? (controls @rf-db/app-db))
+                          (= reply (second (:proposal-history @rf-db/app-db)))) "放弃后应保留回复并移除操作")))
         (let [invalid-text "把设备 column-01 向右移动"
               selected-text "把选中的设备向右移动 50"]
           (reset! rf-db/app-db (assoc (proposal-state base) :proposal nil :proposal-text invalid-text))

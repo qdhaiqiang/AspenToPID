@@ -5,8 +5,14 @@
   (update db :proposal-history (fnil conj [])
           {:id (str (random-uuid)) :kind "chat" :role role :text text}))
 
+(defn offer [db text]
+  ;; Bind live controls by message ID. Only the plain reply goes into the
+  ;; transcript, so opening history can never reactivate a past proposal.
+  (let [next-db (add db "assistant" text)]
+    (assoc next-db :proposal-reply-id (:id (peek (:proposal-history next-db))))))
+
 (defn submit [db text]
-  (cond-> (add db "user" text)
+  (cond-> (dissoc (add db "user" text) :proposal-reply-id)
     (= (str/trim text) (str/trim (or (:proposal-text db) ""))) (assoc :proposal-text "")))
 
 (defn materials [db]

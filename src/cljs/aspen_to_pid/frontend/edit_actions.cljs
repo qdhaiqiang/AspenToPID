@@ -51,7 +51,7 @@
                             :mapping (:mapping db) :selected (:selection plan) :layout layout})) :keywordize-keys true)
         questions (:questions result)]
     (-> db (assoc :edit-actions (merge plan result) :proposal-busy? false :proposal-message nil)
-        (history "assistant" (if (seq questions) (:prompt (first questions))
+        (log/offer (if (seq questions) (:prompt (first questions))
                               (str "请确认以下修改。\n" (str/join "\n" (map (fn [r] (str (:title r) " · " (:target r) "  " (when (seq (:before r)) (str (:before r) " → ")) (:after r))) (:rows result)))))))))
 
 (defn pilot? [db] (true? (get-in db [:editor-server-features :ai_edit_runs_v1])))
@@ -268,6 +268,26 @@
   (str/join "\n" (for [{:keys [op tag description location]} rows :when (= op "instrument")]
                    (str tag " · " description " · " location))))
 
+(defn- instrument-pair? [{:keys [rows]}]
+  (= ["instrument" "bind"] (mapv :op rows)))
+
+(defn preview-text [rows]
+  (let [groups (group/groups rows)]
+    (str (if (and (seq groups) (every? instrument-pair? groups))
+           (str "拟新增 " (count groups) " 块仪表，请核对测点。")
+           (str "已试排，请核对 " (count rows) " 项修改。"))
+         (when-let [summary (not-empty (instrument-summary rows))]
+           (str "\n" summary)))))
+
+;; Only collapse the two rows for display. Review, selection and application
+;; still use the original operations and their server-assigned group keys.
+(defn preview-rows [rows]
+  (mapcat (fn [{:keys [rows] :as g}]
+            (if (instrument-pair? g)
+              [(assoc (first rows) :measurement (second rows))]
+              rows))
+          (group/groups rows)))
+
 (defn- locate! [db ids]
   (let [sheet (get-in db [:drawing_book :active_id])
         generation (:generation db)
@@ -300,10 +320,8 @@
         (try
           (case (:state p)
             "awaiting_layout" (trial current p)
-            "ready" {:db (history current "assistant" (str "已试排，请核对 " (count (:rows p)) " 项修改。"
-                                                       (when-let [summary (not-empty (instrument-summary (:rows p)))]
-                                                         (str "\n" summary))))}
-            "needs_input" {:db (history current "assistant" (:prompt (first issues)))}
+            "ready" {:db (log/offer current (preview-text (:rows p)))}
+            "needs_input" {:db (log/offer current (:prompt (first issues)))}
             "released" {:db current :dispatch [:edit-actions/apply]}
             "answered" {:db (assoc current :edit-actions nil :proposal-message "没有需要应用的变化。")}
             {:db (assoc current :proposal-message (:message result))})
@@ -374,9 +392,10 @@
       [:section.action-review [:p "图纸或选择已变化。请放弃旧提案，重新预览。"]
        [:button {:on-click #(rf/dispatch [:edit-actions/discard])} "放弃提案"]]
 
-      (let [q (first questions)]
+      (let [q (first questions)
+            busy? (boolean (:proposal-busy? db))
+            removable? (and (get-in db [:edit-actions :run?]) (not q) (> (count (group/groups rows)) 1))]
         [:section.proposal-card.action-review {:aria-label "逐项改图预览"}
-         (when (:proposal-busy? db) [:p {:role "status"} (if (seq rows) "正在校验变更与图面…" "正在核对当前图页与指令…")])
          (when-let [steps (seq (get-in db [:edit-actions :trace]))]
            [:details [:summary "查看查图记录"]
             [:p (str "模型请求 " (get-in db [:edit-actions :requests]) " 次 · "
@@ -396,26 +415,38 @@
            [:div
             (when (pos? (:remaining review)) [:p.hint (str "A1 总图仍有 " (:remaining review) " 项布局问题，本次新增 " (:added review) " 项。请核对分幅图。")])
             (when (seq (:resets review)) [:p (str "以下对象的审核结论将失效，请重新审核 " (str/join "、" (:resets review)))])])
-         (for [[i row] (map-indexed vector rows)]
+         (for [[i row] (map-indexed vector (preview-rows rows))
+               :let [binding-row (:measurement row)]]
            ^{:key i} [:section.action-preview {:data-action (:op row)}
-                      (when (and (get-in db [:edit-actions :run?]) (not q) (not= "bind" (:op row)) (> (count (group/groups rows)) 1))
-                        [:button.link {:on-click #(rf/dispatch [:edit-actions/skip (:key row)])} "移除此组"])
-                      [:strong (:title row)] [:span (str " · " (:target row))]
-                      [:p (if (seq (:before row)) (str (:before row) " → " (:after row)) (:after row))]
+                      (when (and removable? (not= "bind" (:op row)))
+                        [:button.link.remove-group {:disabled busy? :title (str "移除 " (:target row) " 及其关联修改")
+                                                    :on-click #(rf/dispatch [:edit-actions/skip (:key row)])} "移除此组"])
+                      [:strong.action-title (str (if binding-row (:description row) (:title row)) " · " (:target row))]
+                      (if binding-row
+                        [:p {:data-action "bind"}
+                         (str (:title binding-row) " · " (:location row)
+                              (when-not (:anchor binding-row)
+                                (str " · 沿流向 " (js/Math.round (* 100 (:distance binding-row))) "%")))]
+                        [:p (if (seq (:before row)) (str (:before row) " → " (:after row)) (:after row))])
                       (when (= "symbol" (:op row))
                         (when-let [glyph (first (filter #(= (:symbol row) (:id %)) (catalog db)))]
                           [legend/symbol-preview glyph]))
-                      (when (seq (:existing row)) [:p.hint (str "保留 " (:existing row))])
                       (when (= "valve" (:op row))
                         [:svg.valve-preview {:viewBox "0 12 56 32" :width 66 :height 38 :aria-label (:valveType row)}
                          [:path {:d (glyphs/valveGlyph false (valve-symbol (:valveType row)))
                                  :fill "none" :stroke "currentColor" :stroke-width 2}]])
                       (when (= "bind" (:op row))
                         [:p.hint (str (:connection row) (if (:anchor row) " · 直接连接设备轮廓，介质侧和实际位置待确认" (str " · 沿流向 " (js/Math.round (* 100 (:distance row))) "%")))])])
+         (for [ref (distinct (keep #(when (:anchor %) (:connection %)) rows))]
+           ^{:key ref} [:p.hint (str ref "。引线连接设备轮廓，介质侧和实际位置待确认。")])
+         (for [existing (distinct (keep :existing rows)) :when (seq existing)]
+           ^{:key existing} [:p.hint (str "保留 " existing)])
          (when q [:div.action-question {:role "status"}
-                  [:strong (:prompt q)] [:p (:clause q)]
+                  (when (> (count (get-in db [:edit-actions :clauses])) 1) [:p (:clause q)])
                   (for [{:keys [value label]} (:options q)]
                     ^{:key value} [:button {:on-click #(rf/dispatch [:edit-actions/answer value])} label])])
          [:div.chat-actions
-          (when (and (not q) (or (not (get-in db [:edit-actions :run?])) (= "ready" (get-in db [:edit-actions :state])))) [:button.primary {:disabled (boolean (or (empty? rows) (:proposal-busy? db))) :on-click #(rf/dispatch [:edit-actions/confirm])} "确认应用到草稿"])
-          [:button {:on-click #(rf/dispatch [:edit-actions/discard])} "放弃提案"]]]))))
+          (when (and (not q) (or busy? (not (get-in db [:edit-actions :run?])) (= "ready" (get-in db [:edit-actions :state]))))
+            [:button.primary {:disabled (boolean (or (empty? rows) busy?)) :on-click #(rf/dispatch [:edit-actions/confirm])}
+             (if busy? "正在校验…" "确认应用到草稿")])
+          [:button {:on-click #(rf/dispatch [:edit-actions/discard])} (if busy? "取消任务" "放弃提案")]]]))))
