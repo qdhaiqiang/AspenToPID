@@ -562,12 +562,14 @@
       [:div.titlebar-runtime [:span "P0"] [:span "本地工作区"]]]
      (if (and (:session db) (:case db) (not (#{:legends :knowledge} @active-view)))
        [commandbar db]
-       [:div.session-topbar [session-ui/toolbar db]
-        (when-not (= @active-view :knowledge)
-          [:button {:on-click #(activate-view! :knowledge)} "工程知识库"])
-        (if (#{:legends :knowledge} @active-view)
-          [:button {:on-click #(activate-view! :drawing)} "返回绘图会话"]
-          [:button {:on-click #(activate-view! :legends)} "图例管理"])])
+       [:div.session-topbar
+        [session-ui/toolbar db]
+        [:div.toolbar-actions {:style {:margin-inline-start "auto"}}
+         (when-not (= @active-view :knowledge)
+           [:button {:on-click #(activate-view! :knowledge)} "工程知识库"])
+         (if (#{:legends :knowledge} @active-view)
+           [:button {:on-click #(activate-view! :drawing)} "返回绘图会话"]
+           [:button {:on-click #(activate-view! :legends)} "图例管理"])]])
      (when-let [problem (or (:session-error db) (:session-list-error db))] [:div.inline-error {:role "alert"} problem])
      (cond
        (= @active-view :knowledge) [library/panel]
