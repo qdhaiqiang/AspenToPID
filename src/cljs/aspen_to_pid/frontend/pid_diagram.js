@@ -8,6 +8,7 @@ const equipmentAnchor = require('./equipment-control-anchor.js');
 const {customerVectorPrimitives} = require('./customer-vector.js');
 const {vectorFitting,vectorTransform} = require('./utility-symbols.js');
 const {utilitySignalRouter} = require('./pid-signal-router.js');
+const orientation = require('./boundary-orientation.js');
 const relief = require('./pid-relief.js');
 
 // 为候选符号留出水平空间；设备坐标仍以 PFD 坐标持久化。
@@ -107,13 +108,36 @@ function legendNode(nodes, hasUtilityPipes=false, hasRelief=false) {
   return {id:'pid:legend',x:maxX-448-40,y:maxY-(hasRelief?304:282)-40,width:448,height:hasRelief?304:282,shape:'rect',
     markup:[{tagName:'rect',selector:'body'},{tagName:'text',selector:'label'}],
     attrs:{body:{fill:'#fff',stroke:'#9db2c2',strokeWidth:1,rx:2},
-      label:{text:lines.join('\n'),refX:'4%',refY:'7%',fill:'#263b4b',fontSize:15,textAnchor:'start',textVerticalAnchor:'top'}},
+      label:{text:lines.join('\n'),lineHeight:'1.25em',refX:'4%',refY:'6%',fill:'#263b4b',fontSize:15,textAnchor:'start',textVerticalAnchor:'top'}},
     data:{entityKind:'pid-legend'}};
+}
+
+// The PFD arrow uses 11 px labels. Make room for 15 px P&ID labels without
+// moving the centreline or the inlet/outlet of the off-page connector.
+function pidBoundary(node) {
+  const {material,destination,scope,symbol}=node.attrs || {};
+  if(node.data?.entityKind!=='boundary' || !material || !destination || !scope || !symbol) return node;
+  function wrap(text) {
+    return String(text).replace(/\n/g,'').match(/.{1,9}/gu) || [''];
+  }
+  const name=wrap(material.text),location=wrap(destination.text),area=wrap(scope.text);
+  const upper=location.length*18+4, lower=area.length*18+4;
+  // Keep the stored CAD origin and extents. Long labels may extend above the
+  // transparent routing box and are measured separately by print preflight.
+  const mid=node.height/2;
+  const top=mid-upper, left=destination.refX===85;
+  const label=(attr,lines,y)=>({...attr,text:lines.join('\n'),lineHeight:'1.2em',refY:y});
+  return {...node,
+    data:{...node.data,boundaryTop:top,boundaryMid:mid,boundaryLower:lower},
+    attrs:{...node.attrs,symbol:{...symbol,d:orientation.path(top,mid,left,lower)},
+      material:label(material,name,top-2-name.length*9),
+      destination:label(destination,location,mid-upper/2),
+      scope:label(scope,area,mid+lower/2)}};
 }
 
 async function layoutPid(data, symbols, mapping, positions, routes, pid, baseOverride, options = {}) {
   const base = baseOverride || await layoutDiagram(data, symbols, mapping, positions, routes, options.labelOffsets || {});
-  const nodes = base.nodes.map(node => ({ ...node, x: node.x * HORIZONTAL_SPACING }));
+  const nodes = base.nodes.map(node => ({ ...node, x: node.x * HORIZONTAL_SPACING })).map(pidBoundary);
   const edges = [], placementWarnings = [];
   let remainingChecks = Number.isInteger(options.maxPlacementChecks) && options.maxPlacementChecks >= 0
     ? options.maxPlacementChecks : 250000, placementBudgetExceeded = false;

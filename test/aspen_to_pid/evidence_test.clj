@@ -199,7 +199,7 @@
         (is (str/includes? (:message (first (warnings (evidence/build nil imported nil nil)))) "不能作为工程签署"))
         (store/create-asset! db "drawing" "imported-decision" "导入测试" imported "输入历史")
         (let [saved (store/get-drawing-evidence db "imported-decision" 1)]
-          (is (= "1.18.0" (get-in saved [:evidence "report_version"])))
+          (is (= "1.23.0" (get-in saved [:evidence "report_version"])))
           (is (some #(= "PID_DECISION_UNVERIFIED" (get % "code")) (get-in saved [:evidence "issues"])))
           (is (= "confirmed" (get-in (store/get-version db "drawing" "imported-decision" 1) [:snapshot "pid" "items" 0 "status"]))))) )))
 
@@ -286,7 +286,7 @@
                                         (json/write-str legacy) "case-id-collision" 1])
         (let [saved (store/get-drawing-evidence db "case-id-collision" 1)]
           (is (= "1.8.0" (get-in saved [:evidence "report_version"])))
-          (is (= "1.18.0" (:current_report_version saved)))
+          (is (= "1.23.0" (:current_report_version saved)))
           (is (= "blocked" (:current_gate saved)))
           (is (= 4 (count (filter #(= "IDENTITY_CASE_COLLISION" (:code %))
                                   (mapcat :issues (:current_page_issues saved)))))))))))
@@ -321,7 +321,7 @@
               response ((web/handler db) {:request-method :get :uri "/api/drawings/page-collision/versions/1/basis/checked"})]
           (is (= "ready-for-review" (get-in saved [:evidence "gate"])))
           (is (= "1.9.0" (get-in saved [:evidence "report_version"])))
-          (is (= "1.18.0" (:current_report_version saved)))
+          (is (= "1.23.0" (:current_report_version saved)))
           (is (= "blocked" (:current_gate saved)))
           (is (some #(= "PAGE_IDENTITY_CASE_COLLISION" (:code %)) (:current_issues saved)))
           (is (= 422 (:status response))))))))
@@ -354,7 +354,7 @@
               response ((web/handler db) {:request-method :get :uri "/api/drawings/divergence/versions/1/basis/checked"})]
           (is (= "ready-for-review" (get-in saved [:evidence "gate"])))
           (is (= "1.0.0" (get-in saved [:evidence "report_version"])))
-          (is (= "1.18.0" (:current_report_version saved)))
+          (is (= "1.23.0" (:current_report_version saved)))
           (is (= ["s1" "s2"] (mapv :sheet_id (:current_page_issues saved))))
           (is (= "blocked" (:current_gate saved)))
           (is (= 422 (:status response))))))))
@@ -444,7 +444,7 @@
         (let [result (store/get-drawing-evidence db "old-symbol-license" 1)]
           (is (= "ready-for-review" (get-in result [:evidence "gate"])))
           (is (= "1.5.0" (get-in result [:evidence "report_version"])))
-          (is (= "1.18.0" (:current_report_version result)))
+          (is (= "1.23.0" (:current_report_version result)))
           (is (= "blocked" (:current_gate result)))
           (is (some #(= "SYMBOL_USAGE_UNCONFIRMED" (:code %)) (:current_issues result))))))))
 

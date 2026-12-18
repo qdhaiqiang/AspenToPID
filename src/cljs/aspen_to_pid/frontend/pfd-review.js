@@ -422,7 +422,7 @@ function mountReview(graph, container, shell, options = {}) {
       const estimatedWidth = readableWidthEstimate(effectiveWidth, result.metrics?.effective_font_pt_min);
       const estimatedHeight = estimatedWidth && height !== undefined ? Math.ceil(estimatedWidth * spec.canvas.height / spec.canvas.width) : null;
       sizeAdvice.textContent = estimatedWidth && report.findings.some(f=>f.code==='TEXT_TOO_SMALL')
-        ? `按当前字体和布局估算，最小文字达到 5 pt 需约 ${estimatedWidth} mm 图面内容宽度${estimatedHeight ? `、${estimatedHeight} mm 内容高度` : ''}；也可调整字体、布局或拆页。实际出图仍须核对。` : '';
+        ? `按当前字体和布局估算，最小文字达到 5 pt 需约 ${estimatedWidth} mm 图面内容宽度${estimatedHeight ? `、${estimatedHeight} mm 内容高度` : ''}。请到「图册与图签」使用 A3 自动分幅，或检查 A1 纸空间分幅。` : '';
       const notable = report.findings.filter(f => f.severity !== 'INFO').map(finding => ({finding, targets:findingTargets(finding, spec.labelElements, graph)}));
       status.textContent = report.errors || report.warnings
         ? `${pid ? '有限几何检查' : '检查完成'}：${report.errors} 项错误，${report.warnings} 项提示。${notable.some(x => x.targets.length) ? '点击问题可定位。' : ''}`

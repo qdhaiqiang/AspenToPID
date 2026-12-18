@@ -303,3 +303,26 @@ test('CAD 回写的 P&ID 路线精确保留折点，普通手工路线继续自�
   assert.equal(ordinary.edges.find(e=>e.id==='stream:feed').router.name,'manhattan');
   assert.deepEqual(exact.edges.find(e=>e.id==='stream:feed').vertices,[{x:170,y:20},{x:340,y:20}]);
 });
+
+test('P&ID 放大界区文字后保留接图中心，分行文字与上下边线留隙', async () => {
+  const model=structuredClone(data);
+  const feed=model.streams.find(s=>!s.from);
+  feed.boundary={material:'精馏塔上游来料混合液体物料',location:'预处理单元入口物料界区',area:'进料预处理装置界区内'};
+  const {layoutDiagram}=require('../src/cljs/aspen_to_pid/frontend/diagram.js');
+  const base=await layoutDiagram(model,symbols,mapping,{},{});
+  const graph=await layoutPid(model,symbols,mapping,{},{},{items:[]},base);
+  const id='boundary:in:'+feed.id;
+  const before=base.nodes.find(n=>n.id===id), after=graph.nodes.find(n=>n.id===id);
+  assert.equal(before.y,after.y);
+  assert.equal(before.height,after.height);
+  for(const [key,source] of [['destination','location'],['scope','area'],['material','material']]){
+    const label=after.attrs[key], rows=label.text.split('\n');
+    assert.equal(rows.join(''),feed.boundary[source]);
+    assert.equal(label.fontSize,15);
+    assert.ok(rows.every(line=>Array.from(line).length<=9));
+    const half=rows.length*9;
+    const {boundaryMid:mid,boundaryTop:top,boundaryLower:lower}=after.data;
+    const [a,b]={material:[-Infinity,top],destination:[top,mid],scope:[mid,mid+lower]}[key];
+    assert.ok(a<label.refY-half && label.refY+half<b);
+  }
+});

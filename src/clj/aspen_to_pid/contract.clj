@@ -1,6 +1,8 @@
 (ns aspen-to-pid.contract
   "校验服务端保存的图纸和图例快照。"
   (:require [aspen-to-pid.pid-contract :as pid-contract]
+            [aspen-to-pid.distillation-review :as review]
+            [clojure.walk :as walk]
             [clojure.set :as set]
             [clojure.string :as str]))
 
@@ -52,6 +54,7 @@
    "src/cljs/aspen_to_pid/frontend/pid-relief.js"
    "src/cljs/aspen_to_pid/frontend/pid-inline-controls.js"
    "src/cljs/aspen_to_pid/frontend/equipment-control-anchor.js"
+   "src/cljs/aspen_to_pid/frontend/distillation-templates.js"
    "src/cljs/aspen_to_pid/frontend/distillation-interlocks.js" "src/cljs/aspen_to_pid/frontend/pump-station.js" "src/cljs/aspen_to_pid/frontend/pfd-control-model.js"
    "src/cljs/aspen_to_pid/frontend/pfd-control-layer.js"
    "src/cljs/aspen_to_pid/frontend/cad-route-capture.js"
@@ -70,7 +73,7 @@
    "src/cljs/aspen_to_pid/frontend/pid_drag.cljs"
    "src/cljs/aspen_to_pid/frontend/pid_label_placement.cljs"
    "src/cljs/aspen_to_pid/frontend/book_ui.cljs" "src/cljs/aspen_to_pid/frontend/sheet_frame.cljs"
-   "src/cljs/aspen_to_pid/frontend/print-preflight.js" "resources/public/style.css" "scripts/dxf_exchange.py" "scripts/cad_paper.py" "scripts/dxf_layout.cjs"
+   "src/cljs/aspen_to_pid/frontend/print-preflight.js" "src/cljs/aspen_to_pid/frontend/print-tiles.js" "resources/public/style.css" "scripts/dxf_exchange.py" "scripts/cad_paper.py" "scripts/dxf_layout.cjs"
    "scripts/dwg_verify.py" "scripts/dwg_converter/Program.cs"
    "package-lock.json" "requirements-poc.txt"])
 
@@ -415,8 +418,9 @@
   "工程依据是未审定说明，保留用户输入，不自动推断方案。"
   [basis]
   (and (map? basis)
-       (set/subset? (set (keys basis)) #{"utilities" "controls" "layout_constraints" "unresolved"})
-       (every? #(and (string? %) (<= (count %) 2000)) (vals basis))))
+       (set/subset? (set (keys basis)) #{"utilities" "controls" "layout_constraints" "unresolved" "review"})
+       (or (not (contains? basis "review")) (review/valid-profile? (walk/keywordize-keys (get basis "review"))))
+       (every? #(and (string? %) (<= (count %) 2000)) (vals (dissoc basis "review")))))
 
 (defn- module-stage? [value]
   (and (number-in? value 1 10000) (== (double value) (Math/floor (double value)))))

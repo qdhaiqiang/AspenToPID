@@ -3,7 +3,7 @@
   (:require [aspen-to-pid.branch-edit :as edit]
             [aspen-to-pid.branch-topology :as topology]))
 
-(def replay-version "1.22.0")
+(def replay-version "1.24.0")
 
 (defn- invalid! [message] (throw (ex-info message {:error/code :invalid})))
 (defn- keys-exact? [value expected] (and (map? value) (= expected (set (keys value)))))

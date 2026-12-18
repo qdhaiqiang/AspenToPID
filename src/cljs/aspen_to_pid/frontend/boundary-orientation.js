@@ -6,10 +6,10 @@ function pointsLeft(boundaryBox, peerBox, isInput) {
   const peerCenter = peerBox.x + peerBox.width / 2;
   return isInput ? boundaryCenter > peerCenter : boundaryCenter < peerCenter;
 }
-function path(top, mid, left) {
+function path(top, mid, left, lower = 17) {
   return left
-    ? `M 160 ${top} L 18 ${top} L 0 ${mid} L 18 ${mid+17} L 160 ${mid+17} Z M 0 ${mid} L 160 ${mid}`
-    : `M 0 ${top} L 142 ${top} L 160 ${mid} L 142 ${mid+17} L 0 ${mid+17} Z M 0 ${mid} L 160 ${mid}`;
+    ? `M 160 ${top} L 18 ${top} L 0 ${mid} L 18 ${mid+lower} L 160 ${mid+lower} Z M 0 ${mid} L 160 ${mid}`
+    : `M 0 ${top} L 142 ${top} L 160 ${mid} L 142 ${mid+lower} L 0 ${mid+lower} Z M 0 ${mid} L 160 ${mid}`;
 }
 function boundaryEndpoints(graph, edge) {
   if (!graph?.getCellById || !edge?.getSourceCellId || !edge?.getTargetCellId) return [];
@@ -31,7 +31,7 @@ function syncBoundarySymbols(graph, edge) {
     const left = pointsLeft(node.getBBox(), peer.getBBox(), input);
     const {boundaryTop: top, boundaryMid: mid} = node.getData();
     if (!Number.isFinite(top) || !Number.isFinite(mid)) continue;
-    const nextPath = path(top, mid, left);
+    const nextPath = path(top, mid, left, node.getData().boundaryLower);
     if (node.attr('symbol/d') !== nextPath) node.attr('symbol/d', nextPath);
     const textX = left ? 85 : 75;
     if (node.attr('destination/refX') !== textX) node.attr('destination/refX', textX);

@@ -82,7 +82,7 @@
                (.then #(store! {:pages (js->clj % :keywordize-keys true)}))
                (.catch #(store! {:error (.-message %)})))
            (fn [] (.abort controller)))))
-     [request scope kind pause-preview? retry])
+     [request scope kind pause-preview? retry (:generation db) (:pid-ui-revision db)])
     (when active?
       [:<>
        [:div.plot-toolbar {:role "region" :aria-label (str (if (= kind "pid") "P&ID" "PFD") " 图纸浏览")}
@@ -113,7 +113,14 @@
               (if expanded? "适应图幅" "放大图纸")])]
           error [:<> [:span.plot-error {:role "alert"} error]
                        [:button {:type "button" :on-click #(do (set-cache (fn [m] (dissoc m kind))) (choose! :paper) (set-retry inc))} "重试分幅"]]
-          (not pause-preview?) [:span.plot-status {:role "status"} "正在生成 A1 分幅…"])]
+          (not pause-preview?) [:span.plot-status {:role "status"} "正在生成 A1 分幅…"])
+       (when (and (= :paper mode) (:min_model_text_mm page))
+         [:div.basis-notice (str (:code page) " · A1 模型文字最小高度 " (:min_model_text_mm page)
+                                 " mm · 相邻接线 " (count (:cross_references page)) " 项"
+                                 (when (< (:min_model_text_mm page) 2.3) " · 低于项目预检目标 2.3 mm，请复核分幅"))
+          (when (seq (:cross_references page))
+            [:details [:summary "跨页接线索引"]
+             (for [[i link] (map-indexed vector (:cross_references page))] ^{:key i} [:p link])])])]
        (when detail?
          [:div.plot-detail-editor {:role "region" :aria-label (str (:code choice) " 分幅编辑")}
           [pid/page-editor db target]])

@@ -7,7 +7,7 @@
             ["./change-journal.js" :as journal]))
 
 (def tracked
-  #{:edit-actions/apply :apply-label :apply-process :apply-connection :design/apply :port/apply :basis/apply :provenance/apply :rules/apply :stream-csv/apply :t101-overlay/apply :reimport/apply
+  #{:edit-actions/apply :apply-label :apply-process :apply-connection :design/apply :port/apply :basis/apply :review/apply :provenance/apply :rules/apply :stream-csv/apply :t101-overlay/apply :reimport/apply
     :move-node :move-nodes :move-line :reset-stream-route :shift-stream-label :shift-stream-badge :reset-stream-badge :reset-layout :proposal/apply
     :editor/apply :editor/add-annotation :editor/move-annotation :editor/add-text :editor/move-text :editor/set-text :editor/apply-annotation-note :editor/arrange :editor/undo :editor/redo
     :pid/move-base-node :pid/move-route :pid/move :pid/add :pid/apply-fields :pid/decide :pid/add-signal :pid/withdraw-signal :pid/replace-signal

@@ -1,0 +1,696 @@
+{
+  "version": "4.0.0",
+  "entries": [
+    {
+      "id": "DIST-PC-001",
+      "category": "塔压控制",
+      "type": "1A",
+      "title": "直接调节气相产品量",
+      "scope": "全过程有正的净气相采出",
+      "pfd": "确认气相产品出口及去向",
+      "pid": "压力调节气相产品阀，核实测点和下游背压",
+      "risk": "低负荷下确认调节余量",
+      "source": "《精馏塔压力控制方式全解》方法 1 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 1",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-002",
+      "category": "塔压控制",
+      "type": "1A",
+      "title": "压缩机气体循环",
+      "scope": "持续产气且气体送往增压系统",
+      "pfd": "标明压缩机及已确认的循环起止点",
+      "pid": "核对吸入压力测点与回流调节阀",
+      "risk": "复核压缩机容量和停机工况，另查防喘振",
+      "source": "《精馏塔压力控制方式全解》方法 2 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 2",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-003",
+      "category": "塔压控制",
+      "type": "1A",
+      "title": "喷射器出口循环（有前置冷凝）",
+      "scope": "真空系统持续抽气，喷射器前有冷凝段",
+      "pfd": "确认前置冷凝、抽气位置及循环路径",
+      "pid": "核实第一级喷射器回流阀和压力测点",
+      "risk": "复核水相容性、脱水及级间负荷",
+      "source": "《精馏塔压力控制方式全解》方法 3 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 3",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-004",
+      "category": "塔压控制",
+      "type": "1A",
+      "title": "喷射器补充负荷",
+      "scope": "真空系统具备合适的补充介质",
+      "pfd": "标明补充介质来源和喷射器入口",
+      "pid": "核实补充流量调节及介质处理",
+      "risk": "核算冷凝负荷，审查湿蒸汽冲蚀与介质相容性",
+      "source": "《精馏塔压力控制方式全解》方法 4 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 4",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-005",
+      "category": "塔压控制",
+      "type": "1A",
+      "title": "改变喷射器动力蒸汽压力",
+      "scope": "既有真空系统改造评估，文献不推荐作新建主控",
+      "pfd": "标明动力蒸汽系统边界",
+      "pid": "核实供汽调节范围和独立备用方案",
+      "risk": "调节范围受限，真空可能失稳，需设备商验证",
+      "source": "《精馏塔压力控制方式全解》方法 5 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 5",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-006",
+      "category": "塔压控制",
+      "type": "1A",
+      "title": "喷射器出口循环（直连塔）",
+      "scope": "喷射器前无冷凝器，持续抽气",
+      "pfd": "确认塔顶直抽及第一级循环",
+      "pid": "核对循环阀、回流点与真空测量",
+      "risk": "核查水相容性及多级系统稳定性",
+      "source": "《精馏塔压力控制方式全解》方法 6 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 6",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-007",
+      "category": "塔压控制",
+      "type": "2A+",
+      "title": "气相采出配合辅助控制",
+      "scope": "净气相采出可降至零",
+      "pfd": "标明气相出口和辅助调节路径",
+      "pid": "核对两种调节手段的切换或协调逻辑",
+      "risk": "核查零负荷和瞬态，文献不建议与方法 12 组合",
+      "source": "《精馏塔压力控制方式全解》方法 7 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 7",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-008",
+      "category": "塔压控制",
+      "type": "2A",
+      "title": "调节补充气源",
+      "scope": "净气相采出可为零，有相容的补充气源",
+      "pfd": "核实回流罐气相空间、补气及排气去向",
+      "pid": "核实补气与排气两路阀的协调",
+      "risk": "核查产品污染、耗气和控制重叠",
+      "source": "《精馏塔压力控制方式全解》方法 8 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 8",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-009",
+      "category": "塔压控制",
+      "type": "3B",
+      "title": "调节冷凝器入口（低压侧）",
+      "scope": "净气相采出为零，可变冷凝面积",
+      "pfd": "核实塔顶至冷凝器及回流罐平衡路径",
+      "pid": "核实冷凝器入口阀及液下进罐条件",
+      "risk": "核算压差、有效面积及罐液位耦合",
+      "source": "《精馏塔压力控制方式全解》方法 9 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 9",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-010",
+      "category": "塔压控制",
+      "type": "3B",
+      "title": "调节冷凝器出口（高压侧）",
+      "scope": "净气相采出为零，具备重力排液条件",
+      "pfd": "核实冷凝液高差及气相平衡路径",
+      "pid": "核实冷凝液出口阀与取压点",
+      "risk": "复核有效压头、调节阀选型和换热余量",
+      "source": "《精馏塔压力控制方式全解》方法 10 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 10",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-011",
+      "category": "塔压控制",
+      "type": "3B",
+      "title": "热气旁路",
+      "scope": "净气相采出为零，需评估冷凝温度范围及过冷能力",
+      "pfd": "核实塔顶绕过冷凝器到回流罐的路径",
+      "pid": "核实旁路阀、罐进液方式和压力测点",
+      "risk": "窄冷凝温区可能不稳定，复核液位及气液混合",
+      "source": "《精馏塔压力控制方式全解》方法 11 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 11",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-012",
+      "category": "塔压控制",
+      "type": "3B",
+      "title": "调节液相产品量（满罐）",
+      "scope": "净气相采出为零，允许产品流量变化",
+      "pfd": "核实满液运行范围与液相出口",
+      "pid": "核实压力调节产品阀与液位策略是否冲突",
+      "risk": "审查下游波动、排气能力及过冷要求",
+      "source": "《精馏塔压力控制方式全解》方法 12 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 12",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-013",
+      "category": "塔压控制",
+      "type": "3B",
+      "title": "旁路与冷凝液双压控制",
+      "scope": "净气相采出为零，回流罐压力低于塔压",
+      "pfd": "确认旁路、冷凝液路径及过冷段",
+      "pid": "核实两处压力与两只调节阀的对应关系",
+      "risk": "复核换热器持液、压差和回路耦合",
+      "source": "《精馏塔压力控制方式全解》方法 13 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 13",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-014",
+      "category": "塔压控制",
+      "type": "3D",
+      "title": "调节汽化冷却剂液位",
+      "scope": "净气相采出为零，利用冷却剂汽化回收热量",
+      "pfd": "标明汽化侧、热量去向及相界面",
+      "pid": "核实塔压与汽化侧液位调节关系",
+      "risk": "复核排污条件及有效汽化面积",
+      "source": "《精馏塔压力控制方式全解》方法 14 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 14",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-015",
+      "category": "塔压控制",
+      "type": "3D",
+      "title": "调节汽化冷却剂压力",
+      "scope": "净气相采出为零，有汽化侧压力调节条件",
+      "pfd": "核实汽化介质、分离罐及并联系统",
+      "pid": "核实汽化侧压力阀和关联测点",
+      "risk": "多个冷凝器共用系统时评估相互影响",
+      "source": "《精馏塔压力控制方式全解》方法 15 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 15",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-016",
+      "category": "塔压控制",
+      "type": "3E",
+      "title": "调节冷却剂入口温度（调温水）",
+      "scope": "净气相采出为零，需限制低温或回收热量",
+      "pfd": "核实冷却剂回混及循环泵路径",
+      "pid": "核实温度测点及回混调节关系",
+      "risk": "核实循环量、热惯性及凝固风险",
+      "source": "《精馏塔压力控制方式全解》方法 16 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 16",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-017",
+      "category": "塔压控制",
+      "type": "3E",
+      "title": "调节冷却剂流量",
+      "scope": "净气相采出为零，冷却介质允许调量",
+      "pfd": "确认冷凝器型式、供回介质和负荷范围",
+      "pid": "复核压力测点、供给调节阀及最小流量限制",
+      "risk": "低流速、高回水温度可能加剧结垢，复核备用控制",
+      "source": "《精馏塔压力控制方式全解》方法 17 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 17",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-018",
+      "category": "塔压控制",
+      "type": "3E",
+      "title": "调节空冷器风量",
+      "scope": "净气相采出为零，采用空冷器",
+      "pfd": "确认空冷单元及并联台数",
+      "pid": "核实风机转速、桨距或百叶窗的实际执行方式",
+      "risk": "复核检修、最低负荷、环境温度和多机协调",
+      "source": "《精馏塔压力控制方式全解》方法 18 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 18",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-PC-019",
+      "category": "塔压控制",
+      "type": "3C",
+      "title": "调节冷凝温度或压力",
+      "scope": "净气相采出为零，允许冷凝侧压力变化",
+      "pfd": "核实塔顶至冷凝器的可用压差",
+      "pid": "核实节流位置与塔顶取压点",
+      "risk": "复核泵扬程、回流罐液位及真空系统压降",
+      "source": "《精馏塔压力控制方式全解》方法 19 · A. W. Sloley, Effectively Control Column Pressure, CEP 2001-01, Fig. 19",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure"
+    },
+    {
+      "id": "DIST-LOOP-01",
+      "category": "典型回路",
+      "title": "进料流量调节",
+      "scope": "进料物流",
+      "pfd": "核对工艺路径及控制意图，关联范围为进料物流",
+      "pid": "候选信号 feed-fic → feed-valve",
+      "risk": "确认进料流量测点、调节范围与上游供料方式",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / feed-flow-control",
+      "signal": [
+        "feed-flow-control",
+        "feed-fic",
+        "feed-valve"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-02",
+      "category": "典型回路",
+      "title": "回流流量调节",
+      "scope": "回流泵出口至塔",
+      "pfd": "核对工艺路径及控制意图，关联范围为回流泵出口至塔",
+      "pid": "候选信号 reflux-fic → reflux-valve",
+      "risk": "核实回流量或回流比策略及泵最小流量",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / reflux-flow-control",
+      "signal": [
+        "reflux-flow-control",
+        "reflux-fic",
+        "reflux-valve"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-03",
+      "category": "典型回路",
+      "title": "回流罐液位调节",
+      "scope": "回流罐及馏出液采出",
+      "pfd": "核对工艺路径及控制意图，关联范围为回流罐及馏出液采出",
+      "pid": "候选信号 drum-lic → dist-valve",
+      "risk": "确认液位量程和馏出液去向，避免与压力调节争用阀门",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / drum-level-control",
+      "signal": [
+        "drum-level-control",
+        "drum-lic",
+        "dist-valve"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-04",
+      "category": "典型回路",
+      "title": "塔顶压力调节冷却水",
+      "scope": "塔顶气相及冷凝器冷却水供给",
+      "pfd": "核对工艺路径及控制意图，关联范围为塔顶气相及冷凝器冷却水供给",
+      "pid": "候选信号 overhead-pic → cws-control",
+      "risk": "参阅 DIST-PC-017，确认净气相采出、冷凝器型式、冷却水流量下限与结垢风险",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / overhead-pressure-control",
+      "signal": [
+        "overhead-pressure-control",
+        "overhead-pic",
+        "cws-control"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-05",
+      "category": "典型回路",
+      "title": "塔底温度调节加热蒸汽",
+      "scope": "再沸器蒸汽供给",
+      "pfd": "核对工艺路径及控制意图，关联范围为再沸器蒸汽供给",
+      "pid": "候选信号 bottom-tic → steam-control",
+      "risk": "核对实际温度测点、压力影响及热源调节能力",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / bottom-temperature-control",
+      "signal": [
+        "bottom-temperature-control",
+        "bottom-tic",
+        "steam-control"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-06",
+      "category": "典型回路",
+      "title": "塔釜液位调节",
+      "scope": "塔釜及塔底产品出口",
+      "pfd": "核对工艺路径及控制意图，关联范围为塔釜及塔底产品出口",
+      "pid": "候选信号 bottom-lic → bottom-valve",
+      "risk": "核对液位测量范围、再沸循环与产品输送",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / bottom-level-control",
+      "signal": [
+        "bottom-level-control",
+        "bottom-lic",
+        "bottom-valve"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-07",
+      "category": "典型回路",
+      "title": "再沸蒸汽流量副回路",
+      "scope": "甲醇水案例蒸汽供给",
+      "pfd": "核对工艺路径及控制意图，关联范围为甲醇水案例蒸汽供给",
+      "pid": "候选信号 steam-fic → steam-control",
+      "risk": "核实流量测点、串级切换和阀门容量",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / reboiler-steam-flow-control",
+      "signal": [
+        "reboiler-steam-flow-control",
+        "steam-fic",
+        "steam-control"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-08",
+      "category": "典型回路",
+      "title": "塔温与蒸汽流量串级主回路",
+      "scope": "甲醇水案例再沸器",
+      "pfd": "核对工艺路径及控制意图，关联范围为甲醇水案例再沸器",
+      "pid": "候选信号 bottom-tic → steam-fic",
+      "risk": "核对主调输出与远程设定值接口",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / bottom-temperature-control",
+      "signal": [
+        "bottom-temperature-control",
+        "bottom-tic",
+        "steam-fic"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-09",
+      "category": "典型回路",
+      "title": "进料预热温控",
+      "scope": "甲醇水案例进料预热器",
+      "pfd": "核对工艺路径及控制意图，关联范围为甲醇水案例进料预热器",
+      "pid": "候选信号 preheat-tic → preheat-control",
+      "risk": "核对出口测点及热源",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / preheat-temperature-control",
+      "signal": [
+        "preheat-temperature-control",
+        "preheat-tic",
+        "preheat-control"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-10",
+      "category": "典型回路",
+      "title": "馏出液冷却温控",
+      "scope": "甲醇水案例馏出液冷却器",
+      "pfd": "核对工艺路径及控制意图，关联范围为甲醇水案例馏出液冷却器",
+      "pid": "候选信号 distillate-cooling-tic → distillate-cooling-control",
+      "risk": "核对出口温度、冷却负荷及介质",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / distillate-cooling-temperature-control",
+      "signal": [
+        "distillate-cooling-temperature-control",
+        "distillate-cooling-tic",
+        "distillate-cooling-control"
+      ]
+    },
+    {
+      "id": "DIST-LOOP-11",
+      "category": "典型回路",
+      "title": "釜液冷却温控",
+      "scope": "甲醇水案例釜液冷却器",
+      "pfd": "核对工艺路径及控制意图，关联范围为甲醇水案例釜液冷却器",
+      "pid": "候选信号 bottoms-cooling-tic → bottoms-cooling-control",
+      "risk": "核对出口温度、冷却负荷及介质",
+      "source": "项目连续精馏候选 v1 · pfd-control-model.js / bottoms-cooling-temperature-control",
+      "signal": [
+        "bottoms-cooling-temperature-control",
+        "bottoms-cooling-tic",
+        "bottoms-cooling-control"
+      ]
+    },
+    {
+      "id": "DIST-TRIP-01",
+      "category": "联锁候选",
+      "title": "塔顶压力高高",
+      "scope": "仅限具备对应设备及公用工程的候选方案",
+      "pfd": "核实触发源和受影响设备边界",
+      "pid": "案例拟议动作 · 关进料切断阀、关蒸汽切断阀、停进料泵",
+      "risk": "须按项目风险分析及因果表复核动作、独立性、设定值、延时、复位和安全完整性。不得据此实施联锁。",
+      "source": "项目连续精馏候选 v1 · distillation-interlocks.js / column-pressure-hh",
+      "trip": [
+        "column-pressure-hh",
+        "PSHH",
+        901,
+        "塔顶压力高高",
+        "unit",
+        "tower",
+        [
+          0,
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "DIST-TRIP-02",
+      "category": "联锁候选",
+      "title": "塔釜液位低低",
+      "scope": "仅限具备对应设备及公用工程的候选方案",
+      "pfd": "核实触发源和受影响设备边界",
+      "pid": "案例拟议动作 · 关蒸汽切断阀，有塔底泵时另拟停泵",
+      "risk": "须按项目风险分析及因果表复核动作、独立性、设定值、延时、复位和安全完整性。不得据此实施联锁。",
+      "source": "项目连续精馏候选 v1 · distillation-interlocks.js / column-level-ll",
+      "trip": [
+        "column-level-ll",
+        "LSLL",
+        902,
+        "塔釜液位低低",
+        "unit",
+        "tower",
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "DIST-TRIP-03",
+      "category": "联锁候选",
+      "title": "回流罐液位低低",
+      "scope": "仅限具备对应设备及公用工程的候选方案",
+      "pfd": "核实触发源和受影响设备边界",
+      "pid": "案例拟议动作 · 停回流泵",
+      "risk": "须按项目风险分析及因果表复核动作、独立性、设定值、延时、复位和安全完整性。不得据此实施联锁。",
+      "source": "项目连续精馏候选 v1 · distillation-interlocks.js / drum-level-ll",
+      "trip": [
+        "drum-level-ll",
+        "LSLL",
+        903,
+        "回流罐液位低低",
+        "unit",
+        "drum",
+        [
+          3
+        ]
+      ]
+    },
+    {
+      "id": "DIST-TRIP-04",
+      "category": "联锁候选",
+      "title": "塔顶冷却水流量低",
+      "scope": "仅限具备对应设备及公用工程的候选方案",
+      "pfd": "核实触发源和受影响设备边界",
+      "pid": "案例拟议动作 · 关进料切断阀、关蒸汽切断阀、停进料泵",
+      "risk": "须按项目风险分析及因果表复核动作、独立性、设定值、延时、复位和安全完整性。不得据此实施联锁。",
+      "source": "项目连续精馏候选 v1 · distillation-interlocks.js / cooling-flow-l",
+      "trip": [
+        "cooling-flow-l",
+        "FSL",
+        904,
+        "塔顶冷却水流量低",
+        "utility",
+        "cooling",
+        [
+          0,
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "DIST-TRIP-05",
+      "category": "联锁候选",
+      "title": "现场手动急停",
+      "scope": "仅限具备对应设备及公用工程的候选方案",
+      "pfd": "核实触发源和受影响设备边界",
+      "pid": "案例拟议动作 · 关进料切断阀、关蒸汽切断阀、停进料泵、停回流泵，有塔底泵时另拟停泵",
+      "risk": "须按项目风险分析及因果表复核动作、独立性、设定值、延时、复位和安全完整性。不得据此实施联锁。",
+      "source": "项目连续精馏候选 v1 · distillation-interlocks.js / manual-stop",
+      "trip": [
+        "manual-stop",
+        "HS",
+        905,
+        "现场手动急停",
+        "manual",
+        null,
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "DIST-SCHEME",
+      "title": "单塔连续精馏展开",
+      "category": "工艺与出图",
+      "scope": "用户指定单塔的进料、馏出与塔底三条物流",
+      "pfd": "核对进料罐和泵、冷凝器、回流罐和泵、再沸器及各连接",
+      "pid": "确认测点和阀门，模块负荷与理论级不代表设备设计参数",
+      "risk": "部分冷凝、真空及间歇方案另行评估",
+      "source": "项目参考 · continuous-candidate.js"
+    },
+    {
+      "id": "DIST-PUMP",
+      "title": "离心泵组配置",
+      "category": "工艺与出图",
+      "scope": "有明确吸入和排出物流的泵组",
+      "pfd": "核对泵与上下游设备的关联",
+      "pid": "核对进出口隔离、止回、过滤、最小流量及备用配置",
+      "risk": "泵型、扬程及支路需求须按设备资料确认",
+      "source": "项目参考 · pump-station.js"
+    },
+    {
+      "id": "DIST-UTILITY",
+      "title": "冷却和加热介质",
+      "category": "工艺与出图",
+      "scope": "有候选公用工程关联的换热器",
+      "pfd": "区分冷却水供回、蒸汽和凝液与 Aspen 物料",
+      "pid": "核对阀组、疏水、流向和接管",
+      "risk": "不得由负荷推断公用工程种类与设计压力",
+      "source": "项目参考 · pfd-control-model.js"
+    },
+    {
+      "id": "DIST-RELIEF",
+      "title": "超压保护与泄放",
+      "category": "工艺与出图",
+      "scope": "声明泄放候选的受保护设备",
+      "pfd": "核实系统边界、场景与排放去向",
+      "pid": "复核接管、隔离条件与泄放系统计算书",
+      "risk": "泄放量、整定值和背压须专项设计，保持阻断",
+      "source": "项目参考 · evidence.clj / RELIEF_DESIGN_PENDING"
+    },
+    {
+      "id": "DIST-GENERIC",
+      "title": "通用占位候选",
+      "category": "工艺与出图",
+      "scope": "通用 P&ID 候选生成",
+      "pfd": "核对来源物流与设备边界",
+      "pid": "逐条确认隔离阀及压力测点是否需要",
+      "risk": "占位不代表该管线需要阀门或仪表",
+      "source": "项目参考 · pid.clj / proposals"
+    },
+    {
+      "id": "DIST-LINE",
+      "title": "管线数据与编号",
+      "category": "工艺与出图",
+      "scope": "已登记管线字段",
+      "pfd": "比对物流与管线边界",
+      "pid": "复核介质、序号、DN、等级及隔热依据",
+      "risk": "不能从物流号直接推定管线等级或设计条件",
+      "source": "项目参考 · pid_diagram.js"
+    },
+    {
+      "id": "DIST-LEGEND",
+      "title": "设备图例与端口",
+      "category": "工艺与出图",
+      "scope": "PFD 和 P&ID 设备符号",
+      "pfd": "逐一核对图例来源、授权、轮廓、包络和连接口",
+      "pid": "核对设备端口、阀门及仪表图例与 CAD 映射",
+      "risk": "间歇参考图不确定连续塔的内件或实际连接",
+      "source": "项目参考 · docs/客户图例内置说明.md"
+    },
+    {
+      "id": "DIST-LAYOUT",
+      "title": "布局与人工读图",
+      "category": "工艺与出图",
+      "scope": "PFD 和 P&ID 图面",
+      "pfd": "检查流向、交叉、设备和文字遮挡",
+      "pid": "核对测量、控制及执行对象和信号方向",
+      "risk": "须另行运行布局检查并人工看图，几何通过不代表工艺正确",
+      "source": "项目参考 · pfd_layout.clj"
+    },
+    {
+      "id": "DIST-BALANCE",
+      "title": "物料衡算与工况",
+      "category": "工艺与出图",
+      "scope": "有完整组分及流量的连续稳态边界",
+      "pfd": "核对工况、单位、相态、总量与各组分守恒",
+      "pid": "核对操作工况与设计条件的不同来源",
+      "risk": "部分物流、循环及间歇操作不能直接套用稳态边界衡算",
+      "source": "项目参考 · evidence.clj / 项目核对清单"
+    },
+    {
+      "id": "STD-01",
+      "type": "ISO 10628-1:2014",
+      "title": "化工与石化流程图的分类、内容与表达",
+      "category": "标准索引",
+      "scope": "由项目确认适用版本、合同要求及专业范围",
+      "pfd": "复核流程边界、流向及物料数据",
+      "pid": "确认图种深度及内容要求",
+      "risk": "人工复核清单，未收录标准全文或执行逐条符合性检查。",
+      "source": "ISO 10628-1:2014 · 发布机构或国家标准平台目录",
+      "url": "https://www.iso.org/standard/51840.html"
+    },
+    {
+      "id": "STD-02",
+      "type": "ISO 10628-2:2012",
+      "title": "化工与石化流程图图形符号",
+      "category": "标准索引",
+      "scope": "由项目确认适用版本、合同要求及专业范围",
+      "pfd": "核查设备图例、方向和来源",
+      "pid": "核查阀门及管件符号和图例表",
+      "risk": "人工复核清单，未收录标准全文或执行逐条符合性检查。",
+      "source": "ISO 10628-2:2012 · 发布机构或国家标准平台目录",
+      "url": "https://www.iso.org/standard/51841.html"
+    },
+    {
+      "id": "STD-03",
+      "type": "ANSI/ISA-5.1-2024",
+      "title": "仪表及控制符号与标识",
+      "category": "标准索引",
+      "scope": "由项目确认适用版本、合同要求及专业范围",
+      "pfd": "核对需要表达的控制功能",
+      "pid": "核查仪表功能字母、位置表达、信号及回路编号",
+      "risk": "人工复核清单，未收录标准全文或执行逐条符合性检查。",
+      "source": "ANSI/ISA-5.1-2024 · 发布机构或国家标准平台目录",
+      "url": "https://www.isa.org/standard/isa-5-1"
+    },
+    {
+      "id": "STD-04",
+      "type": "GB/T 2625-1981",
+      "title": "过程检测和控制流程图用图形符号和文字代号",
+      "category": "标准索引",
+      "scope": "由项目确认适用版本、合同要求及专业范围",
+      "pfd": "核对项目采用的符号体系",
+      "pid": "核对图形与文字代号，避免混用不同图例体系",
+      "risk": "人工复核清单，未收录标准全文或执行逐条符合性检查。",
+      "source": "GB/T 2625-1981 · 发布机构或国家标准平台目录",
+      "url": "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D79B7DD3A7E05397BE0A0AB82A"
+    },
+    {
+      "id": "STD-05",
+      "type": "GB/T 21109.1-2022",
+      "title": "过程工业领域安全仪表系统的功能安全 第 1 部分",
+      "category": "标准索引",
+      "scope": "由项目确认适用版本、合同要求及专业范围",
+      "pfd": "明确安全功能和工艺边界",
+      "pid": "对照安全要求规格、联锁因果表与验证记录",
+      "risk": "人工复核清单，未收录标准全文或执行逐条符合性检查。",
+      "source": "GB/T 21109.1-2022 · 发布机构或国家标准平台目录",
+      "url": "https://std.samr.gov.cn/gb/search/gbDetailedCNF?id=EB58F4DA9036B2A2E05397BE0A0A7D33"
+    },
+    {
+      "id": "STD-06",
+      "type": "IEC 61511-1:2016+A1:2017",
+      "title": "过程工业安全仪表系统功能安全",
+      "category": "标准索引",
+      "scope": "由项目确认适用版本、合同要求及专业范围",
+      "pfd": "区分基本控制与安全功能",
+      "pid": "复核安全生命周期资料，不能从联锁图推断 SIL",
+      "risk": "人工复核清单，未收录标准全文或执行逐条符合性检查。",
+      "source": "IEC 61511-1:2016+A1:2017 · 发布机构或国家标准平台目录",
+      "url": "https://webstore.iec.ch/en/publication/61289"
+    },
+    {
+      "id": "STD-07",
+      "type": "HG/T 20519-2009",
+      "title": "化工工艺设计施工图内容和深度统一规定",
+      "category": "标准索引",
+      "scope": "由项目确认适用版本、合同要求及专业范围",
+      "pfd": "核实交付阶段和图表深度",
+      "pid": "核实管线编号字段、说明和项目规定",
+      "risk": "人工复核清单，未收录标准全文或执行逐条符合性检查。",
+      "source": "HG/T 20519-2009 · 公开项目引用，版本与有效性待核",
+      "url": "https://ggzy.sc.yichang.gov.cn/jyxx/003001/003001002/20251031/8bf7cd20-51f4-443a-8607-3ab4c1e75d9b.html"
+    },
+    {
+      "id": "STD-08",
+      "type": "HG/T 20505-2014",
+      "title": "过程测量与控制仪表的功能标志及图形符号",
+      "category": "标准索引",
+      "scope": "由项目确认适用版本、合同要求及专业范围",
+      "pfd": "核查控制功能表达",
+      "pid": "核实功能标志、安装位置和图形表达",
+      "risk": "人工复核清单，未收录标准全文或执行逐条符合性检查。",
+      "source": "HG/T 20505-2014 · 公开项目引用，版本与有效性待核",
+      "url": "https://swj.beijing.gov.cn/zwgk/ztb/zbjg/201912/P020191223715395968955.pdf#page=73"
+    }
+  ]
+}

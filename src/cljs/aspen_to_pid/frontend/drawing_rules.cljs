@@ -1,14 +1,8 @@
 (ns aspen-to-pid.frontend.drawing-rules
   "项目自定义的绘图数据检查；不替代图面或工程审核。"
-  (:require [re-frame.core :as rf] [clojure.string :as str] ["./legacy-model-guard.js" :as legacy]))
+  (:require [aspen-to-pid.knowledge-trace :as trace] [re-frame.core :as rf] [clojure.string :as str] ["./legacy-model-guard.js" :as legacy]))
 
-(def flags [[:require_equipment_tags "设备必须填写位号"]
-            [:require_stream_tags "物流必须填写位号"]
-            [:require_port_sides "端口必须明确方位及偏移"]
-            [:require_connected_ports "所有端口必须明确连接"]
-            [:require_stream_conditions "物流必须填写温度、绝压、流量和组成"]
-            [:require_verified_balance "要求可检查质量平衡（仅完整合成案例支持）"]
-            [:require_equipment_design_conditions "所有设备须填写设计温度、设计绝压及依据"]])
+(def flags (mapv #(subvec % 0 2) trace/project-flags))
 
 (rf/reg-event-db :rules/draft
   (fn [db [_ field value]]

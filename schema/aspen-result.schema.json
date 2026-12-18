@@ -325,6 +325,332 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actor",
+            "source"
+          ],
+          "properties": {
+            "tower": {
+              "$ref": "#/$defs/id"
+            },
+            "actor": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "\\S"
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 300,
+              "pattern": "\\S"
+            },
+            "standards": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "STD-01",
+                  "STD-02",
+                  "STD-03",
+                  "STD-04",
+                  "STD-05",
+                  "STD-06",
+                  "STD-09",
+                  "STD-10",
+                  "STD-11",
+                  "STD-12",
+                  "STD-13",
+                  "STD-14",
+                  "STD-15",
+                  "STD-16",
+                  "STD-17",
+                  "STD-18",
+                  "STD-19"
+                ]
+              }
+            },
+            "professional": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "inventory": {"enum": ["distillate", "reflux"]},
+                "pressureMode": {"enum": ["positive", "normal", "vacuum"]},
+                "td24": {"enum": ["yes", "no"]},
+                "flammable": {"enum": ["yes", "no"]},
+                "solvent": {"enum": ["yes", "no"]},
+                "sif": {"enum": ["yes", "no"]},
+                "major": {"enum": ["yes", "no"]},
+                "industry": {
+                  "enum": [
+                    "chemical",
+                    "petrochemical",
+                    "fine"
+                  ]
+                },
+                "date": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "stage": {
+                  "enum": [
+                    "study",
+                    "basic",
+                    "detail"
+                  ]
+                },
+                "quality": {
+                  "enum": [
+                    "temperature",
+                    "analysis"
+                  ]
+                },
+                "heat": {
+                  "enum": [
+                    "direct",
+                    "cascade",
+                    "other"
+                  ]
+                },
+                "ratio": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "tolerance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "records": {
+                  "type": "array",
+                  "maxItems": 600,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "rule",
+                      "object",
+                      "document",
+                      "edition",
+                      "locator",
+                      "reviewer",
+                      "result",
+                      "note",
+                      "binding"
+                    ],
+                    "properties": {
+                      "rule": {
+                        "enum": [
+                          "CN-TOP",
+                          "CN-RATIO",
+                          "CN-BOIL",
+                          "CN-DUTY",
+                          "CN-QUALITY",
+                          "CN-HEAT",
+                          "CN-PUMP",
+                          "CN-DRAIN",
+                          "CN-LINE",
+                          "CN-VALVE",
+                          "CN-HAZOP",
+                          "CN-CAUSE",
+                          "CN-RELIEF",
+                          "CN-SIS",
+                          "CN-ALARM",
+                          "CN-RECORD",
+                          "AQ-MON",
+                          "AQ-HOT",
+                          "AQ-SOL",
+                          "AQ-VAC",
+                          "AQ-PID",
+                          "AQ-SRS",
+                          "AQ-MOC",
+                          "AQ-PACK",
+                          "AQ-AIR",
+                          "AQ-TRIP",
+                          "AQ-GAS",
+                          "AQ-FLARE"
+                        ]
+                      },
+                      "object": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140,
+                        "pattern": "\\S"
+                      },
+                      "document": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160,
+                        "pattern": "\\S"
+                      },
+                      "edition": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "pattern": "\\S"
+                      },
+                      "locator": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160,
+                        "pattern": "\\S"
+                      },
+                      "reviewer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "pattern": "\\S"
+                      },
+                      "result": {
+                        "enum": [
+                          "verified",
+                          "open",
+                          "na"
+                        ]
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 360,
+                        "pattern": "\\S"
+                      },
+                      "detail": {"type":"string", "minLength":1, "maxLength":900, "pattern":"\\S"},
+                      "binding": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "method": {
+              "enum": [
+                "DIST-PC-001",
+                "DIST-PC-002",
+                "DIST-PC-003",
+                "DIST-PC-004",
+                "DIST-PC-005",
+                "DIST-PC-006",
+                "DIST-PC-007",
+                "DIST-PC-008",
+                "DIST-PC-009",
+                "DIST-PC-010",
+                "DIST-PC-011",
+                "DIST-PC-012",
+                "DIST-PC-013",
+                "DIST-PC-014",
+                "DIST-PC-015",
+                "DIST-PC-016",
+                "DIST-PC-017",
+                "DIST-PC-018",
+                "DIST-PC-019"
+              ]
+            },
+            "vapor": {
+              "enum": [
+                "positive",
+                "variable",
+                "zero"
+              ]
+            },
+            "cooling": {
+              "enum": [
+                "water",
+                "air",
+                "evap",
+                "tempered",
+                "other"
+              ]
+            },
+            "gas": {
+              "enum": [
+                "direct",
+                "compressor",
+                "pre",
+                "ejector",
+                "none"
+              ]
+            },
+            "range": {
+              "enum": [
+                "wide",
+                "narrow"
+              ]
+            },
+            "throttle": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "condenser": {"enum": ["total", "partial", "none"]},
+            "vent": {"enum": ["yes", "no"]},
+            "submerged": {"enum": ["yes", "no"]},
+            "gravity": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "equalize": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "area": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "subcool": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "low": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "full": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "aux": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "makeup": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "evapPressure": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "variablePressure": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            }
+          }
+        },
         "utilities": {
           "type": "string",
           "maxLength": 2000

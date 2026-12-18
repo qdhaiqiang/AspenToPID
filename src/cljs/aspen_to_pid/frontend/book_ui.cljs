@@ -4,6 +4,10 @@
             [aspen-to-pid.frontend.remote :as remote]
             [aspen-to-pid.frontend.pid-drag :as drag]
             [aspen-to-pid.frontend.sheet-frame :as frame]
+            [aspen-to-pid.frontend.pid-label-placement :as placement]
+            ["./port-exit-router.js" :as port-exit]
+            ["./pid-inline-controls.js" :as inline-controls]
+            ["./pid-relief.js" :as relief]
             [clojure.string :as str]
             [reagent.hooks :as hooks]
             [re-frame.core :as rf]
@@ -483,7 +487,14 @@
   (let [snapshot (:snapshot sheet)
         graph (Graph. (clj->js {:container container :autoResize true :interactive false :panning false :mousewheel false
                                 :background {:color "#ffffff"}}))
-        active? (atom true) control-ready? (atom (= "pid" (:kind sheet)))
+        active? (atom true) control-ready? (atom false)
+        pid-timer (atom nil) inline (atom nil) dispose-relief (atom nil)
+        settle-pid! (fn []
+                      (when @active?
+                        (set! (.. container -dataset -ready) "false")
+                        (placement/schedule! active? pid-timer graph container snapshot
+                          (fn [report]
+                            (set! (.. container -dataset -ready) (if (:complete report) "true" "error"))))))
         label-layout (auto-labels/mountAutoPlace graph container #(clj->js (:label_offsets snapshot))
                                                  #(js/requestAnimationFrame (fn [] (when (and @active? @control-ready?) (set! (.. container -dataset -ready) "true")))))
         control-layer (when (= "pfd" (:kind sheet))
@@ -501,22 +512,35 @@
                                              [(subs id 9) point])) (:positions snapshot)))
         task (cond
                (and branch? (= "pid" (:kind sheet)))
-               (apply branch-pid/layoutBranchPid (conj args (clj->js (:label_offsets snapshot)) (clj->js (:pid snapshot))))
+               (apply branch-pid/layoutBranchPid (conj args (clj->js (:label_offsets snapshot)) (clj->js (:pid snapshot)) (clj->js (:annotations snapshot)) true))
                branch?
                (apply branch-pfd/layoutBranchPreview (conj args (clj->js (:label_offsets snapshot)) (clj->js junction-positions)))
-               (= "pid" (:kind sheet)) (apply pid/layoutPid (conj args (clj->js (:pid snapshot))))
+               (= "pid" (:kind sheet)) (apply pid/layoutPid
+                                            (conj args (clj->js (:pid snapshot)) nil
+                                                  (clj->js {:avoidCandidateBoxes true :usePortMidpoint true
+                                                            :inlineAnchors true :labelOffsets (or (:label_offsets snapshot) {})
+                                                            :annotations (:annotations snapshot)})))
                :else (apply pfd/layoutDiagram (conj args (clj->js (:label_offsets snapshot)))))]
+    (print-check/bindGraph container graph)
     (set! (.. container -dataset -ready) "false")
     (-> task
-        (.then (fn [result] (when @active? (.fromJSON graph (if (= "pfd" (:kind sheet)) (adaptive-router/installAdaptiveFallback result routerPresets) result))
+        (.then (fn [result] (when @active? (.fromJSON graph (if (= "pfd" (:kind sheet)) (adaptive-router/installAdaptiveFallback result routerPresets)
+                                                         (port-exit/install result (.-manhattan routerPresets))))
+                                  (when (= "pid" (:kind sheet))
+                                    (reset! dispose-relief (relief/install graph))
+                                    (reset! inline (inline-controls/install graph (clj->js (get-in snapshot [:pid :items]))
+                                                                           #js {:onPositionChange settle-pid!})))
                                   (drawing-tools/renderAnnotations graph (clj->js (:annotations snapshot)))
                                   (when control-layer (.sync control-layer (clj->js (:pid snapshot))))
                                   (.zoomToFit graph (clj->js {:padding 24 :maxScale 1.5}))
-                                  (if (= "pfd" (:kind sheet)) (.schedule label-layout)
-                                      (js/requestAnimationFrame (fn [] (when @active? (set! (.. container -dataset -ready) "true"))))))))
+                                  (if (= "pfd" (:kind sheet)) (.schedule label-layout) (settle-pid!)))))
         (.catch (fn [_] (when @active? (set! (.. container -dataset -ready) "error")
                               (set! (.-textContent container) "预览生成失败，请打开图页检查。")))))
-    (fn [] (reset! active? false) (.dispose label-layout) (when control-layer (.dispose control-layer)) (.dispose graph))))
+    (fn [] (reset! active? false)
+           (when @pid-timer (js/clearTimeout @pid-timer))
+           (when @inline (.dispose @inline))
+           (when-let [dispose @dispose-relief] (dispose))
+           (.dispose label-layout) (when control-layer (.dispose control-layer)) (.dispose graph))))
 
 (defn- preview-graph [sheet]
   (let [container (hooks/use-ref nil)]
@@ -697,8 +721,12 @@
         [:div.form-actions
          [:button {:on-click #(rf/dispatch [:book/download])} "下载图册文件"]
          [:label.upload-button "导入图册文件" [:input {:type "file" :accept ".json,application/json" :on-change select-file!}]]
+         [:button {:on-click #(let [result (print-check/checkPrintLayout js/document true)]
+                                (js/alert (if (.-ok result)
+                                            (str "A3 横向共 " (.-count result) " 幅，图面最小字号约 " (.-minPt result) " pt。请使用原始比例打印。")
+                                            (.-reason result))))} "预检 A3 分幅"]
          [:button {:on-click print-book!} "打印图册 / 保存 PDF"]]
-        [:p.hint "打印前按 A3 横向检查；使用其他纸张或缩放时，请检查浏览器打印预览。"]
+        [:p.hint "A3 横向按实际字号自动分幅，目标至少 5.5 pt。相邻幅共用接图边界，图形不重复。请按 100% 打印并核对接图。"]
         (when-not (drag/editable-version? db) [:p.table-notice {:role "status"} "当前查看历史版本；请先恢复为最新版本后再编辑。"] )
         (when-let [message (:book-message db)]
           (when (or (drag/editable-version? db) (not= message "当前查看历史版本；请先恢复为最新版本后再编辑。"))

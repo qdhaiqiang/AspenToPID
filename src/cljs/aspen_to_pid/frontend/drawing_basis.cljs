@@ -4,7 +4,11 @@
             ["./legacy-model-guard.js" :as legacy]
             ["./input-archive.js" :as input-archive]
             [aspen-to-pid.report-diff :as report-diff]
+            [aspen-to-pid.knowledge-trace :as trace]
             [aspen-to-pid.frontend.remote :as remote]
+            [aspen-to-pid.frontend.engineering-library :as library]
+            [aspen-to-pid.frontend.review :as engineering]
+            [aspen-to-pid.frontend.design-review :as design]
             [aspen-to-pid.frontend.drawing-rules :as rules]
             [aspen-to-pid.frontend.stream-csv :as stream-csv]
             [aspen-to-pid.frontend.t101-overlay :as t101-overlay]
@@ -151,7 +155,7 @@
   (fn [db _]
     (let [form (:basis-form db)]
       (if (and (legacy/supportsLegacyModel (clj->js (:case db))) (:case db) (:basis-base db) (= (:basis-base db) (:case db))
-               (every? #(and (string? %) (<= (count %) 2000)) (vals form)))
+               (every? #(and (string? %) (<= (count %) 2000)) (vals (dissoc form :review))))
         (-> db
             (assoc-in [:case :engineering_basis] form)
             (assoc-in [:case :schema_version] "0.2.0")
@@ -198,6 +202,12 @@
        [:div
         [:p (str "版本 V" version " · " (if (:reconstructed saved) "旧版本按当前规则重建，非保存时记录" "保存时冻结")
                  " · 数据门禁：" (if (= "blocked" (:gate evidence)) "未通过" "可进入人工复核"))]
+        ^{:key (str id "-" version)} [design/panel id version current?]
+        (for [page (:pages evidence) :when (:knowledge_usage page)]
+          ^{:key (:sheet_id page)}
+          [:details [:summary (str (:title page) " · 保存时知识依据 " (count (:knowledge_usage page)) " 条")]
+           (when-let [result (:engineering_review page)] [engineering/results result true])
+           [library/citations (:knowledge_usage page) true]])
         (when-let [materials (seq (get-in saved [:session_basis :materials]))]
           [:details [:summary (str "该版本的会话资料（" (count materials) " 条）")]
            (for [m materials] ^{:key (:id m)} [session-ui/message (get-in saved [:session_basis :session_id]) m])])
@@ -329,6 +339,7 @@
         report (when (:case db)
                  (assoc (js->clj (drawing-basis/basis (clj->js (select-keys db [:case :symbols :mapping])))
                                   :keywordize-keys true) :input_source (:input_source db)
+                        :knowledge_pack (:version @library/catalog) :knowledge_usage (library/usage db) :engineering_review (library/analysis db)
                         :session_basis {:session_id (get-in db [:session :id]) :materials (session-log/materials db)}))]
     [:section.storage-panel.basis-page
      [:div.section-heading
@@ -346,6 +357,14 @@
          [:div.basis-stat [:small "物流"] [:strong (count (:streams report))]]
          [:div.basis-stat.basis-stat-warning [:small "待核对事项"] [:strong (count (:unresolved report))]]]
         [:p.basis-notice "图例、端口和来源仍须工程审核；当前结果不构成正式出图许可。"]
+        [:details.basis-section {:id "basis-review"}
+         [:summary [:span [:strong "规范检查与精馏选型"] [:small "本页工况、采用标准、候选回路"]]]
+         (when @library/error [:p.inline-error @library/error])
+         [engineering/panel db]]
+        [:details.basis-section {:id "basis-knowledge"}
+         [:summary [:span [:strong "知识依据"] [:small (str (count (:knowledge_usage report)) " 条 · 当前图页")]]]
+         (when @library/error [:p.inline-error @library/error])
+         [library/citations (:knowledge_usage report) false]]
         [:details.basis-section
          [:summary [:span [:strong "版本与数据门禁"] [:small "检查已保存版本及修改记录"]]]
          [saved-panel db]]
@@ -408,6 +427,23 @@
          [:summary [:span [:strong "工程依据说明"] [:small "公用工程、控制意图、布局约束等"]]]
          [:div.basis-section-body
           [:p.hint "填写已知依据及来源；空白为待定，不代表没有公用工程或控制。"]
+          (when (legacy/supportsLegacyModel (clj->js (:case db)))
+            (let [notes (or (:unresolved form) "")
+                  existing (set (str/split-lines notes))]
+              [:label.basis-field [:span "追加知识参考"]
+               [:select {:value ""
+                         :on-change (fn [e]
+                                      (let [key (.. e -target -value)]
+                                        (when (seq key)
+                                          (rf/dispatch-sync [:basis/draft :unresolved
+                                                             (str notes (when (seq notes) "\n") (trace/marker key))]))))}
+                [:option {:value ""} "选入其他待定事项，应用依据后生效"]
+                (for [{:keys [id active type]} (:entries @library/catalog)
+                      :let [mark (trace/marker id)]]
+                  ^{:key id} [:option {:value id :disabled (or (existing mark) (= "rejected" (:status active))
+                                                               (> (+ (count notes) (count mark) 1) 2000))}
+                              (str id " " type " " (:title active))])]]))
+          [:p.hint "删掉整行引用标记可取消手动参考。每次保存按当时的引用版本冻结，不自动改变流程或认定合规。"]
           (for [[field label] [[:utilities "公用工程"] [:controls "控制意图"] [:layout_constraints "布局约束"] [:unresolved "其他待定事项"]]]
             ^{:key (name field)} [:label.basis-field [:span label]
              [:textarea {:value (get form field "") :max-length 2000 :rows 2

@@ -366,7 +366,54 @@ function completeProjectDetails(model, pid, links=projectConnections(model)) {
 }
 
 // Annotations describe the simulation input; pipe and instrument connections use model IDs.
+// Only filter freshly constructed template objects. Never drop a saved relation.
 function candidateDefaults(model) {
+  const defaults = templateDefaults(model);
+  const pid = defaults?.pid, profile = model?.engineering_basis?.review;
+  if (!pid) return defaults;
+  const notes = [model.engineering_basis?.utilities,model.engineering_basis?.controls].join(' ');
+  // A negative statement may veto a template, never establish a positive design fact.
+  const vetoWater = /仅用?空冷|只用空冷|不(?:用|采用|设置)冷却水/.test(notes);
+  const example = model.provenance?.origin === 'synthetic' || model.candidate_scheme?.bindings?.column_id === 'T101CONT';
+  if (!profile && !vetoWater && example) return defaults;
+  // With an explicit inventory strategy, let the engineer add the chosen LIC
+  // signal after topology review. Keep existing projects and safety actions intact.
+  const inventory=profile?.professional?.inventory;
+  if (inventory) {
+    pid.signals=(pid.signals || []).filter(s=>s.source_id!=='drum-lic' &&
+      !(inventory==='reflux' && s.source_id==='reflux-fic' && s.target_id==='reflux-valve'));
+  }
+  // A declared heating strategy must be previewed against existing instruments.
+  // Discard an incompatible NEW interlock template as a whole, never edit its effects.
+  const heat = profile?.professional?.heat;
+  if (heat) {
+    pid.signals = (pid.signals || []).filter(s => !['bottom-tic','steam-fic'].includes(s.source_id));
+    if (heat === 'other') {
+      const steam = new Set(['candidate-steam','candidate-condensate']);
+      const incompatible = (pid.interlocks || []).filter(row =>
+        steam.has(row.source_id) || row.effects.some(e => e.id === 'steam-shutdown'));
+      const sensors = new Set(incompatible.map(row => row.sensor_id).filter(Boolean));
+      if (pid.interlocks) pid.interlocks = pid.interlocks.filter(row => !incompatible.includes(row));
+      if (pid.utilities) pid.utilities = pid.utilities.filter(u => !steam.has(u.id));
+      pid.items = pid.items.filter(item => !sensors.has(item.id) &&
+        !['utility:candidate-steam','utility:candidate-condensate'].includes(item.stream_id));
+    }
+  }
+  const supply = pid.utilities?.find(u => u.id === 'candidate-cws');
+  const overhead = pid.items.find(i => i.id === 'overhead-pic');
+  const tower = model.streams.find(s => s.id === overhead?.stream_id)?.from?.unit_id;
+  if (!supply) return defaults;
+  // Explicit profiles require a preview and confirmation before adding pressure control.
+  pid.signals = pid.signals.filter(s => s.id !== 'overhead-pressure-control');
+  if (vetoWater || profile?.cooling !== 'water' || profile.tower !== tower) {
+    const water = new Set(['candidate-cws','candidate-cwr']);
+    pid.utilities = pid.utilities.filter(u => !water.has(u.id));
+    pid.items = pid.items.filter(i => !['utility:candidate-cws','utility:candidate-cwr'].includes(i.stream_id));
+    if (pid.interlocks) pid.interlocks = pid.interlocks.filter(i => !water.has(i.source_id));
+  }
+  return defaults;
+}
+function templateDefaults(model) {
   if (!model) return null;
   const links=projectConnections(model);
   if (!links) return syntheticControls(model);

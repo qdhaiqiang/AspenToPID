@@ -1,6 +1,8 @@
 (ns aspen-to-pid.web
   "提供 P0 工作台与图纸、图例版本接口。"
   (:require [aspen-to-pid.api :as api]
+            [aspen-to-pid.engineering-library :as library]
+            [aspen-to-pid.review-events :as reviews]
             [aspen-to-pid.ai-proposal :as ai-proposal]
             [aspen-to-pid.ai-edit.runs :as runs]
             [aspen-to-pid.session-api :as session]
@@ -28,6 +30,16 @@
   (-> (response/resource-response "public/index.html")
       (response/header "Cache-Control" "no-store")))
 
+(defn- knowledge-request [db request]
+  (api/execute
+   #(let [id (get-in request [:path-params :entry])
+          data (cond
+                 (= :post (:request-method request)) (library/revise! db id (api/body-json request))
+                 id (library/history (:datasource db) id)
+                 :else {:version (:version library/pack) :entries (library/catalog (:datasource db)) :atlas (reviews/atlas (:datasource db))})]
+      (-> (api/json-response 200 data)
+          (response/header "Cache-Control" "no-store")))))
+
 (defn handler
   "构建 HTTP 路由；database 可注入以便隔离测试。"
   ([] (handler nil nil))
@@ -37,6 +49,8 @@
      (-> (ring/ring-handler
         (ring/router
          [["/" {:get index}]
+          ["/api/knowledge" {:get (partial knowledge-request database)}]
+          ["/api/knowledge/:entry" {:get (partial knowledge-request database) :post (partial knowledge-request database)}]
           ["/api/health" {:get health}] ["/api/pfd/layout-review" {:post pfd-layout/review}]
           ["/api/sessions" {:get (partial session/list-all database) :post (partial session/save-material database true)}]
           ["/api/sessions/:session" {:get (partial session/get-one database)}]
@@ -115,6 +129,9 @@
           ["/api/drawings/:id/versions/:version/t101-overlays/:page-id/:digest" {:get (partial api/t101-overlay-evidence database)
                                                                                    :post (partial api/archive-t101-overlay database)}]
           ["/api/drawings/:id/versions/:version/t101-overlays/:page-id/:digest/file" {:get (partial api/t101-overlay-download database)}]
+          ["/api/drawings/:id/versions/:version/template-book" {:get (partial api/template-book database)}]
+          ["/api/drawings/:id/versions/:version/design-review.xlsx" {:get (partial api/review-workbook database) :post (partial api/review-workbook database)}]
+          ["/api/drawings/:id/versions/:version/design-review" {:get (partial api/design-review database) :post (partial api/design-review database)}]
           ["/api/drawings/:id/versions/:version/basis" {:get (partial api/drawing-evidence database)}]
           ["/api/drawings/:id/versions/:version/basis/checked" {:get (partial api/checked-drawing-evidence database)}]
           ["/api/drawings/:id/versions/:version/pid-candidates" {:get (partial pid/suggest database)}]

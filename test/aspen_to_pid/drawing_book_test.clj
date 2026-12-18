@@ -2898,6 +2898,8 @@
       (let [{:keys [source sha selection]} (synthetic-reimport-setup db "exclusion-rollback")
             _ (store/commit-reimport! db "exclusion-rollback" 2 "a" source selection sha)
             config {:store :database :migration-dir "migrations" :db {:datasource (:datasource db)}}
+            _ (migratus/rollback config) ;; 先回退空的校审记录表。
+            _ (migratus/rollback config) ;; 先回退空的知识库版本表。
             _ (migratus/rollback config) ;; 回退仅含迁移记录的会话表。
             _ (migratus/rollback config) ;; CAD 导出基线表为空。
             _ (migratus/rollback config) ;; 新映射附件表为空。
@@ -2915,6 +2917,8 @@
         (store/commit-reimport! db "migration-legacy" 2 "a" source selection sha)
         ;; 仅在临时测试库中模拟升级前尚无该列的证据记录。
         (jdbc/execute! (:datasource db) ["UPDATE reimport_evidence SET excluded_json = NULL WHERE drawing_id = ?" "migration-legacy"])
+        (migratus/rollback config) ;; 先回退空的校审记录表。
+        (migratus/rollback config) ;; 先回退空的知识库版本表。
         (migratus/rollback config) ;; 回退仅含迁移记录的会话表。
         (migratus/rollback config) ;; CAD 导出基线表为空。
         (migratus/rollback config) ;; 新映射附件表为空。
@@ -3289,6 +3293,8 @@
             _ (store/create-asset! db "drawing" "archive-rollback" "输入归档" content "初始")
             _ (store/archive-input-source! db "archive-rollback" 1 "legacy" raw)
             config {:store :database :migration-dir "migrations" :db {:datasource (:datasource db)}}
+            _ (migratus/rollback config) ;; 先回退空的校审记录表。
+            _ (migratus/rollback config) ;; 先回退空的知识库版本表。
             _ (migratus/rollback config) ;; 回退仅含迁移记录的会话表。
             _ (migratus/rollback config) ;; CAD 导出基线表为空。
             _ (migratus/rollback config) ;; 新映射附件表为空。

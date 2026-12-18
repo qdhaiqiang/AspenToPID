@@ -1,6 +1,8 @@
 (ns aspen-to-pid.api
   "实现受限的图纸和图例版本 HTTP 接口。"
   (:require [aspen-to-pid.evidence :as evidence]
+            [aspen-to-pid.review-events :as reviews]
+            [aspen-to-pid.review-excel :as workbook]
             [aspen-to-pid.branch-topology :as branch-topology]
             [aspen-to-pid.branch-layout-check :as branch-layout-check]
             [aspen-to-pid.branch-edit :as branch-edit]
@@ -941,6 +943,32 @@
               (json-response 201 (store/restore-version! db kind id (get body "expected_version")
                                                          (get body "source_version") (message! body "恢复历史版本") (editor! body)
                                                          (= "branch_model=1" (:query-string request)))))))
+
+(defn template-book [db request]
+  (execute #(-> (json-response 200 (reviews/template-book db (asset-id! request) (version! request)))
+                (response/header "Cache-Control" "no-store")
+                (response/header "Content-Disposition" "attachment; filename=distillation-template.json"))))
+
+(defn review-workbook [db request]
+  (execute
+   #(let [ctx (reviews/handle db (asset-id! request) (version! request) nil)
+          base (:register ctx)]
+      (if (= :get (:request-method request))
+        (-> (response/response (java.io.ByteArrayInputStream. (workbook/export-book base)))
+            (response/content-type "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            (response/header "Cache-Control" "no-store")
+            (response/header "Content-Disposition" (str "attachment; filename=review-v" (:version ctx) ".xlsx")))
+        (do
+          (when-not (and (same-origin? request) (= "application/octet-stream" (get-in request [:headers "content-type"])) (:body request))
+            (fail! :invalid "须从当前工作台上传 Excel。"))
+          (let [file (workbook/import-book base (.readNBytes ^java.io.InputStream (:body request) 4100001))
+                result (reviews/compare! ctx {"register" file})]
+            (-> (json-response 200 (assoc result :register file))
+                (response/header "Cache-Control" "no-store"))))))))
+
+(defn design-review [db request]
+  (execute #(json-response 200 (reviews/handle db (asset-id! request) (version! request)
+                                               (when (= :post (:request-method request)) (body-json request))))))
 
 (defn drawing-evidence
   "读取指定保存版本的依据、数据门禁和版本差异。"

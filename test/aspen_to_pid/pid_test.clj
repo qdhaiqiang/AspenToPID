@@ -136,7 +136,7 @@
           (is (= :invalid (code-of #(store/save-version! db "drawing" "pid-signal" 2 simultaneous-decision "关系与决定同时提交")))))
         (is (= 3 (:version (store/save-version! db "drawing" "pid-signal" 2 with-signal "明确关系草稿"))))
         (let [report (:evidence (store/get-drawing-evidence db "pid-signal" 3))]
-          (is (= "1.18.0" (get report "report_version")))
+          (is (= "1.23.0" (get report "report_version")))
           (is (= "blocked" (get report "gate")))
           (is (some #(and (= "PID_SIGNAL_REVIEW_PENDING" (get % "code")) (= "signal-1" (get % "entity"))) (get report "issues")))
           (is (= signal (get-in report ["pages" 0 "signal_relations" 0]))))

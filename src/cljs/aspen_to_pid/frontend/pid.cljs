@@ -1,6 +1,9 @@
 (ns aspen-to-pid.frontend.pid
   "维护 P&ID 候选草稿、布局及人工审核。"
-  (:require [aspen-to-pid.frontend.sheet-book :as book]
+  (:require [aspen-to-pid.frontend.engineering-library :as library]
+            [aspen-to-pid.frontend.review :as engineering]
+            [aspen-to-pid.distillation-review :as review]
+            [aspen-to-pid.frontend.sheet-book :as book]
             [aspen-to-pid.frontend.pid-drag :as pid-drag]
             [aspen-to-pid.frontend.pfd-controls :as controls]
             [aspen-to-pid.frontend.sheet-frame :as frame]
@@ -923,6 +926,11 @@
         {:keys [drawing-id drawing-base drawing-head drawing-saved drawing-busy?]} (:remote db)
         ui (:pid-ui db) streams (:streams case) dirty? (not (remote/saved-view? (remote/drawing-snapshot db) drawing-saved))]
     [:section.storage-panel.pid-panel
+     (when (:case db)
+       [:details.basis-section [:summary "P&ID 规范检查"]
+        (when @library/catalog [engineering/results (review/evaluate (:entries @library/catalog) (:case db) (:pid db) "pid") false])])
+     [:details.basis-section [:summary "当前 P&ID 知识依据"]
+      [library/citations (library/usage db) false]]
      [:div.section-heading [:div [:h2 "P&ID 初稿与候选审核"]
                             [:p "已绑定的阀门随管线定位，仪表测点以引线关联；控制关系与接管仍须审核。"]]]
      [:div.form-actions

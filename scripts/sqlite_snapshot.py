@@ -14,7 +14,7 @@ import time
 # compatibility rule when migrations change; an unknown schema must not look safe.
 MIGRATIONS = (202611180001, 202611180002, 202611190001, 202611200001,
               202611200002, 202611230001, 202611230002, 202611230003,
-              202611230004, 202611240001, 202612010001, 202612080001)
+              202611230004, 202611240001, 202612010001, 202612080001, 202612170001, 202612170002)
 SESSION_TABLES = {'work_sessions', 'session_messages', 'session_files', 'session_version_basis'}
 TABLES = ('assets', 'asset_versions', 'drawing_evidence', 'dxf_reviews',
           'model_migration_plans', 'shared_model_revisions', 'reimport_evidence',
@@ -34,16 +34,28 @@ def verify(connection):
     if connection.execute('PRAGMA foreign_key_check').fetchone() is not None:
         raise ValueError('数据库外键检查失败')
     migrations = tuple(row[0] for row in connection.execute('SELECT id FROM schema_migrations ORDER BY id'))
-    if migrations not in (MIGRATIONS, MIGRATIONS[:-1]):
+    if migrations not in (MIGRATIONS, MIGRATIONS[:-1], MIGRATIONS[:-2], MIGRATIONS[:-3]):
         raise ValueError('数据库迁移版本不受此工具支持')
     existing = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    has_sessions = migrations == MIGRATIONS
+    has_sessions = 202612080001 in migrations
     if existing.intersection(SESSION_TABLES) != (SESSION_TABLES if has_sessions else set()):
         raise ValueError('会话表与迁移版本不一致')
     if not set(TABLES).issubset(existing):
         raise ValueError('数据库缺少必需表')
     # Both sources and draft events carry independent checksums in this schema.
     counts = {}
+    if ('engineering_knowledge' in existing) != (202612170001 in migrations):
+        raise ValueError('知识库表与迁移版本不一致')
+    if 'engineering_knowledge' in existing:
+        counts['engineering_knowledge'] = connection.execute('SELECT count(*) FROM engineering_knowledge').fetchone()[0]
+        if connection.execute("SELECT 1 FROM engineering_knowledge WHERE NOT json_valid(record_json) OR json_extract(record_json, '$.revision') IS NOT revision LIMIT 1").fetchone():
+            raise ValueError('知识库版本记录无效')
+    if ('design_review_events' in existing) != (202612170002 in migrations):
+        raise ValueError('校审记录表与迁移版本不一致')
+    if 'design_review_events' in existing:
+        counts['design_review_events'] = connection.execute('SELECT count(*) FROM design_review_events').fetchone()[0]
+        if connection.execute("SELECT 1 FROM design_review_events WHERE json_extract(record_json, '$.seq') IS NOT seq LIMIT 1").fetchone():
+            raise ValueError('校审记录序号无效')
     if has_sessions:
         for table in SESSION_TABLES:
             counts[table] = connection.execute(f'SELECT count(*) FROM {table}').fetchone()[0]

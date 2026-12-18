@@ -1,6 +1,12 @@
 (ns aspen-to-pid.evidence
   "对已保存图纸版本生成不可变的绘图依据、门禁和版本差异。"
   (:require [aspen-to-pid.contract :as contract]
+            [aspen-to-pid.knowledge-trace :as trace]
+            [aspen-to-pid.design-review :as design]
+            [aspen-to-pid.sheet-review :as sheet-review]
+            [aspen-to-pid.distillation-review :as review]
+            [clojure.walk :as walk]
+            [aspen-to-pid.engineering-library :as library]
             [aspen-to-pid.distillation-knowledge :as knowledge]
             [clojure.data.json :as json]
             [clojure.string :as str]))
@@ -393,15 +399,36 @@
                                     (str/join "、" (map :id same-case)))}))))
          vec)))
 
+(defn- reviewed-page [{:keys [id kind content] :as sheet} renderer catalog]
+  (let [page (sheet-basis sheet renderer)
+        model (get content "case") pid (get content "pid")
+        analysis (review/evaluate catalog (walk/keywordize-keys (select-keys model ["case_id" "engineering_basis" "candidate_scheme" "units" "streams"]))
+                                  (walk/keywordize-keys pid) kind)]
+    (cond-> (-> page (assoc :engineering_review analysis)
+                (update :issues into (review/issues analysis id)))
+      catalog (assoc :sheet_review (sheet-review/assessment catalog (walk/keywordize-keys (select-keys model ["units" "streams"])) analysis kind)
+                     :knowledge_pack (:version library/pack)
+                     :knowledge_usage (review/merge-refs catalog analysis (trace/references catalog model pid))))))
+
+(defn- selection-issues [pages]
+  (for [[[case-id tower] group] (group-by (juxt :case_id #(get-in % [:engineering_review :profile :tower])) pages)
+        :when (and tower (some (fn [field] (> (count (set (keep #(get-in % (into [:engineering_review :profile] field)) group))) 1))
+                               [[:method] [:professional :heat] [:professional :quality] [:professional :ratio] [:professional :inventory] [:professional :pressureMode] [:professional :industry] [:professional :date]]))]
+    {:severity "blocker" :code "REVIEW_METHOD_MISMATCH" :entity tower
+     :message (str case-id " / " tower  " 不同图页的项目条件、塔压、供热、质量控制、液位配对或回流比目标冲突，核对图页 " (str/join "、" (map :sheet_id group)))}))
+
 (defn build
   "报告只描述此版本的结构检查；不推定来源、授权或工程审核通过。"
   ([before snapshot editor reason] (build before snapshot editor reason nil))
   ([before snapshot editor reason page-models]
+   (build before snapshot editor reason page-models nil))
+  ([before snapshot editor reason page-models catalog]
    (let [sheet-data (sheets snapshot)
          renderer-fingerprint (contract/renderer-fingerprint)
-         pages (mapv #(sheet-basis % renderer-fingerprint) sheet-data)
-         issues (vec (concat (page-identity-issues sheet-data) (cross-page-issues sheet-data page-models) (mapcat :issues pages)))]
-     {:report_version "1.18.0" :snapshot_sha256 (sha256 snapshot)
+         pages (mapv #(reviewed-page % renderer-fingerprint catalog) sheet-data)
+         register (design/inspect snapshot)
+         issues (vec (concat (:issues register) (selection-issues pages) (page-identity-issues sheet-data) (cross-page-issues sheet-data page-models) (mapcat :issues pages)))]
+     {:report_version "1.23.0" :design_review register :snapshot_sha256 (sha256 snapshot)
       :gate (if (some #(= "blocker" (:severity %)) issues) "blocked" "ready-for-review")
       :gate_scope "数据与图面锚点检查；不构成工程审批、图例授权证明或正式出图许可"
       :editor (when-not (str/blank? (or editor "")) editor)

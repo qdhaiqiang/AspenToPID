@@ -78,7 +78,7 @@
                                                  (fn [result] (rf/dispatch [:pid/label-result result])
                                                    (when (:complete result) (schedule-cache!))))
         dispose-viewport (viewport/install graph container #js {:padding 30 :maxScale 1.5})
-        dispose-review (review/mountReview graph container review-host #js {:kind "pid"})
+        dispose-review (review/mountReview graph container review-host #js {:kind "pid" :a1 true})
         dispose-drawing (drawing-tools/installDrawing graph #(.-current mode-ref)
                            #(rf/dispatch [:editor/add-annotation (js->clj % :keywordize-keys true)])
                            #(rf/dispatch [:editor/add-text (js->clj % :keywordize-keys true)]))

@@ -1,0 +1,149 @@
+{
+  "version": "1.0.0",
+  "entries": [
+    {
+      "id": "ISO-EQ",
+      "title": "设备类别与标识",
+      "category": "制图规范初筛",
+      "type": "项目检查",
+      "source": "ISO 10628-1:2014 §4.3.2 a–b、4.4.2 a–c、g · 公开预览，项目字段映射",
+      "url": "https://cdn.standards.iteh.ai/samples/51840/ba87fe3910d74c4ab31a8a52ac6d7f29/ISO-10628-1-2014.pdf#page=7",
+      "scope": "化工 PFD / P&ID · 仅检查模型可读信息，图面及关联清单另核",
+      "pfd": "核查类型、位号和重号，区分模拟模块与实体设备。",
+      "pid": "补查驱动、备用设备及设备表。",
+      "risk": "other 类别及占位文字需人工核实。"
+    },
+    {
+      "id": "ISO-FLOW",
+      "title": "进出物流与方向",
+      "category": "制图规范初筛",
+      "type": "项目检查",
+      "source": "ISO 10628-1:2014 §4.3.2 c–d · 公开预览，项目字段映射",
+      "url": "https://cdn.standards.iteh.ai/samples/51840/ba87fe3910d74c4ab31a8a52ac6d7f29/ISO-10628-1-2014.pdf#page=7",
+      "scope": "化工 PFD / P&ID · 仅检查模型可读信息，图面及关联清单另核",
+      "pfd": "检查至少一个进口和出口、边界物流名称、质量流量及方向。",
+      "pid": "复核边界和跨图号，不把物流号当作管线号。",
+      "risk": "图外延续、间歇量及其他流量单位需另审。"
+    },
+    {
+      "id": "ISO-OP",
+      "title": "代表性操作条件",
+      "category": "制图规范初筛",
+      "type": "项目检查",
+      "source": "ISO 10628-1:2014 §4.3.2 f · 公开预览，项目字段映射",
+      "url": "https://cdn.standards.iteh.ai/samples/51840/ba87fe3910d74c4ab31a8a52ac6d7f29/ISO-10628-1-2014.pdf#page=7",
+      "scope": "化工 PFD / P&ID · 仅检查模型可读信息，图面及关联清单另核",
+      "pfd": "抽查边界物流温度和绝压。",
+      "pid": "分开记录操作和设计条件。",
+      "risk": "取边界温压是项目筛查口径，仍需复核塔顶、塔釜及特征工况。"
+    },
+    {
+      "id": "ISO-ENERGY",
+      "title": "能量与载能介质",
+      "category": "制图规范初筛",
+      "type": "项目检查",
+      "source": "ISO 10628-1:2014 §4.3.2 c、e · 公开预览，项目字段映射",
+      "url": "https://cdn.standards.iteh.ai/samples/51840/ba87fe3910d74c4ab31a8a52ac6d7f29/ISO-10628-1-2014.pdf#page=7",
+      "scope": "化工 PFD / P&ID · 仅检查模型可读信息，图面及关联清单另核",
+      "pfd": "逐台换热器检查介质代号和供回方向，复核热负荷、热集成。",
+      "pid": "核对公用工程接入点和返回系统。",
+      "risk": "过程换热、直排或电加热须按实际系统另审，不能因缺记录自动接线。"
+    },
+    {
+      "id": "ISO-LINE",
+      "title": "管道尺寸与等级索引",
+      "category": "制图规范初筛",
+      "type": "项目检查",
+      "source": "ISO 10628-1:2014 §4.4.2 d–e · 公开预览，项目字段映射",
+      "url": "https://cdn.standards.iteh.ai/samples/51840/ba87fe3910d74c4ab31a8a52ac6d7f29/ISO-10628-1-2014.pdf#page=8",
+      "scope": "化工 PFD / P&ID · 仅检查模型可读信息，图面及关联清单另核",
+      "pfd": "核对工艺物流到管线的对应关系。",
+      "pid": "按物流检查 DN 和管道等级字段，核查等级表内的耐压、材质、型式与阀件。",
+      "risk": "一流多线、跨页、管线表引用需人工核实，字段齐全不证明选材正确。"
+    },
+    {
+      "id": "ISO-LOOP",
+      "title": "测控功能与标识",
+      "category": "制图规范初筛",
+      "type": "项目检查",
+      "source": "ISO 10628-1:2014 §4.4.2 f · 公开预览，项目字段映射",
+      "url": "https://cdn.standards.iteh.ai/samples/51840/ba87fe3910d74c4ab31a8a52ac6d7f29/ISO-10628-1-2014.pdf#page=8",
+      "scope": "化工 PFD / P&ID · 仅检查模型可读信息，图面及关联清单另核",
+      "pfd": "识别主要控制意图。",
+      "pid": "检查在用仪表的功能与标识、重号，核对仪表索引及信号去向。",
+      "risk": "功能代号、安装位置、信号类型与项目图例另核。"
+    },
+    {
+      "id": "STD-09",
+      "title": "安全生产信息目录与更新",
+      "category": "标准索引",
+      "type": "参考",
+      "source": "AQ/T 3034—2022 §4.4 · 应急管理部",
+      "url": "https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202212/P020221213585021878641.pdf#page=7",
+      "scope": "连续精馏 · 结合设计阶段、合同及项目采用版本复核",
+      "pfd": "登记化学品危险性、工艺危险性、工艺技术、设备设施等资料的来源及版本。",
+      "pid": "对照安全信息清单及变更记录查图纸版本、保护系统和设备资料。",
+      "risk": "管理要求需结合企业适用范围复核，图页仅检查来源登记。"
+    },
+    {
+      "id": "STD-10",
+      "title": "P&ID 中的过程控制工程需求",
+      "category": "标准索引",
+      "type": "参考",
+      "source": "IEC 62424:2016 · IEC 目录范围",
+      "url": "https://webstore.iec.ch/en/publication/25442",
+      "scope": "连续精馏 · 结合设计阶段、合同及项目采用版本复核",
+      "pfd": "保留工艺控制意图与引用。",
+      "pid": "追踪信号类型和起止端子，按项目规定核对过程控制工程需求及数据交换。",
+      "risk": "端子抽查为项目规则，未验证 IEC 图形表达或 CAEX 交换。"
+    },
+    {
+      "id": "ENG-PC",
+      "title": "按净气相与冷凝约束筛选塔压方案",
+      "category": "精馏审核",
+      "type": "参考",
+      "source": "A. W. Sloley · CEP 2001 · Fig. 1–19 及选型讨论（转载）",
+      "url": "https://studylib.net/doc/18101337/effectively-control-column-pressure",
+      "scope": "连续精馏 · 结合设计阶段、合同及项目采用版本复核",
+      "pfd": "先确认全工况净气相外送及冷源，逐项核对温区、标高、过冷及均压条件。",
+      "pid": "核对实际操纵路径、测点、执行机构及故障工况。",
+      "risk": "不能用单一稳态的塔顶内流量代替净采出。方法 5 仅供人工复核。"
+    },
+    {
+      "id": "ENG-LV",
+      "title": "回流罐液位与回流量、产品量的配对",
+      "category": "精馏审核",
+      "type": "参考",
+      "source": "S. Skogestad · The dos and don’ts of distillation column control · 2007",
+      "url": "https://skoge.folk.ntnu.no/publications/2007/skogestad_distillation-dos-and-donts_special-issue-of-cherd/CHERD06133.pdf#page=1",
+      "scope": "连续精馏 · 结合设计阶段、合同及项目采用版本复核",
+      "pfd": "区分回流与馏出物，结合回流比、物料平衡及操作自由度审查液位配对。",
+      "pid": "检查多个控制器竞争同一末端，明确选择器、串级与超驰关系。",
+      "risk": "多信号可能有工程依据，需补充控制说明，不自动删除。"
+    },
+    {
+      "id": "ENG-COND",
+      "title": "冷凝器控制的失效与布置核查",
+      "category": "精馏审核",
+      "type": "参考",
+      "source": "H. Z. Kister · 冷凝器控制案例 · 2016",
+      "url": "https://files.engineering.com/files/782440b0-e078-4586-9e7d-35ef3e8c5448/condenser_pitfall.pdf#page=1",
+      "scope": "连续精馏 · 结合设计阶段、合同及项目采用版本复核",
+      "pfd": "调水量需复核流速、污垢和腐蚀。热气旁路需复核可用过冷度与设备标高。",
+      "pid": "核对调节阀、排液路径和气液相互作用，确认极限工况。",
+      "risk": "全凝器不能仅凭名称推定零净气相或有足够调节裕量。"
+    },
+    {
+      "id": "ENG-SAFE",
+      "title": "精馏保护与安全资料交叉核对",
+      "category": "精馏审核",
+      "type": "参考",
+      "source": "安监总管三〔2013〕88 号 · 二（二）及项目人工审查项",
+      "url": "https://www.mem.gov.cn/gk/gwgg/201308/t20130816_241022.shtml",
+      "scope": "连续精馏 · 结合设计阶段、合同及项目采用版本复核",
+      "pfd": "核对危险特性、操作边界、冷源丧失等事故场景与设计依据。",
+      "pid": "将泄放设备、去向和计算书逐项对应，联锁查因果表和独立保护层评估。",
+      "risk": "历史指导文件的适用性需核实。严禁据此自动确定安全阀尺寸、整定值或 SIL。"
+    }
+  ]
+}

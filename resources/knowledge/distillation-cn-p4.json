@@ -1,0 +1,256 @@
+{
+  "version": "4.0.0",
+  "entries": [
+    {
+      "id": "AQ-PACK",
+      "title": "工艺包与流程图输入清单",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/bz/bzwb/202505/P020250513713012729957.pdf#page=10",
+      "pfd": "核对工艺来源、物流、物能衡算和设备选型，查缺失工艺包资料。",
+      "pid": "查自控、特殊管道、泄放基础和危险分析关联文件。",
+      "risk": "工艺包完整性不能靠物流表独立证明。",
+      "type": "clause",
+      "category": "国内规范条款",
+      "source": "AQ 3062-2025 §7.1.2",
+      "scope": "精细化工企业适用项目，按设计范围核查。"
+    },
+    {
+      "id": "AQ-AIR",
+      "title": "分离场所通风和惰性气体风险",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/bz/bzwb/202505/P020250513713012729957.pdf#page=12",
+      "pfd": "识别分离场所及使用惰性气体的区域。",
+      "pid": "核对通风资料，另核封闭及半封闭空间的氧含量监测与联锁条件。",
+      "risk": "平面布置、通风及仪控资料应联合核对。",
+      "type": "clause",
+      "category": "国内规范条款",
+      "source": "AQ 3062-2025 §7.2.2.2",
+      "scope": "精细化工企业适用项目，按设计范围核查。"
+    },
+    {
+      "id": "AQ-TRIP",
+      "title": "安全联锁和停车系统设计复核",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/202203/P020220318593739349559.pdf#page=13",
+      "pfd": "明确异常工况及控制目标。",
+      "pid": "对照因果表复核联锁、停车、SIS 的目标、可靠性和可维护性。",
+      "risk": "普通调节和独立安全功能须分开核实。",
+      "type": "clause",
+      "category": "国内规范条款",
+      "source": "AQ/T 3033-2022 §8.5.6",
+      "scope": "采用该导则的建设项目，按审查阶段核实。"
+    },
+    {
+      "id": "AQ-GAS",
+      "title": "可燃及有毒介质检测依据",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/202203/P020220318593739349559.pdf#page=13",
+      "pfd": "对照物料清单和危险特性明确检测对象。",
+      "pid": "确认检测组分、报警参数和布点依据。无相关介质须说明判断依据。",
+      "risk": "布点另查装置平面、释放源和检测系统文件。",
+      "type": "clause",
+      "category": "国内规范条款",
+      "source": "AQ/T 3033-2022 §8.5.7",
+      "scope": "采用该导则的建设项目，按审查阶段核实。"
+    },
+    {
+      "id": "AQ-FLARE",
+      "title": "泄放工况与火炬设计依据",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/202203/P020220318593739349559.pdf#page=13",
+      "pfd": "定位异常工况、泄放去向及系统边界。",
+      "pid": "查安全泄放工况清单、火炬设计条件及布置，未采用火炬说明去向。",
+      "risk": "不能自动计算泄放能力或认定排放去向安全。",
+      "type": "clause",
+      "category": "国内规范条款",
+      "source": "AQ/T 3033-2022 §8.5.8",
+      "scope": "采用该导则的建设项目，按审查阶段核实。"
+    },
+    {
+      "id": "AT-HEAD",
+      "title": "塔顶冷凝与回流",
+      "source": "重庆市生态环境局公开《溶解乙炔充装、回收甲醇及乙醇项目》 §4.1.2（公示版工艺说明，图略）",
+      "url": "https://sthjj.cq.gov.cn/zwgk_249/zfxxgkzl/fdzdgknr/hjyxpj/pzgcxx/sljsxmhpxxgg/201901/P020231010429502546696.pdf#page=84",
+      "pfd": "查塔顶汽相、冷凝液去向和回流闭路。",
+      "pid": "核对罐液位操纵量、泵出口分流位置和控制权。",
+      "route": [
+        "精馏塔",
+        "冷凝器",
+        "回流槽",
+        "回流泵",
+        "原塔"
+      ],
+      "type": "atlas",
+      "category": "典型设计图集",
+      "scope": "国内公开环评设计方案，图示关系仅作同类系统对照。",
+      "risk": "公示版省略配图，关系按文字提炼。不得据此确定实际接管位置、控制关系或竣工状态。",
+      "references": [
+        {
+          "title": "扩展阅读 · 清华大学出版社目录 §2.4.3（仅核目录）",
+          "url": "https://www.tup.com.cn/bookscenter/bookcatalog?id=07831101"
+        }
+      ]
+    },
+    {
+      "id": "AT-BASE",
+      "title": "塔釜再沸循环",
+      "source": "华东理工大学学报《基于化工流程动态模拟的 HAZOP 分析方法》图 1",
+      "url": "https://journal.ecust.edu.cn/cn/article/pdf/preview/10.14135/j.cnki.1006-3080.20170301002.pdf#page=2",
+      "pfd": "核对釜液与返塔物流的端点及相态。",
+      "pid": "核实热媒供回、切断和低液位保护资料。",
+      "route": [
+        "塔釜",
+        "再沸器",
+        "原塔"
+      ],
+      "type": "atlas",
+      "category": "典型设计图集",
+      "scope": "重芳烃塔研究案例，仅作结构对照。",
+      "risk": "仅作功能关系导读，详图见原件。禁止照搬工况、端口、联锁及位号，未核实竣工状态。",
+      "references": [
+        {
+          "title": "扩展阅读 · 清华大学出版社目录 §2.4.2（仅核目录）",
+          "url": "https://www.tup.com.cn/bookscenter/bookcatalog?id=07831101"
+        }
+      ]
+    },
+    {
+      "id": "AT-PUMP",
+      "title": "回流泵与产品分流",
+      "source": "重庆市生态环境局公开《溶解乙炔充装、回收甲醇及乙醇项目》 §4.1.2（公示版工艺说明，图略）",
+      "url": "https://sthjj.cq.gov.cn/zwgk_249/zfxxgkzl/fdzdgknr/hjyxpj/pzgcxx/sljsxmhpxxgg/201901/P020231010429502546696.pdf#page=84",
+      "pfd": "区分泵后分流和罐底分别引出，核有无支路。",
+      "pid": "查泵吸入、排出、隔离和防倒流的项目依据。",
+      "route": [
+        "回流槽",
+        "泵",
+        "回流与产品分流"
+      ],
+      "type": "atlas",
+      "category": "典型设计图集",
+      "scope": "国内公开环评设计方案，图示关系仅作同类系统对照。",
+      "risk": "公示版省略配图，关系按文字提炼。不得据此确定实际接管位置、控制关系或竣工状态。",
+      "references": [
+        {
+          "title": "扩展阅读 · 清华大学出版社目录 §2.4.1（仅核目录）",
+          "url": "https://www.tup.com.cn/bookscenter/bookcatalog?id=07831101"
+        }
+      ]
+    },
+    {
+      "id": "AT-FEED",
+      "title": "进料流量控制阀组",
+      "source": "华东理工大学学报《基于化工流程动态模拟的 HAZOP 分析方法》图 1",
+      "url": "https://journal.ecust.edu.cn/cn/article/pdf/preview/10.14135/j.cnki.1006-3080.20170301002.pdf#page=2",
+      "pfd": "定位塔进料，不以回流代替进料。",
+      "pid": "按 FIC 和阀对象核对信号，查失效位及隔离设计，旁路须另有依据。",
+      "route": [
+        "上游",
+        "进料调节阀",
+        "重芳烃塔"
+      ],
+      "type": "atlas",
+      "category": "典型设计图集",
+      "scope": "重芳烃塔研究案例，仅作结构对照。",
+      "risk": "仅作功能关系导读，详图见原件。禁止照搬工况、端口、联锁及位号，未核实竣工状态。",
+      "references": [
+        {
+          "title": "扩展阅读 · 清华大学出版社目录 §2.4.3（仅核目录）",
+          "url": "https://www.tup.com.cn/bookscenter/bookcatalog?id=07831101"
+        }
+      ]
+    },
+    {
+      "id": "AT-HEAT",
+      "title": "跨塔热集成",
+      "source": "安徽碳鑫科技甲醇综合利用项目环评 图 3.2.2-5",
+      "url": "https://sthjj.huaibei.gov.cn/group3/M00/01/A0/CqETMmU2GgyAGFwFAQodlv8JzvA643.pdf#page=84",
+      "pfd": "复核两塔热耦合和冷凝液路径。",
+      "pid": "核查供热中断、两侧压差和开停车方案。",
+      "route": [
+        "加压塔顶",
+        "常压塔再沸器",
+        "加压塔回流槽"
+      ],
+      "type": "atlas",
+      "category": "典型设计图集",
+      "scope": "国内公开环评设计方案，图示关系仅作同类系统对照。",
+      "risk": "仅作功能关系导读，详图见原件。禁止照搬工况、端口、联锁及位号，未核实竣工状态。",
+      "references": [
+        {
+          "title": "扩展阅读 · 清华大学出版社目录 §2.4.2（仅核目录）",
+          "url": "https://www.tup.com.cn/bookscenter/bookcatalog?id=07831101"
+        }
+      ]
+    },
+    {
+      "id": "CASE-CQ-M",
+      "title": "重庆 · 甲醇废液连续精馏",
+      "source": "重庆市生态环境局公开《溶解乙炔充装、回收甲醇及乙醇项目》 §4.1.2（公示版工艺说明，图略）",
+      "url": "https://sthjj.cq.gov.cn/zwgk_249/zfxxgkzl/fdzdgknr/hjyxpj/pzgcxx/sljsxmhpxxgg/201901/P020231010429502546696.pdf#page=84",
+      "pfd": "原项目两处可选进料位置，泵后分流，釜液热回收。",
+      "pid": "核对不凝气调压和尾气边界、回流泵出口去向。",
+      "route": [
+        "预热",
+        "常压塔",
+        "塔顶冷凝",
+        "回流槽",
+        "回流泵"
+      ],
+      "type": "case",
+      "category": "工程案例",
+      "scope": "国内公开环评设计方案，图示关系仅作同类系统对照。",
+      "risk": "公示版省略配图，关系按文字提炼。不得据此确定实际接管位置、控制关系或竣工状态。"
+    },
+    {
+      "id": "CASE-CQ-E",
+      "title": "重庆 · 乙醇废液连续精馏",
+      "source": "重庆市生态环境局公开《溶解乙炔充装、回收甲醇及乙醇项目》 §4.1.3（公示版工艺说明，图略）",
+      "url": "https://sthjj.cq.gov.cn/zwgk_249/zfxxgkzl/fdzdgknr/hjyxpj/pzgcxx/sljsxmhpxxgg/201901/P020231010429502546696.pdf#page=84",
+      "pfd": "核对三处可选进料位置、塔顶产品和回流。",
+      "pid": "查切换条件和不凝气去向，不能默认多口同时进料。",
+      "route": [
+        "预热",
+        "乙醇塔",
+        "冷凝器",
+        "回流槽",
+        "回流泵"
+      ],
+      "type": "case",
+      "category": "工程案例",
+      "scope": "国内公开环评设计方案，图示关系仅作同类系统对照。",
+      "risk": "公示版省略配图，关系按文字提炼。不得据此确定实际接管位置、控制关系或竣工状态。"
+    },
+    {
+      "id": "CASE-AH",
+      "title": "安徽 · 三塔甲醇精馏",
+      "source": "安徽碳鑫科技甲醇综合利用项目环评 图 3.2.2-5",
+      "url": "https://sthjj.huaibei.gov.cn/group3/M00/01/A0/CqETMmU2GgyAGFwFAQodlv8JzvA643.pdf#page=84",
+      "pfd": "核查预塔分级冷凝、三塔串联与加压塔顶热量回用。",
+      "pid": "核对多塔间回流、热媒失效和不凝气边界。",
+      "route": [
+        "粗甲醇预热",
+        "预精馏塔",
+        "加压塔",
+        "常压塔"
+      ],
+      "type": "case",
+      "category": "工程案例",
+      "scope": "国内公开环评设计方案，图示关系仅作同类系统对照。",
+      "risk": "仅作功能关系导读，详图见原件。禁止照搬工况、端口、联锁及位号，未核实竣工状态。"
+    },
+    {
+      "id": "CASE-EC",
+      "title": "重芳烃塔 · 双路径冷凝",
+      "source": "华东理工大学学报《基于化工流程动态模拟的 HAZOP 分析方法》图 1",
+      "url": "https://journal.ecust.edu.cn/cn/article/pdf/preview/10.14135/j.cnki.1006-3080.20170301002.pdf#page=2",
+      "pfd": "核实两条并行冷凝路径和返塔支路。",
+      "pid": "核实流量调节、供热中断场景与 HAZOP 依据。",
+      "route": [
+        "塔顶气",
+        "热回收或空冷",
+        "回流罐",
+        "产品与回流"
+      ],
+      "type": "case",
+      "category": "工程案例",
+      "scope": "重芳烃塔研究案例，仅作结构对照。",
+      "risk": "仅作功能关系导读，详图见原件。禁止照搬工况、端口、联锁及位号，未核实竣工状态。"
+    }
+  ]
+}

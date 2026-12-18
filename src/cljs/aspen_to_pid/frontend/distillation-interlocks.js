@@ -31,13 +31,11 @@ function proposeInterlocks(pid, bindings, basis=studyBasis) {
     {kind:'pump',id:feedPump,action:'stop'}, {kind:'pump',id:refluxPump,action:'stop'}
   ];
   if (bindings.bottomPump) effects.push({kind:'pump',id:bindings.bottomPump,action:'stop'});
-  const rows=[
-    ['column-pressure-hh','PSHH',901,'塔顶压力高高','unit',tower,[0,1,2]],
-    ['column-level-ll','LSLL',902,'塔釜液位低低','unit',tower,bindings.bottomPump?[1,4]:[1]],
-    ['drum-level-ll','LSLL',903,'回流罐液位低低','unit',drum,[3]],
-    ['cooling-flow-l','FSL',904,'塔顶冷却水流量低','utility',cooling.id,[0,1,2]],
-    ['manual-stop','HS',905,'现场手动急停','manual',null,effects.map((_,i)=>i)]
-  ];
+  const sources={tower,drum,cooling:cooling.id};
+  const rows=require('./distillation-templates.js').trips.map(([id,prefix,no,cause,kind,key,effectIds])=>{
+    const indices=bindings.bottomPump && ['column-level-ll','manual-stop'].includes(id) ? [...effectIds,4] : effectIds;
+    return [id,prefix,no,cause,kind,sources[key] ?? null,indices];
+  });
   const sensors=[];
   const measurements=[
     ['PIT',bindings.overhead,{unit_id:tower,side:'left',fraction:.25,dx:-158,dy:-70}],

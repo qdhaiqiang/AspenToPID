@@ -2264,6 +2264,8 @@ def main():
                 sheet = sheets[name]
                 page = {'code': name.removeprefix(PREFIX), 'title': sheet['title'],
                         'process': 'window' in sheet, 'svg': encoded}
+                if 'window' in sheet:
+                    page.update(min_model_text_mm=sheet['min_model_text_mm'], cross_references=sheet['cross_references'])
                 if 'edit_target' in sheet:
                     page['edit_target'] = sheet['edit_target']
                 pages.append(page)

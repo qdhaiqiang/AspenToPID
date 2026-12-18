@@ -10,6 +10,7 @@
             [aspen-to-pid.frontend.dxf :as dxf]
             [aspen-to-pid.frontend.plot-browser :as plot-browser]
             [aspen-to-pid.frontend.drawing-basis :as basis]
+            [aspen-to-pid.frontend.engineering-library :as library]
             [aspen-to-pid.frontend.design-conditions :as design]
             [aspen-to-pid.frontend.engineering-specs :as eng-specs]
             [aspen-to-pid.frontend.engineering-semantics :as eng-semantics]
@@ -37,6 +38,7 @@
 (def ^:private views
   [{:id :drawing :label "流程图" :hint "流程图工作台"}
    {:id :book :label "图册与图签" :hint "多图页、项目资料与图签"}
+   {:id :knowledge :label "工程知识库" :hint "工艺方案、标准索引与知识审核"}
    {:id :basis :label "绘图依据" :hint "当前草稿的图例、端口和未决项"}
    {:id :pid :label "P&ID 初稿" :hint "阀门和仪表候选审核"}
    {:id :versions :label "图纸版本" :hint "图纸与图例版本管理"}
@@ -97,6 +99,7 @@
 (def ^:private view-icons
   {:drawing "M3 5h6v5H3z M15 14h6v5h-6z M9 7.5h4v9h2 M15 5h6v5h-6z M13 7.5h2"
    :book "M4 4h12v15H4z M8 2h12v15h-4 M7 8h6 M7 11h6 M7 14h4"
+   :knowledge "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"
    :basis "M6 3h9l3 3v15H6z M15 3v4h3 M9 11h6 M9 14h6 M9 17h4"
    :pid "M4 5v14 M20 5v14 M4 8h5l3-3 3 3h5 M4 16h5l3 3 3-3h5 M9 8l3 3 3-3"
    :versions "M12 3a9 9 0 1 1-8.5 6 M3 4v5h5 M12 7v5l3 2"
@@ -119,7 +122,10 @@
                      (first (filter (fn [sheet] (= wanted (:kind sheet))) (get-in db [:drawing_book :sheets]))))]
       (when (and target (not= (:id current) (:id target)))
         (rf/dispatch [:book/switch (:id target)]))))
+  (when (#{:knowledge :basis} id) (library/load!))
   (reset! active-view id))
+
+(rf/reg-event-fx :knowledge/open (fn [_ _] {:workspace/activate :knowledge}))
 
 (defn- open-basis-section! [section-id]
   (activate-view! :basis)
@@ -477,6 +483,8 @@
     [:div [:strong (or (:title case) "等待输入数据")]
      [:span (when case (str "  ·  " (count (:units case)) " 个设备 / " (count (:streams case)) " 条物流"))]]
     [:div.drawing-actions
+     [:button {:type "button" :disabled (nil? case) :on-click #(open-basis-section! "basis-review")} "规范与选型"]
+     [:button {:type "button" :disabled (nil? case) :on-click #(open-basis-section! "basis-knowledge")} "知识依据"]
      [:button {:type "button" :disabled (nil? case)
                :on-click #(do (reset! inspector-mode :controls) (reset! show-inspector? true))} "阀门与仪表"]
      [:button {:type "button" :disabled (nil? case)
@@ -552,14 +560,17 @@
        [:em "PROCESS ENGINEERING WORKSTATION"]]
       [:div.titlebar-document (or (get-in db [:session :title]) "绘图工作台")]
       [:div.titlebar-runtime [:span "P0"] [:span "本地工作区"]]]
-     (if (and (:session db) (:case db) (not= @active-view :legends))
+     (if (and (:session db) (:case db) (not (#{:legends :knowledge} @active-view)))
        [commandbar db]
        [:div.session-topbar [session-ui/toolbar db]
-        (if (= @active-view :legends)
+        (when-not (= @active-view :knowledge)
+          [:button {:on-click #(activate-view! :knowledge)} "工程知识库"])
+        (if (#{:legends :knowledge} @active-view)
           [:button {:on-click #(activate-view! :drawing)} "返回绘图会话"]
           [:button {:on-click #(activate-view! :legends)} "图例管理"])])
      (when-let [problem (or (:session-error db) (:session-list-error db))] [:div.inline-error {:role "alert"} problem])
      (cond
+       (= @active-view :knowledge) [library/panel]
        (= @active-view :legends)
        [:main.session-library [storage/library-panel db] [legend/panel]]
        (nil? (:session db)) [session-ui/home db #(activate-view! :legends)]
@@ -635,6 +646,7 @@
     (reset! shortcut-installed? true))
   (r/set-default-compiler! (r/create-compiler {:function-components true}))
   (rf/dispatch-sync [:initialize])
+  (library/load!)
   (sessions/start!)
   (rf/dispatch [:remote/init])
   (rf/dispatch [:recovery/scan])

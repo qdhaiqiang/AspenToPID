@@ -2,6 +2,7 @@
   "持久保存图纸和图例的不可变版本。"
   (:require [aspen-to-pid.ai-edit.audit :as edit-audit]
             [aspen-to-pid.contract :as contract] [aspen-to-pid.pid-contract :as pid-contract] [aspen-to-pid.evidence :as evidence]
+            [aspen-to-pid.engineering-library :as library]
             [aspen-to-pid.shared-model :as shared-model] [aspen-to-pid.pid-copy :as pid-copy]
             [aspen-to-pid.identity-history :as identity-history]
             [aspen-to-pid.pid-signal-history :as pid-signal-history]
@@ -187,7 +188,7 @@
           candidate (try (json/read-str (:candidate_json row)) (catch Exception _ (fail! :invalid "支路草稿候选损坏")))
           replay (try (branch-draft/replay base events) (catch Exception _ nil))
           compatible? (or (= branch-draft/replay-version (:replay_version row))
-                          (and (= branch-draft/replay-version "1.22.0") (contains? #{"1.0.0" "1.1.0" "1.2.0" "1.3.0" "1.4.0" "1.5.0" "1.6.0" "1.7.0" "1.8.0" "1.9.0" "1.10.0" "1.11.0" "1.12.0" "1.13.0" "1.14.0" "1.15.0" "1.16.0" "1.17.0" "1.18.0" "1.19.0" "1.20.0" "1.21.0"} (:replay_version row))))
+                          (and (= branch-draft/replay-version "1.24.0") (contains? #{"1.0.0" "1.1.0" "1.2.0" "1.3.0" "1.4.0" "1.5.0" "1.6.0" "1.7.0" "1.8.0" "1.9.0" "1.10.0" "1.11.0" "1.12.0" "1.13.0" "1.14.0" "1.15.0" "1.16.0" "1.17.0" "1.18.0" "1.19.0" "1.20.0" "1.21.0" "1.22.0" "1.23.0"} (:replay_version row))))
           verified? (and compatible? replay (= candidate (:candidate replay)))]
       {:id (:id row) :drawing_id drawing-id :base_version (:base_version row) :page_id (:page_id row)
        :name (:name row) :created_at (:created_at row) :events_sha256 (:events_sha256 row)
@@ -524,7 +525,7 @@
                               :snapshot_json serialized :created_at time})
     (when (= kind "drawing")
       (repo/insert-drawing-evidence! tx {:drawing_id id :version version :created_at time
-                                         :evidence_json (json/write-str (edit-audit/attach (evidence/build before snapshot editor (or reason message) (draft-page-models shared-draft))
+                                         :evidence_json (json/write-str (edit-audit/attach (evidence/build before snapshot editor (or reason message) (draft-page-models shared-draft) (library/catalog tx))
                                                                                 id parent-version before snapshot))})
       (inherit-input-sources! tx id version (or restored-from parent-version) snapshot time))))
 
@@ -534,7 +535,7 @@
   (let [saved (get-version db "drawing" id version)
         row (repo/find-drawing-evidence datasource {:drawing_id id :version version})
         page-models (get-in saved [:shared_model :page_models])
-        current (evidence/build nil (:snapshot saved) nil nil page-models)
+        current (evidence/build nil (:snapshot saved) nil nil page-models (library/catalog datasource))
         historical (if row
                      {:drawing_id id :version version :created_at (:created_at row) :reconstructed false
                       :evidence (json/read-str (:evidence_json row))}
@@ -543,6 +544,8 @@
                        {:drawing_id id :version version :created_at nil :reconstructed true
                         :evidence (evidence/build before (:snapshot saved) nil (:message saved) page-models)}))]
     (assoc historical :current_report_version (:report_version current) :current_gate (:gate current)
+                      :current_sheet_digest (evidence/sha256 (mapv :sheet_review (:pages current)))
+                      :current_rule_digest (evidence/sha256 (mapv (fn [page] [(mapv (juxt :id :revision :status) (:knowledge_usage page)) (:sheet_review page)]) (:pages current)))
                       :session_basis (sessions/version-basis datasource id version)
                       :current_issues (:issues current)
                       :current_page_issues (mapv #(select-keys % [:sheet_id :title :issues]) (:pages current)))))

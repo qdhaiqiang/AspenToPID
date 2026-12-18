@@ -24,6 +24,17 @@ function createValidator(schema) {
       return { valid: false, errors };
     }
     const errors = [];
+    const review = data.engineering_basis?.review?.professional;
+    if (review?.date) {
+      const day = new Date(review.date);
+      if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0,10) !== review.date)
+        errors.push('项目基准日无效');
+    }
+    const records = review?.records || [];
+    if (records.some(r => r.result === 'verified' && ['CN-CAUSE','CN-DRAIN','CN-RELIEF','CN-SIS','AQ-MON','AQ-HOT','AQ-SOL','AQ-VAC','AQ-PID','AQ-SRS','AQ-MOC','AQ-PACK','AQ-AIR','AQ-TRIP','AQ-GAS','AQ-FLARE'].includes(r.rule) && !r.detail))
+      errors.push('核对记录缺少动作、去向或安全功能资料');
+    if (new Set(records.map(r => JSON.stringify([r.rule,r.object]))).size !== records.length)
+      errors.push('同一专业检查对象不能重复登记');
     // Keep the import boundary aligned with the server's text? contract.
     // Otherwise the browser accepts a case that cannot be saved as a drawing.
     const validName = (value, path) => {

@@ -65,6 +65,19 @@ class SnapshotTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '会话附件摘要'):
             snapshot.snapshot(self.source, self.out)
 
+    def test_knowledge_history_survives_backup_and_prevents_rollback(self):
+        entry = ('DIST-PC-017', 2, '{"revision":2,"status":"pending"}')
+        self.db.execute('INSERT INTO engineering_knowledge VALUES (?,?,?)', entry)
+        self.db.commit()
+        self.assertEqual(snapshot.snapshot(self.source, self.out)['engineering_knowledge'], 1)
+        with closing(snapshot.open_readonly(self.out)) as restored:
+            self.assertEqual(restored.execute('SELECT * FROM engineering_knowledge').fetchone(), entry)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("DELETE FROM engineering_knowledge")
+        self.db.rollback()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.executescript((ROOT / 'resources/migrations/202612170001-engineering-knowledge.down.sql').read_text())
+
     def test_reviewed_migration_list_matches_project(self):
         actual = tuple(sorted(int(path.name.split('-', 1)[0]) for path in
                               (ROOT / 'resources/migrations').glob('*.up.sql')))

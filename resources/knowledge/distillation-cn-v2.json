@@ -1,0 +1,150 @@
+{
+  "version": "3.0.0",
+  "entries": [
+    {
+      "id": "STD-19",
+      "title": "精细化工企业安全管理规范",
+      "category": "标准索引",
+      "type": "standard",
+      "source": "AQ 3062-2025",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/bz/bzwb/202505/P020250513713012729957.pdf",
+      "scope": "精细化工企业项目和运行管理。2025-10-18 实施，先核对第 1 章范围。",
+      "pfd": "核实行业、项目基准日和分离单元。",
+      "pid": "按第 7.2.2 节逐项核对，特殊工艺另查适用附录。",
+      "risk": "不得将普通化工项目自动归为精细化工。",
+      "effective": "2025-10-18"
+    },
+    {
+      "id": "AQ-MON",
+      "title": "温压监测、塔底温度联锁及加压保护",
+      "category": "国内规范条款",
+      "type": "clause",
+      "source": "AQ 3062-2025 §7.2.2.3",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/bz/bzwb/202505/P020250513713012729957.pdf#page=12",
+      "scope": "适用范围内的精馏设备，加压条件须另行确认。",
+      "pfd": "标明操作压力制度与热媒。",
+      "pid": "核实温压远传及超限报警、底温与进料和供热的联锁。加压时查超压保护及处置。",
+      "risk": "温控回路、动作清单或安全阀图标均不能单独证明保护有效。"
+    },
+    {
+      "id": "AQ-HOT",
+      "title": "热媒与热稳定性边界",
+      "category": "国内规范条款",
+      "type": "clause",
+      "source": "AQ 3062-2025 §7.2.2.4",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/bz/bzwb/202505/P020250513713012729957.pdf#page=12",
+      "scope": "由专业人员确认热媒温度是否超过介质 TD24。",
+      "pfd": "查热媒条件与热稳定性试验报告。",
+      "pid": "条件成立时核对紧急冷却或泄放等设施及依据。",
+      "risk": "不从稳态物料温度推算 TD24。"
+    },
+    {
+      "id": "AQ-SOL",
+      "title": "脱溶剂温度测量独立性",
+      "category": "国内规范条款",
+      "type": "clause",
+      "source": "AQ 3062-2025 §7.2.2.5",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/bz/bzwb/202505/P020250513713012729957.pdf#page=12",
+      "scope": "蒸馏脱溶剂工况。",
+      "pfd": "确认用途、最低液位和温度测量范围。",
+      "pid": "核对两套独立测温、远传覆盖和低液位下测点浸没条件。",
+      "risk": "两个标签不能证明独立性。"
+    },
+    {
+      "id": "AQ-VAC",
+      "title": "易燃介质真空系统保护",
+      "category": "国内规范条款",
+      "type": "clause",
+      "source": "AQ 3062-2025 §7.2.2.6",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/bz/bzwb/202505/P020250513713012729957.pdf#page=12",
+      "scope": "减压精馏且涉及甲、乙类易燃介质。",
+      "pfd": "核对压力制度及介质类别。",
+      "pid": "查惰性气体破真空及真空泵入口防倒流措施。",
+      "risk": "不得据此自动补接气源或假定介质类别。"
+    },
+    {
+      "id": "AQ-PID",
+      "title": "安全设计审查中的 P&ID 核对",
+      "category": "国内规范条款",
+      "type": "clause",
+      "source": "AQ/T 3033-2022 §8.5.5",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/202203/P020220318593739349559.pdf#page=13",
+      "scope": "已采用该标准的 P&ID。",
+      "pfd": "核对控制参数及开停车边界。",
+      "pid": "核对联锁、泄放、紧急切断、控制阀故障位和非正常操作措施。",
+      "risk": "需逐项复核控制说明和数据表。"
+    },
+    {
+      "id": "AQ-SRS",
+      "title": "安全要求规格书与验证输入",
+      "category": "国内规范条款",
+      "type": "clause",
+      "source": "AQ/T 3033-2022 §8.6.3～8.6.4",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/202203/P020220318593739349559.pdf#page=13",
+      "scope": "SIF 分配经确认的项目。",
+      "pfd": "从风险分析追溯安全功能分配。",
+      "pid": "核对 SRS 中的安全功能、完整性、测试要求和验证依据。",
+      "risk": "普通联锁不能直接认作 SIF。"
+    },
+    {
+      "id": "AQ-MOC",
+      "title": "重大设计变更风险评估",
+      "category": "国内规范条款",
+      "type": "clause",
+      "source": "AQ/T 3033-2022 §9.2.2～9.2.3",
+      "url": "https://www.mem.gov.cn/fw/flfgbz/202203/P020220318593739349559.pdf#page=14",
+      "scope": "完成风险评估或安全审查后，由项目界定重大变更。",
+      "pfd": "核对变更清单和评估记录。",
+      "pid": "核实安全措施改变、旁路和停用等影响与审批。",
+      "risk": "软件不判定重大变更或代替审批。"
+    },
+    {
+      "id": "TD-D",
+      "title": "回流罐液位调馏出",
+      "category": "精馏典型设计",
+      "type": "pattern",
+      "source": "北京化工大学学报《醋酸乙烯精馏四塔控制结构的设计与模拟》图 1",
+      "url": "https://journal.buct.edu.cn/CN/PDF/15250#page=2",
+      "scope": "项目典型配对 D，参考 CS1 液位支路。",
+      "pfd": "同一塔顶回流罐有明确馏出和回流路径。",
+      "pid": "回流罐 LIC → 馏出调节阀。回流量可另行控制。",
+      "risk": "仅核对配对关系，不能直接套用案例参数。"
+    },
+    {
+      "id": "TD-L",
+      "title": "回流罐液位调回流",
+      "category": "精馏典型设计",
+      "type": "pattern",
+      "source": "北京化工大学学报《醋酸乙烯精馏四塔控制结构的设计与模拟》图 2",
+      "url": "https://journal.buct.edu.cn/CN/PDF/15250#page=2",
+      "scope": "项目典型配对 L，参考 CS2 液位支路。",
+      "pfd": "先核实物料平衡、质量控制与动态响应。",
+      "pid": "回流罐 LIC → 回流调节阀。先检查回流 FIC 是否占用阀门。",
+      "risk": "不能同时向同一阀门发出两条独立指令。"
+    },
+    {
+      "id": "TD-B",
+      "title": "塔釜液位调塔底采出",
+      "category": "精馏典型设计",
+      "type": "pattern",
+      "source": "北京化工大学学报《醋酸乙烯精馏四塔控制结构的设计与模拟》图 1",
+      "url": "https://journal.buct.edu.cn/CN/PDF/15250#page=2",
+      "scope": "塔釜液位和产品采出的配对。",
+      "pfd": "核对再沸器循环与塔底产品路径。",
+      "pid": "塔釜 LIC → 塔底采出调节阀。",
+      "risk": "泵保护、液封和低液位动作另审。"
+    },
+    {
+      "id": "TD-F",
+      "title": "进料流量稳定",
+      "category": "精馏典型设计",
+      "type": "pattern",
+      "source": "北京化工大学《过程控制工程》第 17 章 §17.4.1",
+      "url": "https://course.buct.edu.cn/meol/common/ckeditor/openfile.jsp?id=DBCPDBDADCDHDICPLFNKMKKOMGNPNFMCCOHAGEGG#page=4",
+      "scope": "连续进料，已识别同塔进料调节对象。",
+      "pfd": "核对进料位置、相态与流量来源。",
+      "pid": "进料 FIC → 进料调节阀。",
+      "risk": "上游液位串级、压差及操作权限另核。"
+    }
+  ]
+}

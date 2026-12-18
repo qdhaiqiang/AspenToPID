@@ -1,3 +1,8 @@
+const {signals} = require('./distillation-templates.js');
+function proposedSignal(code,basis) {
+  const [id,source_id,target_id]=signals['DIST-LOOP-'+code];
+  return {id,source_id,target_id,basis,state:'draft',withdrawal_basis:null};
+}
 /* PFD control objects share identities and signal history with P&ID candidates. */
 const candidateBasis = '用户授权的典型连续精馏候选；对象、测点、阀型及控制关系待工程确认';
 const markerIds = [
@@ -67,11 +72,10 @@ function createCandidatePid(sourceVersion=1, bindings={}) {
   if(!Number.isInteger(sourceVersion)||sourceVersion<1) throw Error('候选基线版本无效');
   const streams={FEED:bindings.feed || 'FEED', DIST:bindings.distillate || 'DIST', BOTTOM:bindings.bottoms || 'BOTTOM',
     'CAND-REFLUX':bindings.reflux || 'CAND-REFLUX', 'CAND-OVERHEAD':bindings.overhead || 'CAND-OVERHEAD'};
-  const relation=(id,source_id,target_id)=>({id,source_id,target_id,basis:candidateBasis,state:'draft',withdrawal_basis:null});
   const equipmentUnit=bindings.legacyDrumOnStream ? null : (bindings.drum || 'CAND-REFLUX-DRUM');
   return {schema_version:'0.2.0',source_version:sourceVersion,items:definitions.map(def=>newItem({...def,stream_id:streams[def.stream_id] || def.stream_id},equipmentUnit)),
-    signals:[relation('feed-flow-control','feed-fic','feed-valve'),relation('reflux-flow-control','reflux-fic','reflux-valve'),
-      ...(equipmentUnit ? [relation('drum-level-control','drum-lic','dist-valve')] : [])]};
+    signals:[proposedSignal('01',candidateBasis),proposedSignal('02',candidateBasis),
+      ...(equipmentUnit ? [proposedSignal('03',candidateBasis)] : [])]};
 }
 // These are proposed external circuits, separate from Aspen material streams.
 // No utility temperatures, pressure, sizing, relief or nozzle design is inferred.
@@ -103,12 +107,11 @@ function addTypicalUtilities(pid, bindings) {
     function:'塔釜液位控制候选',symbol_code:'LIC',tag:null,status:'proposed',reviewer:null,
     note:`${basis}；塔釜液位测点和产品阀控制关系均待核对`,position:null,
     equipment_anchor:{unit_id:bindings.column,side:bindings.levelOutsideLoop?'right':'left',fraction:0.85,dx:bindings.levelOutsideLoop?292:-130,dy:bindings.bottomLevelDy ?? (bindings.levelOutsideLoop?-42:20)}};
-  const relation=(id,source_id,target_id)=>({id,source_id,target_id,basis,state:'draft',withdrawal_basis:null});
   const result = {...pid,schema_version:'0.4.0',lines:[],
     items:[...pid.items,...utilityItems,...(temperature?[temperature]:[]),...(level?[level]:[])],
-    signals:[...pid.signals,relation('overhead-pressure-control','overhead-pic','cws-control'),
-      ...(temperature?[relation('bottom-temperature-control','bottom-tic','steam-control')]:[]),
-      ...(level?[relation('bottom-level-control','bottom-lic','bottom-valve')]:[])],utilities:[
+    signals:[...pid.signals,proposedSignal('04',basis),
+      ...(temperature?[proposedSignal('05',basis)]:[]),
+      ...(level?[proposedSignal('06',basis)]:[])],utilities:[
     utility('candidate-cws','CWS',bindings.condenser,'supply','left',0.75),
     utility('candidate-cwr','CWR',bindings.condenser,'return','right',0.25),
     utility('candidate-steam','STM',bindings.reboiler,'supply','left',0.25),
@@ -129,10 +132,9 @@ function addTypicalUtilities(pid, bindings) {
       stream_id:'utility:candidate-steam',pfd_anchor:{distance:.62,offset:-110},note:cascadeBasis};
     result.items.push(flow);
     const master=result.signals.find(signal=>signal.id==='bottom-temperature-control');
-    master.target_id=flow.id;
-    master.basis=cascadeBasis;
+    Object.assign(master,proposedSignal('08',cascadeBasis));
     master.details={signal_type:'串级远程设定值',source_terminal:'OUT',target_terminal:'RSP',basis:cascadeBasis};
-    result.signals.push({...relation('reboiler-steam-flow-control',flow.id,'steam-control'),basis:cascadeBasis});
+    result.signals.push(proposedSignal('07',cascadeBasis));
     loops.push([flow.id,'steam-control','F',105]);
   }
   for (const service of bindings.exchangers || []) {
@@ -145,7 +147,7 @@ function addTypicalUtilities(pid, bindings) {
       {id:instrument,kind:'instrument',stream_id:outlet,function:label+'出口温度控制',symbol_code:'TIC',
         tag:null,status:'proposed',reviewer:null,note:basis,position:null,pfd_anchor:{distance:.64,offset:heated ? -150 : 226}});
     if (heated) result.items.push({...control(key+'-trap',ret,label+'凝液疏水阀',.35),symbol:{file:1,name:'蒸汽疏水阀'}});
-    result.signals.push(relation(key+'-temperature-control',instrument,valve));
+    result.signals.push(proposedSignal({'preheat':'09','distillate-cooling':'10','bottoms-cooling':'11'}[key],basis));
     loops.push([instrument,valve,'T',loop]);
   }
   const existing=new Set([...(bindings.reservedTags || []),...result.items.map(i=>i.tag)].filter(Boolean).map(t=>t.toUpperCase()));

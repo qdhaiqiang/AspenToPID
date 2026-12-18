@@ -211,6 +211,8 @@
       (store/create-asset! db "drawing" "migration-protect" "合成" (snapshot) "初始")
       (store/create-branch-preview-record! db "migration-protect" 1 "legacy" draft-id "草稿" [(apply-event (add-junction))])
       (let [config {:store :database :migration-dir "migrations" :db {:datasource (:datasource db)}}]
+        (migratus/rollback config) ;; 先回退空的校审记录表。
+        (migratus/rollback config) ;; 先回退空的知识库版本表。
         (migratus/rollback config) ;; 回退仅含迁移记录的会话表。
         (migratus/rollback config) ;; CAD 导出基线表为空。
         (migratus/rollback config) ;; 新映射附件表为空。
@@ -411,7 +413,7 @@
        "large-composition"
        draft-id)]
      (is (:replay_verified record))
-     (is (= "1.22.0" (:replay_version record)))
+     (is (= "1.24.0" (:replay_version record)))
      (is (:candidate_drawing_fields_checked (store/get-branch-application-preview db "large-composition" draft-id)))
      (is
       (=
@@ -627,7 +629,7 @@
  old-client (json/read-str (:body (app {:request-method :get :uri uri :query-string "branch_unit_positions=1"})))
  new-client (json/read-str (:body (app {:request-method :get :uri uri :query-string "branch_unit_positions=1&branch_field_edits=1"})))]
 (is (:replay_verified record))
-(is (= "1.22.0" (:replay_version record)))
+(is (= "1.24.0" (:replay_version record)))
 (is (= "新塔名称" (get-in record [:candidate "units" 0 "name"])))
 (is (= "新物流名称" (get-in record [:candidate "streams" 0 "name"])))
 (is (= "M-201" (get-in record [:candidate "streams" 0 "tag"])))
@@ -658,7 +660,7 @@
 (fn [db]
 (store/create-asset! db "drawing" "old114" "合成" (snapshot) "初始")
 (with-redefs [draft/replay-version "1.14.0"] (store/create-branch-preview-record! db "old114" 1 "legacy" draft-id "旧草稿" [(apply-event (add-junction))]))
-(let [record (store/get-branch-preview-record db "old114" draft-id)] (is (:replay_verified record)) (is (= "1.14.0" (:replay_version record))) (is (= "1.22.0" (:current_replay_version record))))
+(let [record (store/get-branch-preview-record db "old114" draft-id)] (is (:replay_verified record)) (is (= "1.14.0" (:replay_version record))) (is (= "1.24.0" (:current_replay_version record))))
 )
 )
 )
@@ -699,7 +701,7 @@
  old-client (json/read-str (:body (app {:request-method :get :uri uri :query-string "branch_unit_positions=1&branch_field_edits=1"})))
  new-client (json/read-str (:body (app {:request-method :get :uri uri :query-string "branch_unit_positions=1&branch_field_edits=1&branch_boundary_edits=1"})))]
 (is (:replay_verified record))
-(is (= "1.22.0" (:replay_version record)))
+(is (= "1.24.0" (:replay_version record)))
 (is (= value (get-in record [:candidate "streams" 0 "boundary"])))
 (is (= (get-in original ["case" "streams" 0 "boundary"]) (json/read-str (get-in record [:candidate "streams" 0 "field_provenance" "boundary" "original_json"]))))
 (is (= "来源依据" (get-in record [:candidate "streams" 0 "field_provenance" "boundary" "source_reference"])))
@@ -728,7 +730,7 @@
 (fn [db]
 (store/create-asset! db "drawing" "old115" "合成" (snapshot) "初始")
 (with-redefs [draft/replay-version "1.15.0"] (store/create-branch-preview-record! db "old115" 1 "legacy" draft-id "旧草稿" [(apply-event (add-junction))]))
-(let [record (store/get-branch-preview-record db "old115" draft-id)] (is (:replay_verified record)) (is (= "1.15.0" (:replay_version record))) (is (= "1.22.0" (:current_replay_version record))))
+(let [record (store/get-branch-preview-record db "old115" draft-id)] (is (:replay_verified record)) (is (= "1.15.0" (:replay_version record))) (is (= "1.24.0" (:current_replay_version record))))
 )
 )
 )
@@ -776,7 +778,7 @@
  old-client (json/read-str (:body (app {:request-method :get :uri uri :query-string "branch_unit_positions=1&branch_field_edits=1&branch_boundary_edits=1"})))
  new-client (json/read-str (:body (app {:request-method :get :uri uri :query-string "branch_unit_positions=1&branch_field_edits=1&branch_boundary_edits=1&branch_unit_edits=1"})))]
 (is (:replay_verified record))
-(is (= "1.22.0" (:replay_version record)))
+(is (= "1.24.0" (:replay_version record)))
 (is (false? (get old-client "replay_verified")))
 (is (true? (get new-client "replay_verified")))
 (is (true? (get-in report [:history_precheck :complete])))
@@ -983,7 +985,7 @@
 (let [record (store/get-branch-preview-record db "old120" draft-id)]
 (is (:replay_verified record))
 (is (= "1.20.0" (:replay_version record)))
-(is (= "1.22.0" (:current_replay_version record)))))))
+(is (= "1.24.0" (:current_replay_version record)))))))
 
 (deftest replay-version-119-remains-compatible
 (with-db
@@ -993,7 +995,7 @@
 (let [record (store/get-branch-preview-record db "old119" draft-id)]
 (is (:replay_verified record))
 (is (= "1.19.0" (:replay_version record)))
-(is (= "1.22.0" (:current_replay_version record)))))))
+(is (= "1.24.0" (:current_replay_version record)))))))
 
 (deftest replay-version-118-remains-compatible
   (with-db (fn [db]
@@ -1003,7 +1005,7 @@
         (store/create-branch-preview-record! db "old118" 1 "legacy" draft-id "旧草稿"
           [(apply-event {"action" "remove-unit" "id" "unit-new" "reason" "依据"})]))
       (let [record (store/get-branch-preview-record db "old118" draft-id)]
-        (is (:replay_verified record)) (is (= "1.18.0" (:replay_version record))) (is (= "1.22.0" (:current_replay_version record))))))))
+        (is (:replay_verified record)) (is (= "1.18.0" (:replay_version record))) (is (= "1.24.0" (:current_replay_version record))))))))
 
 (deftest replay-version-117-remains-compatible
   (with-db (fn [db]
@@ -1011,14 +1013,14 @@
     (with-redefs [draft/replay-version "1.17.0"]
       (store/create-branch-preview-record! db "old117" 1 "legacy" draft-id "旧草稿" [(apply-event {"action" "add-unit" "unit" (added-unit)})]))
     (let [record (store/get-branch-preview-record db "old117" draft-id)]
-      (is (:replay_verified record)) (is (= "1.17.0" (:replay_version record))) (is (= "1.22.0" (:current_replay_version record)))))))
+      (is (:replay_verified record)) (is (= "1.17.0" (:replay_version record))) (is (= "1.24.0" (:current_replay_version record)))))))
 
 (deftest replay-version-116-remains-compatible
 (with-db
 (fn [db]
 (store/create-asset! db "drawing" "old116" "合成" (snapshot) "初始")
 (with-redefs [draft/replay-version "1.16.0"] (store/create-branch-preview-record! db "old116" 1 "legacy" draft-id "旧草稿" [(apply-event (add-junction))]))
-(let [record (store/get-branch-preview-record db "old116" draft-id)] (is (:replay_verified record)) (is (= "1.16.0" (:replay_version record))) (is (= "1.22.0" (:current_replay_version record))))
+(let [record (store/get-branch-preview-record db "old116" draft-id)] (is (:replay_verified record)) (is (= "1.16.0" (:replay_version record))) (is (= "1.24.0" (:current_replay_version record))))
 )
 )
 )
@@ -1093,7 +1095,7 @@
         (store/create-branch-preview-record! db "old113" 1 "legacy" draft-id "旧草稿" events))
       (let [record (store/get-branch-preview-record db "old113" draft-id)]
         (is (= "1.13.0" (:replay_version record)))
-        (is (= "1.22.0" (:current_replay_version record)))
+        (is (= "1.24.0" (:current_replay_version record)))
         (is (:replay_verified record))
         (is (= {"x" 321 "y" 456} (get-in record [:unit_positions "column-01"]))))))))
 
@@ -1105,7 +1107,7 @@
         (store/create-branch-preview-record! db "old112" 1 "legacy" draft-id "旧草稿" events))
       (let [record (store/get-branch-preview-record db "old112" draft-id)]
         (is (= "1.12.0" (:replay_version record)))
-        (is (= "1.22.0" (:current_replay_version record)))
+        (is (= "1.24.0" (:current_replay_version record)))
         (is (:replay_verified record))
         (is (= {} (:unit_positions record))))))))
 
@@ -1120,7 +1122,7 @@
         (store/create-branch-preview-record! db "old111" 1 "legacy" draft-id "旧草稿" events))
       (let [record (store/get-branch-preview-record db "old111" draft-id)]
         (is (= "1.11.0" (:replay_version record)))
-        (is (= "1.22.0" (:current_replay_version record)))
+        (is (= "1.24.0" (:current_replay_version record)))
         (is (:replay_verified record))
         (is (= 320 (get-in record [:candidate "streams" 0 "temperature_k"]))))))))
 
@@ -1135,7 +1137,7 @@
         (store/create-branch-preview-record! db "old110" 1 "legacy" draft-id "旧草稿" events))
       (let [record (store/get-branch-preview-record db "old110" draft-id)]
         (is (= "1.10.0" (:replay_version record)))
-        (is (= "1.22.0" (:current_replay_version record)))
+        (is (= "1.24.0" (:current_replay_version record)))
         (is (:replay_verified record))
         (is (= {"methanol" 0.4 "water" 0.6} (get-in record [:candidate "streams" 0 "mass_fractions"])))
         (is (= "旧组成依据" (get-in record [:candidate "streams" 0 "field_provenance" "mass_fractions" "source_reference"]))))))))
@@ -1148,7 +1150,7 @@
         (store/create-branch-preview-record! db "old19" 1 "legacy" draft-id "旧草稿" events))
       (let [record (store/get-branch-preview-record db "old19" draft-id)]
         (is (= "1.9.0" (:replay_version record)))
-        (is (= "1.22.0" (:current_replay_version record)))
+        (is (= "1.24.0" (:current_replay_version record)))
         (is (:replay_verified record)))))))
 
 (deftest replay-version-18-record-remains-readable-when-candidate-is-unchanged
@@ -1159,7 +1161,7 @@
         (store/create-branch-preview-record! db "old18" 1 "legacy" draft-id "旧草稿" events))
       (let [record (store/get-branch-preview-record db "old18" draft-id)]
         (is (= "1.8.0" (:replay_version record)))
-        (is (= "1.22.0" (:current_replay_version record)))
+        (is (= "1.24.0" (:current_replay_version record)))
         (is (:replay_verified record)))))))
 
 (deftest previous-draft-version-is-replayed-under-stronger-identity-rules
@@ -1171,7 +1173,7 @@
           (store/create-branch-preview-record! db "old-draft" 1 "legacy" draft-id "旧草稿" events))
         (let [record (store/get-branch-preview-record db "old-draft" draft-id)]
           (is (= "1.0.0" (:replay_version record)))
-          (is (= "1.22.0" (:current_replay_version record)))
+          (is (= "1.24.0" (:current_replay_version record)))
           (is (:replay_verified record))
           (is (some #{"feed"} (:reserved_streams record))))))))
 
@@ -1928,4 +1930,4 @@
       (let [record (store/get-branch-preview-record db "old121" draft-id)]
         (is (:replay_verified record))
         (is (= "1.21.0" (:replay_version record)))
-        (is (= "1.22.0" (:current_replay_version record)))))))
+        (is (= "1.24.0" (:current_replay_version record)))))))
